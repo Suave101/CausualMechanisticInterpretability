@@ -1,4 +1,6 @@
 # experiments/experiment_resnet_sweep.py
+# Legacy: runs the original method through main.py (with KD fine-tuning).
+# For the improved method use experiments/experiment_restructuring_suite.py.
 
 import os
 import re

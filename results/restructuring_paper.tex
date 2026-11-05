@@ -248,7 +248,9 @@ perturbs the unit that is kept.
         method uses a cumulative re-estimate. This may understate the baseline on ResNet-18.
   \item All results are zero-shot. The effect of knowledge-distillation fine-tuning on the gaps between
         methods is not measured here.
-  \item ResNet-50 and larger datasets are not yet evaluated.
+  \item ResNet-50 and larger datasets are not yet evaluated. ResNet-50 experiments are prepared: they train a
+        teacher from scratch (SGD, cosine schedule, 200 epochs) and apply the same protocol over
+        several teacher seeds.
 \end{itemize}
 
 \begin{thebibliography}{9}

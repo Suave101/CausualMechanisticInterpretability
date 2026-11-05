@@ -1,4 +1,6 @@
 # experiments/experiment_resnet50_sweep.py
+# Legacy: runs the original method through main.py, whose ResNet-50 teacher is a 5-epoch Adam run.
+# Superseded by runResnet50.sh -> train_teacher_cifar.py + experiment_restructuring_suite.py.
 
 import os
 import re

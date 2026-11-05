@@ -35,6 +35,13 @@ The problem splits into two sub-problems, and every step below belongs to one of
 
 Training is standard supervised cross-entropy. Nothing in the math depends on how the teacher was trained. In practice, though, better-trained teachers have more redundant units and compress better (compare the 5-epoch and 30-epoch MLP results).
 
+Where each teacher comes from:
+- **MLPs:** Adam (learning rate $10^{-3}$).
+- **ResNet-18:** downloaded pre-trained CIFAR weights, 90.1% test accuracy.
+- **ResNet-50:** no downloadable CIFAR weights exist, so `experiments/train_teacher_cifar.py` trains it. It uses SGD with Nesterov momentum 0.9, weight decay $5\times10^{-4}$, a linear warmup over the first 5% of steps followed by cosine decay from a peak learning rate of 0.1, crop/flip augmentation, and 200 epochs.
+
+All CIFAR teachers train only on the 40k training split. The 10k validation split is held out for computing the causal scores.
+
 ## Step 2. Measuring units: fingerprints and causal scores
 
 Two numbers describe each unit $i$ in layer $\ell$: *what it does* (its fingerprint) and *how much the output depends on it* (its causal score).
@@ -346,3 +353,7 @@ sub_model, kept, mask, zs = perform_causal_restructuring(
 | BN recalibration, acc/agr | `recalibrate_batchnorm`, `evaluate_masked_model` | same |
 | KD + EMA | `kd_loss_fn`, `EMAModel` | [FineTuningMethod.py](../src/utils/FineTuningMethod.py) |
 | Foldable ResNet layers | `get_foldable_layers` | [resnet_cifar.py](../src/models/resnet_cifar.py) |
+| Teacher training (SGD, warmup + cosine) | — | [train_teacher_cifar.py](../experiments/train_teacher_cifar.py) |
+| Full comparison: DeepAbstract, causal variants, selection controls | — | [experiment_restructuring_suite.py](../experiments/experiment_restructuring_suite.py) |
+
+ResNet-50 has not been evaluated yet. To run it on the cluster, use [runResnet50.sh](../runResnet50.sh), which calls the last two scripts; the [README](../README.md#running-the-resnet-50-experiments-on-the-cluster) describes it.
