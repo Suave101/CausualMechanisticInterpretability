@@ -2,7 +2,7 @@
 % Overleaf: upload this file together with
 %   restructuring_accuracy.png, restructuring_agreement.png, resnet18_selection_controls.png
 % (all in results/) into the same project folder, then compile with pdfLaTeX.
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -11,13 +11,20 @@
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
+\usepackage{newtxtext,newtxmath}
 
 \newcommand{\best}[1]{\textbf{#1}}
 \DeclareMathOperator*{\argmax}{arg\,max}
 \DeclareMathOperator{\KL}{KL}
 
-\title{Causal Restructuring of Neural Networks:\\Least-Squares Reconstruction and Sensitivity-Aware Budgets}
-\author{Alexander Doyle}
+\title{\textbf{Causal Restructuring of Neural Networks:\\Least-Squares Reconstruction and Sensitivity-Aware Budgets}}
+
+\author{
+Alexander Doyle$^{1}$ \quad Khan Mohammad Al Farabi$^{1}$$\\
+$^{1}$Florida Institute of Technology, USA\\
+{\tt\small adoyle2025@my.fit.edu \quad kfarabi@fit.edu}
+}
+
 \date{}
 
 \begin{document}
@@ -39,28 +46,27 @@ k-means and random selection by large margins.
 \end{abstract}
 
 \section{Introduction}
-Abstraction-based compression replaces groups of similar neurons by a single representative. It was
+Abstraction-based compression replaces groups of similar neurons by a single representative neuron. It was
 proposed as a way to make formal verification tractable~\cite{ashok2020deepabstract}. The quality of such
 an abstraction depends on two choices. One is \emph{which} units survive. The other is \emph{how} the
 weights are repaired to compensate for the removed ones. DeepAbstract selects representatives by k-means
-on activation vectors and repairs weights by summing outgoing columns. Our framework instead selects units
-by a causal intervention score, clusters the rest by cosine similarity of their activation fingerprints,
+on activation vectors and repairs weights by summing outgoing columns. This raises the question: \emph{Is there a better way to select representatives and to repair the network?}. Our framework instead selects units
+by a causal intervention score, clusters the rest by cosine similarity of their activation profiles,
 and repairs weights by averaging and folding.
 
-This report evaluates the framework and three extensions to it in the zero-shot regime, with no
-fine-tuning after restructuring. This isolates the quality of the restructuring itself.
+To isolate the quality of the restructuring itself, we evaluate the baseline framework alongside three extensions strictly zero-shot, without any post-hoc fine-tuning.
 
 \section{Method}
 \label{sec:method}
 
 \paragraph{Notation.}
-Layer $\ell$ produces post-activation units $h_\ell(x)\in\mathbb{R}^{n_\ell}$. For convolutional layers a
-unit is a channel. $W_{\ell+1}$ denotes the weights of the layer that consumes $h_\ell$, and $z(x)$ denotes
-the logits. Restructuring keeps a set $K_\ell$ of units in each layer and masks the rest. The keep fraction
-is $\kappa=\sum_\ell|K_\ell|/\sum_\ell n_\ell$.
+Layer $\ell$ produces post-activation units $h_\ell(x)\in\mathbb{R}^{n_\ell}$. For dense layers a unit is a neuron.
+For convolutional layers a unit is a channel. $W_{\ell+1}$ denotes the weights of the layer that consumes $h_\ell$,
+and $z(x)$ denotes the logits. Restructuring keeps a set $K_\ell$ of units in each layer and masks the rest. The \emph{keep fraction},
+the proportion of units kept, is $\kappa=\sum_\ell|K_\ell|/\sum_\ell n_\ell$.
 
-\subsection{Causal scores and fingerprints}
-For each unit $i$ we compute an \emph{activation fingerprint}
+\subsection{Causal scores and activation profiles}
+For each unit $i$ we compute an \emph{activation profile}
 $\phi_i=(\bar h_i(x_1),\dots,\bar h_i(x_N))$ over $N$ calibration inputs, where $\bar h$ is the spatial
 mean for channels. We also compute a \emph{causal ablation score}
 \begin{equation}
@@ -112,8 +118,8 @@ After enforcing monotonicity, we solve
 greedily, at each step lowering the keep ratio of the layer with the smallest increase in KL per unit
 removed.
 
-\subsection{Richer fingerprints}
-As a third extension, fingerprints are computed on more samples and over a $2\times2$ spatial grid instead
+\subsection{Richer Activation Profiles}
+As a third extension, activation profiles are computed on more samples and over a $2\times2$ spatial grid instead
 of the global spatial mean.
 
 \section{Experimental setup}
@@ -191,7 +197,7 @@ value in each column.}
 as LSQ. Each helps alone, and the two are complementary. The best configuration is LSQ + budget with
 $s=1$, which uses no clustering at all. At $10\%$ kept it reaches $42.9\%$ accuracy, against $13.4\%$ for
 DeepAbstract and $18.0\%$ for the original framework. Its agreement with the teacher is the highest of all
-methods at every keep fraction. Richer fingerprints do not change the results.
+methods at every keep fraction. Richer activation profiles do not change the results.
 
 \begin{table}[t]
 \centering
