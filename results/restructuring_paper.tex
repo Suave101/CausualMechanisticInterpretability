@@ -15,14 +15,15 @@
 
 \newcommand{\best}[1]{\textbf{#1}}
 \DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
 \DeclareMathOperator{\KL}{KL}
 
 \title{\textbf{Causal Restructuring of Neural Networks:\\Least-Squares Reconstruction and Sensitivity-Aware Budgets}}
 
 \author{
-Alexander Doyle$^{1}$ \quad Khan Mohammad Al Farabi$^{1}$$\\
+Alexander Doyle$^{1}$ \quad Khan Mohammad Al Farabi$^{1}$\\
 $^{1}$Florida Institute of Technology, USA\\
-{\tt\small adoyle2025@my.fit.edu \quad kfarabi@fit.edu}
+{\small\texttt{adoyle2025@my.fit.edu \quad kfarabi@fit.edu}}
 }
 
 \date{}
@@ -35,14 +36,14 @@ We study \emph{restructuring}, the removal of most of a trained network's units 
 network still reproduces the original's behaviour without retraining. Our pipeline ranks units by a
 causal ablation score, selects a subset per layer, and repairs the weights downstream of the removed units.
 We find that two changes to the original causal-restructuring framework account for nearly all of the gains.
-The first is to replace the heuristic $1/\sqrt{|m|}$ weight folding with a closed-form least-squares
+The first is to replace the heuristic $1/\sqrt{|C|}$ weight folding with a closed-form least-squares
 reconstruction of the next layer's input. The second is to allocate the unit budget across layers from
-measured per-layer sensitivity curves. On UCI digits MLPs (5 seeds), the combined method retains
+measured per-layer sensitivity curves. On the 5-layer UCI digits MLP (5 seeds), the combined method with reserve share $s=0.3$ retains
 $93.4\%$ accuracy with $10\%$ of units kept, against $42.6\%$ for DeepAbstract; the teacher reaches
-$98.2\%$. On ResNet-18/CIFAR-10 it reaches $42.9\%$, $59.2\%$ and $70.7\%$ zero-shot accuracy at $10\%$,
+$98.2\%$. On ResNet-18/CIFAR-10, with $s=1$, it reaches $42.9\%$, $59.2\%$ and $70.7\%$ zero-shot accuracy at $10\%$,
 $20\%$ and $30\%$ of units kept, against $13.4\%$, $15.3\%$ and $28.6\%$ for DeepAbstract. Controls show
 that the causal score is responsible for unit selection: under identical reconstruction it outperforms
-k-means and random selection by large margins.
+k-means and random selection by large margins at $\le 30\%$ kept.
 \end{abstract}
 
 \section{Introduction}
@@ -50,7 +51,7 @@ Abstraction-based compression replaces groups of similar neurons by a single rep
 proposed as a way to make formal verification tractable~\cite{ashok2020deepabstract}. The quality of such
 an abstraction depends on two choices. One is \emph{which} units survive. The other is \emph{how} the
 weights are repaired to compensate for the removed ones. DeepAbstract selects representatives by k-means
-on activation vectors and repairs weights by summing outgoing columns. This raises the question: \emph{Is there a better way to select representatives and to repair the network?}. Our framework instead selects units
+on activation vectors and repairs weights by summing outgoing columns. This raises the question: \emph{Is there a better way to select representatives and to repair the network?} Our framework instead selects units
 by a causal intervention score, clusters the rest by cosine similarity of their activation profiles,
 and repairs weights by averaging and folding.
 
@@ -80,7 +81,7 @@ In the original framework, the top $r\%$ of units by $S_i$ are reserved. The rem
 are clustered by average-linkage agglomerative clustering under the cosine distance
 $d(i,j)=1-\cos(\phi_i,\phi_j)$. Each cluster contributes one medoid, chosen by
 \begin{equation}
-  m_C=\arg\min_{i\in C}\;(1-w)\big(1-\cos(\phi_i,\mu_C)\big)+w\Big(1-\tfrac{S_i}{\max_{j\in C}S_j}\Big),
+  m_C=\argmin_{i\in C}\;(1-w)\big(1-\cos(\phi_i,\mu_C)\big)+w\Big(1-\tfrac{S_i}{\max_{j\in C}S_j}\Big),
 \end{equation}
 with $w=0.5$. Units that never activate on the calibration set are excluded from clustering, and they
 are never chosen as medoids. We write $s$ for the \emph{reserve share}, the fraction of kept units that
@@ -89,7 +90,7 @@ come from the reserve. With $s=1$ the method reduces to keeping the top-$S_i$ un
 \subsection{Reconstruction}
 \paragraph{Folding (original).} Each medoid's incoming weights, bias and BatchNorm affine parameters
 become the cluster average. The removed members' outgoing columns are added to the medoid's column:
-$W_{\ell+1}[:,m]\mathrel{+}=|C|^{-1/2}\sum_{j\in C\setminus m}W_{\ell+1}[:,j]$.
+$W_{\ell+1}[:,m]\mathrel{+}=|C|^{-1/2}\sum_{j\in C\setminus\{m\}}W_{\ell+1}[:,j]$.
 
 \paragraph{Least-squares reconstruction (LSQ).} We seek $W',b'$ minimising
 $\mathbb{E}_x\lVert W h+b-(W'h_K+b')\rVert^2$. With layer mean $\mu$ and covariance $\Sigma$, this is the
@@ -157,9 +158,10 @@ $\text{acc}-\text{agr}\le 100-\text{acc}_T$.
 
 \paragraph{MLPs.} Table~\ref{tab:mlp} and Figure~\ref{fig:acc} show that LSQ is the dominant improvement.
 On MLP-5 at $10\%$ kept, it lifts accuracy from $14.3\%$ to $87.7\%$, and adding the budget raises it
-further to $93.4\%$. The budget alone, with folding, helps only moderately. Pure top-score selection
-($s=1$) is best at $5\%$ kept. Mixing in clustered medoids ($s=0.3$) is marginally better between
-$10\%$ and $30\%$ kept.
+further to $93.4\%$. The budget alone, with folding, helps on MLP-5 and at $\ge 20\%$ kept, but hurts
+MLP-3 at $10\%$ kept ($22.3\%$ to $18.6\%$). Pure top-score selection
+($s=1$) is best at $5\%$ kept. Mixing in clustered medoids ($s=0.3$) is better on MLP-5 between
+$10\%$ and $30\%$ kept ($93.4\%$ versus $89.4\%$ at $10\%$), but on MLP-3 only at $20\%$ and $30\%$ kept.
 
 \begin{table}[t]
 \centering
@@ -194,8 +196,8 @@ value in each column.}
 \end{table}
 
 \paragraph{ResNet-18.} Table~\ref{tab:resnet} shows that, unlike on the MLPs, the budget matters as much
-as LSQ. Each helps alone, and the two are complementary. The best configuration is LSQ + budget with
-$s=1$, which uses no clustering at all. At $10\%$ kept it reaches $42.9\%$ accuracy, against $13.4\%$ for
+as LSQ. Each helps alone, and the two are complementary. The best configuration at $10$--$30\%$ and $80\%$ kept is LSQ + budget with
+$s=1$, which uses no clustering at all; at $50\%$ kept the $s=0.3$ and $2{\times}2$ variants are slightly higher. At $10\%$ kept it reaches $42.9\%$ accuracy, against $13.4\%$ for
 DeepAbstract and $18.0\%$ for the original framework. Its agreement with the teacher is the highest of all
 methods at every keep fraction. Richer activation profiles do not change the results.
 
@@ -240,10 +242,10 @@ $42.9\%$ versus $19.9\%$ at $10\%$ kept.
 The results separate the pipeline into three roles. The causal score ranks units \emph{within} a layer.
 The sensitivity budget decides \emph{how many} units each layer keeps. LSQ \emph{repairs} what was
 removed. Clustering, which in the original framework was meant to guarantee diversity among kept units,
-becomes unnecessary on ResNet-18. One explanation is that units duplicated by a kept unit receive low
+becomes largely unnecessary on ResNet-18. One explanation is that units duplicated by a kept unit receive low
 causal scores, because the duplicate compensates for their ablation. Any remaining redundancy is then
 resolved by LSQ, which reconstructs every dropped unit from all survivors rather than from a single
-medoid. The $1/\sqrt{|m|}$ fold, in contrast, is a fixed interpolation between the identical-unit and
+medoid. The $1/\sqrt{|C|}$ fold, in contrast, is a fixed interpolation between the identical-unit and
 uncorrelated-unit cases. It is optimal for neither, and averaging the medoid's incoming weights further
 perturbs the unit that is kept.
 
@@ -261,7 +263,7 @@ perturbs the unit that is kept.
 
 \begin{thebibliography}{9}
 \bibitem{ashok2020deepabstract}
-P.~Ashok, V.~Hashemi, J.~K\v{r}et\'{i}nsk\'{y}, and S.~Mohr.
+P.~Ashok, V.~Hashemi, J.~K\v{r}et\'{\i}nsk\'{y}, and S.~Mohr.
 \newblock DeepAbstract: Neural network abstraction for accelerating verification.
 \newblock In \emph{Automated Technology for Verification and Analysis (ATVA)}, 2020.
 \end{thebibliography}
