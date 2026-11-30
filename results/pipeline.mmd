@@ -1,0 +1,71 @@
+%%{init: {
+  'theme': 'dark',
+  'flowchart': {
+    'curve': 'basis',
+    'nodeSpacing': 40,
+    'rankSpacing': 55,
+    'padding': 12
+  },
+  'themeVariables': {
+    'primaryColor': '#0a0a0a',
+    'primaryTextColor': '#ffffff',
+    'primaryBorderColor': '#ffffff',
+    'lineColor': '#ffffff',
+    'clusterBkg': '#0a0a0a',
+    'clusterBorder': '#ffffff',
+    'titleColor': '#ffffff',
+    'edgeLabelBackground': '#0a0a0a'
+  }
+}}%%
+flowchart LR
+    D[(Data)]
+
+    subgraph S1["Step 1: Teacher"]
+        N1["Train or Load Teacher f<br/>(cached / pre-trained weights)"]
+    end
+
+    subgraph S2["Step 2: Causal Profiling (calibration set)"]
+        direction TB
+        N2["Activation Fingerprints φ<sub>i</sub><br/>(spatial mean per channel)"]
+        N3["Causal Ablation Scores<br/>S<sub>i</sub> = 1 − cos(z, z<sup>(i)</sup>)"]
+    end
+
+    subgraph S3["Step 3: Selection (per layer ℓ)"]
+        direction LR
+        E2["Ext. #2: Sensitivity Budget<br/>(per-layer keep ratio from KL)"]
+        N4["Reserve Top r% Units by S<sub>i</sub><br/>(per layer or global)"]
+        N5["Drop Dead Units"]
+        N6["Agglomerative Clustering of Background<br/>(cosine distance, k<sub>ℓ</sub> = |B<sub>ℓ</sub>|(1 − ρ))"]
+        N7["Causal Medoid per Cluster<br/>(fingerprint distance vs. S<sub>i</sub>, weight w)"]
+        K(["Kept Set K<sub>ℓ</sub> = R<sub>ℓ</sub> ∪ medoids"])
+        E2 -.-> N4
+        N4 -->|"background B"| N5 --> N6 --> N7 --> K
+        N4 -->|"reserved R"| K
+    end
+
+    subgraph S4["Step 4: Reconstruction"]
+        direction TB
+        N8["Merge & Fold Weights<br/>(√|m| rule, default)"]
+        E1["Ext. #1: Least-Squares<br/>Reconstruction"]
+        N9["Mask Removed Units &<br/>Recalibrate BatchNorm"]
+        N8 --> N9
+        E1 -.-> N9
+    end
+
+    subgraph S5["Step 5: Fine-Tuning (optional)"]
+        N10["KD + EMA<br/>(ft_epochs)"]
+    end
+
+    subgraph S6["Step 6: Evaluation"]
+        N11["Accuracy & Teacher Agreement<br/>(zero-shot and fine-tuned)"]
+    end
+
+    D --> N1
+    N1 --> N2
+    N1 --> N3
+    S2 --> S3
+    K --> N8
+    K -.-> E1
+    N9 --> N10
+    N10 -->|"fine-tuned"| N11
+    N9 -.->|"zero-shot"| N11
