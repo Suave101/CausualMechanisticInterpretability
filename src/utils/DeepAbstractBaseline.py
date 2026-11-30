@@ -31,8 +31,19 @@ def evaluate_accuracy(model: nn.Module, data_loader: torch.utils.data.DataLoader
     return (correct / total) * 100.0 if total > 0 else 0.0
 
 
-def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=15):
-    """Recalibrates BatchNorm running statistics after channel masking to prevent feature scale drift."""
+def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=50):
+    """Recalibrates BatchNorm statistics after channel masking (fresh cumulative average).
+
+    Matches CausalRestructuringMethod.recalibrate_batchnorm so both methods are
+    evaluated under the same BN protocol (reset stats, momentum=None, 50 batches).
+    """
+    bns = [m for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
+    if not bns:
+        return
+    saved_momentum = [bn.momentum for bn in bns]
+    for bn in bns:
+        bn.reset_running_stats()
+        bn.momentum = None
     model.train()
     with torch.no_grad():
         for i, (x, _) in enumerate(val_loader):
@@ -43,6 +54,8 @@ def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=15
                 _ = model.forward_with_mask(x, mask_vector)
             else:
                 _ = model(x)
+    for bn, momentum in zip(bns, saved_momentum):
+        bn.momentum = momentum
     model.eval()
 
 
@@ -253,6 +266,7 @@ def run_deepabstract_baseline(
             train_loader=train_loader,
             test_loader=test_loader,
             device=device,
+            mask_vector=mask_vector,
             ft_epochs=ft_epochs
         )
         ft_acc = ft_res["ft_acc"]

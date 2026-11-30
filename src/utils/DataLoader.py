@@ -107,6 +107,8 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
         
         full_train = ds_cls(root=effective_root, train=True, download=should_download, transform=transform_train)
         test_set = ds_cls(root=effective_root, train=False, download=should_download, transform=transform_test)
+        # Validation images must not be augmented: they feed causal scores, fingerprints and BN recalibration.
+        val_source = ds_cls(root=effective_root, train=True, download=False, transform=transform_test)
         
         targets = np.array(full_train.targets)
         sss = StratifiedShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
@@ -114,7 +116,7 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
         
         return (
             DataLoader(Subset(full_train, train_idx), batch_size=batch_size, shuffle=True),
-            DataLoader(Subset(full_train, val_idx), batch_size=batch_size, shuffle=False),
+            DataLoader(Subset(val_source, val_idx), batch_size=batch_size, shuffle=False),
             DataLoader(test_set, batch_size=batch_size, shuffle=False),
             num_classes, 3, True
         )

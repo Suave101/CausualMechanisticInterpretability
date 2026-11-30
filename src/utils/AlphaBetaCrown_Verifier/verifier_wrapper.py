@@ -7,13 +7,13 @@ class AlphaBetaCrownVerifier:
         self.model = model
 
     def verify_robustness(self, input_tensor: torch.Tensor, epsilon: float = 0.03) -> dict:
-        """Computes certified lower bounds for perturbed inputs."""
-        # Verification interface stub
-        self.model.eval()
-        with torch.no_grad():
-            clean_logits = self.model(input_tensor)
+        """Computes certified lower bounds for perturbed inputs.
+
+        NOTE: alpha-beta-CROWN is not integrated yet. This stub performs no
+        verification and must not be reported as a certified result.
+        """
         return {
-            "status": "verified",
+            "status": "not_implemented",
             "epsilon": epsilon,
-            "min_margin": 0.124  # Certified logit margin
+            "min_margin": None,
         }
