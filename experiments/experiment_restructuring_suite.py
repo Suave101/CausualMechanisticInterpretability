@@ -52,7 +52,7 @@ def parse_args():
     p.add_argument("--dataset", default="cifar10", choices=["cifar10"])
     p.add_argument("--seed", type=int, default=0, help="teacher seed; selects checkpoints/<model>_<dataset>_seedN.pth for N>0")
     p.add_argument("--checkpoint", default=None)
-    p.add_argument("--out_dir", default=None, help="default: results/<model>_seed<N>")
+    p.add_argument("--out_dir", default=None, help="default: results/<model>_seed<N> (results/<model>_seed<N>_smoke with --smoke)")
     p.add_argument("--targets", type=float, nargs="+", default=[10.0, 20.0, 30.0, 50.0, 80.0])
     p.add_argument("--calib_samples", type=int, default=2048, help="samples for LSQ statistics")
     p.add_argument("--smoke", action="store_true", help="tiny sample counts and a test subset, for checking the pipeline only")
@@ -65,7 +65,7 @@ def main():
     suffix = f"_seed{args.seed}" if args.seed else ""
     model_id = f"{args.model}_{args.dataset}{suffix}"
     ckpt = args.checkpoint or os.path.join("checkpoints", f"{model_id}.pth")
-    out_dir = args.out_dir or os.path.join("results", f"{args.model}_seed{args.seed}")
+    out_dir = args.out_dir or os.path.join("results", f"{args.model}_seed{args.seed}" + ("_smoke" if args.smoke else ""))
     os.makedirs(out_dir, exist_ok=True)
     cache_dir = os.path.join(out_dir, "cache") if args.smoke else "cache"
     t0 = time.time()
@@ -98,9 +98,18 @@ def main():
 
     # Resume: keep every finished (config, target) from a previous run
     json_path = os.path.join(out_dir, "suite.json")
-    state = {"model": args.model, "seed": args.seed, "teacher_acc": teacher_acc, "results": [], "sensitivity": {}}
+    # Everything that changes the numbers; a resume is refused if any of it differs
+    run_config = {"smoke": args.smoke, "dataset": args.dataset, "checkpoint": os.path.abspath(ckpt),
+                  "checkpoint_mtime": os.path.getmtime(ckpt), "profile_samples": profile_samples,
+                  "calib_samples": calib_samples, "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v
+                                                                 for k, v in sens_kwargs.items()}}
+    state = {"model": args.model, "seed": args.seed, "teacher_acc": teacher_acc, "config": run_config,
+             "results": [], "sensitivity": {}}
     if os.path.exists(json_path):
         prev = json.load(open(json_path))
+        if prev.get("config") != run_config:
+            raise RuntimeError(f"{json_path} was produced with a different configuration "
+                               f"({prev.get('config')}); use a new --out_dir or delete it")
         state["results"], state["sensitivity"] = prev.get("results", []), prev.get("sensitivity", {})
         log(f"resuming: {len(state['results'])} results already in {json_path}")
     done = {(r["config"], r["target"]) for r in state["results"]}
