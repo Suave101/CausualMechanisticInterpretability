@@ -18,13 +18,13 @@ source "$HERE/config.sh"
 DRY=0
 SELECTED=()
 AFTER=""
-LINES=""
+LINE_RANGE=""   # not LINES: bash overwrites $LINES with the terminal height
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
     --phase) SELECTED+=("$2"); shift ;;
     --after) AFTER="$2"; shift ;;
-    --lines) LINES="$2"; shift ;;
+    --lines) LINE_RANGE="$2"; shift ;;
     -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
@@ -48,7 +48,7 @@ for phase in "${SELECTED[@]}"; do
     echo "$plan has $n lines; MaxArraySize=$MAX_ARRAY_SIZE allows indices up to $((MAX_ARRAY_SIZE - 1)). Split the plan." >&2
     exit 1
   fi
-  range=${LINES:-1-$n}
+  range=${LINE_RANGE:-1-$n}
   tvar="TIME_$phase"; mvar="MEM_$phase"; cvar="CPUS_$phase"; dvar="DEPENDS_$phase"
   deps=()
   for d in ${!dvar:-}; do
