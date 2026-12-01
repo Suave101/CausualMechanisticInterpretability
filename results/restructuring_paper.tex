@@ -4,7 +4,7 @@
 %   resnet56_cifar10_flops_preliminary.png
 % (all in results/) into the same project folder, then compile with pdfLaTeX.
 % resnet56_cifar10_flops_preliminary.png is produced by experiments/plot_flops_preliminary.py from
-% CMI-exp/results/resnet56_cifar10_seed0/main_flops/suite.json (PRELIMINARY, run still in progress).
+% CMI-exp/results/resnet56_cifar10_seed0/main_flops/suite.json (PRELIMINARY, single seed; main suite finished 2026-12-01 10:25).
 \documentclass[10pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -48,7 +48,8 @@ $20\%$ and $30\%$ of units kept, against $13.4\%$, $15.3\%$ and $28.6\%$ for Dee
 that the causal score is responsible for unit selection: under identical reconstruction it outperforms
 k-means and random selection by large margins at $\le 30\%$ kept. In a preliminary single-seed run on
 ResNet-56/CIFAR-10 under a FLOPs budget (teacher $93.91\%$), the method retains $89.5\%$ zero-shot
-accuracy with $70\%$ of FLOPs kept; baselines for this setting are still running.
+accuracy with $70\%$ of FLOPs kept and $59.4\%$ with $30\%$ kept, ahead of k-means ($49.2\%$) and random
+($47.2\%$) selection at the latter; the remaining baselines are still running.
 \end{abstract}
 
 \section{Introduction}
@@ -279,26 +280,38 @@ $42.9\%$ versus $19.9\%$ at $10\%$ kept.
 
 \subsection{Preliminary: ResNet-56 on CIFAR-10 under a FLOPs budget}
 \label{sec:resnet56}
-\textbf{This result is preliminary.} It uses a single teacher (seed 0, $93.91\%$) and only our method,
-LSQ + budget with $s=1$. The baselines and the remaining configurations of this suite had not finished when
-this draft was written, so no comparison is made here. Table~\ref{tab:resnet56} and
-Figure~\ref{fig:resnet56} show that at a $30\%$ FLOPs reduction ($69.9\%$ of FLOPs and $78.8\%$ of
-parameters kept), zero-shot accuracy is $89.5\%$, $4.4$ points below the teacher. Accuracy falls to $79.6\%$
-at a $50\%$ reduction and $59.4\%$ at a $70\%$ reduction. Agreement with the teacher follows the same trend.
+\textbf{These results are preliminary.} They use a single teacher (seed 0, $93.91\%$) and the
+\emph{main} suite only: our method, its ablations and the three selection controls. The selection-criterion
+baselines (DeepAbstract and the other criteria) and seeds 1--2 had not finished when this draft was written.
+Table~\ref{tab:resnet56} and Figure~\ref{fig:resnet56} show that LSQ + budget ($s=1$) is best at $30\%$ and
+$70\%$ FLOPs reduction ($89.5\%$ and $59.4\%$). At $50\%$, top-score selection with a uniform per-layer ratio
+is $0.5$ points higher ($80.1\%$ versus $79.6\%$), a gap that a single seed cannot resolve. As on ResNet-18,
+both LSQ and the budget help on their own and help most together: at $70\%$ reduction, folding reaches
+$30.6\%$, the budget alone $37.2\%$, LSQ alone $44.5\%$ and both $59.4\%$. Mixing in clustered medoids
+($s=0.3$) costs 3--6 points. Under identical uniform LSQ reconstruction, top-score selection beats k-means
+and random selection at every target, by $8$--$10$ points at $70\%$ reduction ($57.3\%$ versus $49.2\%$
+and $47.2\%$).
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Preliminary.} ResNet-56 on CIFAR-10 (new teacher, seed 0, $93.91\%$), LSQ + budget
-($s{=}1$), zero-shot. Single seed; baselines pending.}
+\caption{\textbf{Preliminary.} ResNet-56 on CIFAR-10 (new teacher, seed 0, $93.91\%$): zero-shot accuracy /
+agreement (\%) at each FLOPs-reduction target. Single seed; selection-criterion baselines pending.
+Columns are FLOPs-reduction targets; the measured FLOPs kept is $69.9$--$70.4\%$, $49.9$--$50.2\%$ and $30.0\%$ for every row.}
 \label{tab:resnet56}
 \small
-\begin{tabular}{ccccc}
+\begin{tabular}{lccc}
 \toprule
-FLOPs reduction target & FLOPs kept & Params kept & Accuracy & Agreement \\
+Method & 30\% & 50\% & 70\% \\
 \midrule
-30\% & 69.9\% & 78.8\% & 89.5 & 91.7 \\
-50\% & 49.9\% & 60.5\% & 79.6 & 81.1 \\
-70\% & 30.0\% & 37.3\% & 59.4 & 60.3 \\
+Causal (fold)                     & 81.4 / 83.3 & 57.1 / 57.4 & 30.6 / 30.8 \\
+\quad + budget                    & 82.8 / 84.4 & 66.5 / 67.8 & 37.2 / 37.5 \\
+\quad + LSQ                       & 86.6 / 88.6 & 73.9 / 75.0 & 44.5 / 45.2 \\
+\quad + LSQ + budget ($s{=}0.3$)  & 86.8 / 88.5 & 73.5 / 74.8 & 53.5 / 54.2 \\
+\quad + LSQ + budget ($s{=}1$)    & \best{89.5} / \best{91.7} & 79.6 / 81.1 & \best{59.4} / \best{60.3} \\
+\midrule
+Top-score + LSQ (uniform)         & 88.9 / 91.3 & \best{80.1} / \best{81.8} & 57.3 / 57.9 \\
+k-means + LSQ (uniform)           & 86.4 / 88.4 & 75.4 / 76.4 & 49.2 / 49.7 \\
+Random + LSQ (uniform)            & 86.5 / 88.1 & 73.7 / 74.8 & 47.2 / 47.9 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -307,8 +320,8 @@ FLOPs reduction target & FLOPs kept & Params kept & Accuracy & Agreement \\
   \centering
   \includegraphics[width=\textwidth]{resnet56_cifar10_flops_preliminary.png}
   \caption{\textbf{Preliminary.} ResNet-56/CIFAR-10 (seed 0): zero-shot accuracy (left) and agreement with
-  the teacher (right) against the percentage of FLOPs kept, for LSQ + budget ($s{=}1$) only. The dashed line
-  is teacher accuracy. Baselines are not yet available.}
+  the teacher (right) against the percentage of FLOPs kept, for every configuration of the main suite. The
+  dashed line is teacher accuracy. Selection-criterion baselines are not yet available.}
   \label{fig:resnet56}
 \end{figure}
 
@@ -328,7 +341,7 @@ perturbs the unit that is kept.
   \item ResNet-18 results use a single teacher (the original $90.1\%$ one), so they carry no confidence
         intervals. They have not yet been repeated on the new $94.9\%$ ResNet-18 teachers.
   \item The ResNet-56 FLOPs-budget result (Section~\ref{sec:resnet56}) is preliminary. It covers one seed and
-        our method only; baselines and multi-seed statistics are pending.
+        the main suite only; the selection-criterion baselines and multi-seed statistics are pending.
   \item The DeepAbstract baseline uses the original BatchNorm recalibration (momentum $0.1$), whereas our
         method uses a cumulative re-estimate. This may understate the baseline on ResNet-18.
   \item All results are zero-shot. The effect of knowledge-distillation fine-tuning on the gaps between

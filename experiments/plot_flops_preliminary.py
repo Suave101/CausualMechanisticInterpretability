@@ -44,7 +44,7 @@ def main(argv=None):
     if not rows:
         raise SystemExit("no FLOPs-budget rows found")
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.0))
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 4.2))
     for cfg, pts in rows.items():
         pts.sort()
         x = [p[0] for p in pts]
@@ -52,7 +52,7 @@ def main(argv=None):
         lab = f"{cfg} (seed{'s' if len(seeds) > 1 else ''} {','.join(map(str, seeds))})"
         axes[0].plot(x, [p[1] for p in pts], marker="o", ms=4, lw=1.8, label=lab)
         axes[1].plot(x, [p[2] for p in pts], marker="o", ms=4, lw=1.8, label=lab)
-        for p_ in pts:
+        for p_ in (pts if len(rows) <= 2 else []):  # value labels only when few lines
             axes[0].annotate(f"{p_[1]:.1f}", (p_[0], p_[1]), textcoords="offset points", xytext=(4, -10), fontsize=7)
             axes[1].annotate(f"{p_[2]:.1f}", (p_[0], p_[2]), textcoords="offset points", xytext=(4, -10), fontsize=7)
     t = sum(teachers) / len(teachers)
@@ -61,12 +61,14 @@ def main(argv=None):
     axes[1].set_ylabel("Agreement with teacher (%)")
     for ax in axes:
         ax.set_xlabel("FLOPs kept (%)")
-        ax.set_xlim(20, 105)
+        xs = [p[0] for v in rows.values() for p in v]
+        ax.set_xlim(min(xs) - 5, max(xs) + 5)
         ax.margins(y=0.12)
-    axes[0].legend(fontsize=6, loc="lower right")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=7, loc="lower center", ncol=3)
     if args.title or names:
         fig.suptitle(args.title or " / ".join(f"{m} / {d}" for m, d in sorted(names)), fontsize=9)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.22, 1, 1))
     fig.savefig(args.out)
     print(f"wrote {args.out} ({sum(len(v) for v in rows.values())} rows from {len(args.suites)} file(s))")
 
