@@ -1,6 +1,7 @@
 #!/bin/bash -l
-# Download the torchvision ImageNet weights into $TORCH_HOME (from hpc/config.sh) on the LOGIN node, because
-# compute-node internet access is unconfirmed. Small (~150 MB) and download-only, so it is fine on the login node.
+# Download the torchvision ImageNet weights into $TORCH_HOME (from hpc/config.sh) on the LOGIN node. Compute nodes
+# do have internet (confirmed 2026-12-01), but prefetching once avoids 7 array tasks racing to write the same file.
+# Small (~150 MB) and download-only, so it is fine on the login node.
 #
 #   hpc/prefetch_weights.sh            # resnet18 + resnet50 IMAGENET1K_V1
 #   hpc/prefetch_weights.sh --check    # only verify the files are present

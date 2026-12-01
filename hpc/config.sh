@@ -1,20 +1,23 @@
 #!/bin/bash
 # AI.Panther settings for hpc/submit_all.sh, hpc/run_array.sbatch and hpc/prefetch_weights.sh.
-# Edit the variables here only. Anything marked UNCONFIRMED should be checked on the login node first
-# (commands in hpc/README.md, section 0).
+# Edit the variables here only. Values marked CONFIRMED were checked on the login node on 2026-12-01
+# (sinfo, sacctmgr, scontrol show config, module help, compute-node curl); see hpc/README.md section 0.
 
 # --- where things are -------------------------------------------------------------------------------
-PROJECT_DIR=${PROJECT_DIR:-/home1/adoyle2025/suave101/CausualMechanisticInterpretability}
-export AIP_DATASETS=${AIP_DATASETS:-/shared/datasets}
+PROJECT_DIR=${PROJECT_DIR:-$HOME/suave101/CausualMechanisticInterpretability}
+export AIP_DATASETS=${AIP_DATASETS:-/shared/datasets}   # CONFIRMED: set in every shell, no module load needed
 # Scratch (Lustre, no backup, files purged 60 days after last modification). Home is 100 GB.
 SCRATCH=${SCRATCH:-/shared/scratch/$USER/cmi}
 export TORCH_HOME=${TORCH_HOME:-$SCRATCH/torch_home}        # torchvision weights (fill with prefetch_weights.sh)
 export CMI_CACHE_DIR=${CMI_CACHE_DIR:-$SCRATCH/cache}       # causal scores, baseline scores, ImageNet shard indexes
 export UV_CACHE_DIR=${UV_CACHE_DIR:-$SCRATCH/uv_cache}
-export UV_OFFLINE=1                                         # compute nodes never resolve or download packages
+# Compute nodes DO reach the internet (CONFIRMED: PyPI returned 200 from gpu2), but jobs still run the prebuilt
+# .venv and never resolve packages, so a lockfile change can't silently alter a running array.
+export UV_OFFLINE=1
 
-# Datasets. `module load datasets/cifar-10` sets $CIFAR10_ROOT (older docs: $CIFAR10_DATA); the loaders also
-# accept $CIFAR100_ROOT / $CIFAR100_DATA and fall back to $AIP_DATASETS/cifar-10(0), then ./data.
+# Datasets (CONFIRMED): $AIP_DATASETS/cifar-10/cifar-10-batches-py and, via `module load datasets/cifar-100`,
+# CIFAR100_ROOT=/shared/datasets/cifar-100 (CIFAR100_DATA points at its cifar-100-python/ subdir). The loaders
+# take $CIFAR10_ROOT/$CIFAR100_ROOT, then *_DATA (either the root or the batches dir), then $AIP_DATASETS.
 DATASET_MODULES=${DATASET_MODULES:-"datasets/cifar-10 datasets/cifar-100"}
 # ImageNet-1k: gated (group ad-idm-ai-panther-datasets-imagenet; ticket required), stored as archives/tar
 # shards that must NOT be extracted onto /shared. Layout UNCONFIRMED until access: read
@@ -29,16 +32,26 @@ IMAGENET_MODULES=${IMAGENET_MODULES:-"datasets/imagenet-1k"}
 IMAGENET_STAGE=${IMAGENET_STAGE:-}                          # "" | tmpdir | localscratch
 
 # --- Slurm account ----------------------------------------------------------------------------------
-PARTITION=${PARTITION:-gpu2}                 # gpu1: gpu01-04 A100-SXM4-40GB; gpu2: gpu05-08 A100-PCIe-40GB; h200; h200_mig
-GPU_TYPE=${GPU_TYPE-A100-PCI-40GB}          # gres type: A100-SXM4-40GB | A100-PCI-40GB | H200 | H200-2g.35gb; "" = any
+# CONFIRMED partitions (sinfo, 2026-12-01), all 7-day max:
+#   gpu1      4 nodes  4x A100-SXM4-40GB  96 CPUs  515000 MB
+#   gpu2      4 nodes  4x A100-PCI-40GB   48 CPUs  257000 MB
+#   h200      2 nodes  8x H200           128 CPUs 3095000 MB
+#   h200_mig  2 nodes 24x H200-2g.35gb   128 CPUs 3095000 MB
+# PARTITION may list several (e.g. "gpu2,gpu1": 32 A100-40GB, starts on whichever frees first); with more
+# than one partition submit_all.sh drops the gres type, because the type names differ between partitions.
+PARTITION=${PARTITION:-gpu2}
+GPU_TYPE=${GPU_TYPE-A100-PCI-40GB}          # gres type for a single partition; "" = any
 GPUS_PER_TASK=${GPUS_PER_TASK:-1}
-ACCOUNT=${ACCOUNT:-}                         # UNCONFIRMED whether needed; empty = cluster default
-QOS=${QOS:-}                                 # UNCONFIRMED; empty = cluster default
-MAIL=${MAIL-adoyle2025@my.fit.edu}          # END/FAIL notifications (UNCONFIRMED whether mail is delivered); "" = none
+ACCOUNT=${ACCOUNT:-}                         # CONFIRMED not needed: your only association is account "default"
+QOS=${QOS:-}                                 # CONFIRMED not needed: QOS "normal" is the default
+MAIL=${MAIL-adoyle2025@my.fit.edu}          # END/FAIL notifications (delivery still unverified); "" = none
 NODELIST=${NODELIST:-}                       # e.g. gpu07; empty = any node in the partition
-MAX_PARALLEL=${MAX_PARALLEL:-4}              # array tasks running at once per phase (UNCONFIRMED per-user limits)
-# Requeue on time limit: UNCONFIRMED whether the site allows --requeue / honours --signal. Set to 0 to submit
-# without them; the jobs still resume from their saved state when you resubmit by hand.
+# Array tasks running at once per phase. CONFIRMED: no MaxJobs/MaxSubmit/MaxTRES on your association, so this
+# throttle is only courtesy to other users. 8 = half of gpu2's 16 GPUs.
+MAX_PARALLEL=${MAX_PARALLEL:-8}
+MAX_ARRAY_SIZE=1001                          # CONFIRMED (scontrol): array indices must be < 1001
+# Requeue on time limit. CONFIRMED allowed: JobRequeue=1 and PreemptMode=OFF (jobs are never preempted, so a
+# requeue only happens at our own time limit). Set to 0 to submit without --requeue/--signal.
 USE_REQUEUE=${USE_REQUEUE:-1}
 
 # --- software ---------------------------------------------------------------------------------------
@@ -47,13 +60,14 @@ MODULES=${MODULES:-}        # extra modules; none needed (the cu124 torch wheel 
 PY=${PY:-"$PROJECT_DIR/.venv/bin/python"}
 
 # --- per-phase resources (TIME as D-HH:MM:SS or HH:MM:SS; always set: the GPU partitions default to 1 day)
-# gpu2 nodes have 24 cores / ~256 GB for 4 GPUs (UNCONFIRMED): 6 CPUs + 60G per 1-GPU task lets 4 share a node.
-TIME_teachers=${TIME_teachers:-08:00:00};   MEM_teachers=${MEM_teachers:-60G};   CPUS_teachers=${CPUS_teachers:-6}
-TIME_main=${TIME_main:-06:00:00};           MEM_main=${MEM_main:-60G};           CPUS_main=${CPUS_main:-6}
-TIME_baselines=${TIME_baselines:-08:00:00}; MEM_baselines=${MEM_baselines:-60G}; CPUS_baselines=${CPUS_baselines:-6}
-TIME_ablations=${TIME_ablations:-16:00:00}; MEM_ablations=${MEM_ablations:-60G}; CPUS_ablations=${CPUS_ablations:-6}
-TIME_finetune=${TIME_finetune:-10:00:00};   MEM_finetune=${MEM_finetune:-60G};   CPUS_finetune=${CPUS_finetune:-6}
-TIME_imagenet=${TIME_imagenet:-2-00:00:00}; MEM_imagenet=${MEM_imagenet:-60G};   CPUS_imagenet=${CPUS_imagenet:-6}
+# gpu2 nodes have 48 CPUs / 257000 MB for 4 GPUs (CONFIRMED): 12 CPUs + 60G per 1-GPU task lets 4 share a node
+# (4 x 60G = 245760 MB). run_array.sbatch sets --num_workers to (allocated CPUs - 1) at run time.
+TIME_teachers=${TIME_teachers:-08:00:00};   MEM_teachers=${MEM_teachers:-60G};   CPUS_teachers=${CPUS_teachers:-12}
+TIME_main=${TIME_main:-06:00:00};           MEM_main=${MEM_main:-60G};           CPUS_main=${CPUS_main:-12}
+TIME_baselines=${TIME_baselines:-08:00:00}; MEM_baselines=${MEM_baselines:-60G}; CPUS_baselines=${CPUS_baselines:-12}
+TIME_ablations=${TIME_ablations:-16:00:00}; MEM_ablations=${MEM_ablations:-60G}; CPUS_ablations=${CPUS_ablations:-12}
+TIME_finetune=${TIME_finetune:-10:00:00};   MEM_finetune=${MEM_finetune:-60G};   CPUS_finetune=${CPUS_finetune:-12}
+TIME_imagenet=${TIME_imagenet:-2-00:00:00}; MEM_imagenet=${MEM_imagenet:-60G};   CPUS_imagenet=${CPUS_imagenet:-12}
 TIME_mlp=${TIME_mlp:-02:00:00};             MEM_mlp=${MEM_mlp:-16G};             CPUS_mlp=${CPUS_mlp:-4}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).

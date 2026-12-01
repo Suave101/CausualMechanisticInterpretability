@@ -44,6 +44,13 @@ class DataTypes:
     CIFAR100 = "cifar100"
     IMAGENET1K = "imagenet1k"
 
+def _torchvision_root(path: str, subdir: str) -> str:
+    """torchvision wants the parent of `subdir`. AI.Panther's *_DATA variables point at `subdir` itself
+    (e.g. CIFAR100_DATA=/shared/datasets/cifar-100/cifar-100-python), so step up one level in that case."""
+    path = path.rstrip("/") or path
+    return os.path.dirname(path) if os.path.basename(path) == subdir else path
+
+
 def resolve_cifar10_root(default_data_dir: str):
     """
     Auto-detects cluster dataset environment variables ($CIFAR10_ROOT or $AIP_DATASETS/cifar-10).
@@ -52,8 +59,9 @@ def resolve_cifar10_root(default_data_dir: str):
     # `module load datasets/cifar-10` sets $CIFAR10_ROOT (older AI.Panther docs: $CIFAR10_DATA)
     for var in ("CIFAR10_ROOT", "CIFAR10_DATA"):
         if os.environ.get(var) and os.path.exists(os.environ[var]):
-            print(f"--> [Cluster Dataset] Using ${var}: {os.environ[var]}")
-            return os.environ[var], False
+            root = _torchvision_root(os.environ[var], "cifar-10-batches-py")
+            print(f"--> [Cluster Dataset] Using ${var}: {root}")
+            return root, False
         
     if "AIP_DATASETS" in os.environ:
         aip_cifar_path = os.path.join(os.environ["AIP_DATASETS"], "cifar-10")
@@ -71,8 +79,9 @@ def resolve_cifar100_root(default_data_dir: str):
     torchvision expects <root>/cifar-100-python; it is downloaded into data_dir only if missing."""
     for var in ("CIFAR100_ROOT", "CIFAR100_DATA"):
         if os.environ.get(var) and os.path.exists(os.environ[var]):
-            print(f"--> [Cluster Dataset] Using ${var}: {os.environ[var]}")
-            return os.environ[var], False
+            root = _torchvision_root(os.environ[var], "cifar-100-python")
+            print(f"--> [Cluster Dataset] Using ${var}: {root}")
+            return root, False
     if "AIP_DATASETS" in os.environ:
         aip_path = os.path.join(os.environ["AIP_DATASETS"], "cifar-100")
         if os.path.exists(os.path.join(aip_path, "cifar-100-python")):

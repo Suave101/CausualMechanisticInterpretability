@@ -22,6 +22,10 @@ if [ -z "$LINE" ]; then
   echo "no line ${SLURM_ARRAY_TASK_ID} in $PLAN"
   exit 0
 fi
+# DataLoader workers follow the allocation: one CPU for the main process, the rest for workers.
+if [ -n "${SLURM_CPUS_PER_TASK:-}" ] && [ "$SLURM_CPUS_PER_TASK" -gt 1 ]; then
+  LINE=$(printf '%s\n' "$LINE" | sed -E "s/--num_workers [0-9]+/--num_workers $((SLURM_CPUS_PER_TASK - 1))/")
+fi
 
 # dataset modules only set path variables ($CIFAR10_ROOT, ...); a missing module is not fatal
 MODS="$DATASET_MODULES $MODULES"

@@ -80,3 +80,16 @@ def test_cifar_env_roots(tmp_path, monkeypatch):
     (tmp_path / "cifar-100" / "cifar-100-python").mkdir(parents=True)
     monkeypatch.setenv("AIP_DATASETS", str(tmp_path))
     assert resolve_cifar100_root("./data") == (str(tmp_path / "cifar-100"), False)
+
+
+def test_cifar_data_var_may_point_at_batches_dir(tmp_path, monkeypatch):
+    """AI.Panther sets CIFAR100_DATA=<root>/cifar-100-python; torchvision needs <root>."""
+    from src.utils.DataLoader import resolve_cifar10_root, resolve_cifar100_root
+    for v in ("CIFAR10_ROOT", "CIFAR10_DATA", "CIFAR100_ROOT", "CIFAR100_DATA", "AIP_DATASETS"):
+        monkeypatch.delenv(v, raising=False)
+    (tmp_path / "cifar-100-python").mkdir()
+    (tmp_path / "cifar-10-batches-py").mkdir()
+    monkeypatch.setenv("CIFAR100_DATA", str(tmp_path / "cifar-100-python") + "/")
+    assert resolve_cifar100_root("unused") == (str(tmp_path), False)
+    monkeypatch.setenv("CIFAR10_DATA", str(tmp_path / "cifar-10-batches-py"))
+    assert resolve_cifar10_root("unused") == (str(tmp_path), False)

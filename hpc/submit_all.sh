@@ -36,11 +36,18 @@ cd "$PROJECT_DIR" 2>/dev/null || { [ "$DRY" = 1 ] && cd "$HERE/.."; } || { echo 
 mkdir -p logs
 
 declare -A JOBID
+# gres type names differ between partitions, so a multi-partition submit asks for any GPU
+gtype=$GPU_TYPE
+case "$PARTITION" in *,*) gtype="" ;; esac
 for phase in "${SELECTED[@]}"; do
   plan="hpc/plans/${phase}.txt"
   [ -f "$plan" ] || { echo "no plan file $plan" >&2; exit 1; }
   n=$(grep -c . "$plan" || true)
   [ "$n" -gt 0 ] || { echo "skip $phase: empty plan"; continue; }
+  if [ "$n" -ge "$MAX_ARRAY_SIZE" ]; then
+    echo "$plan has $n lines; MaxArraySize=$MAX_ARRAY_SIZE allows indices up to $((MAX_ARRAY_SIZE - 1)). Split the plan." >&2
+    exit 1
+  fi
   range=${LINES:-1-$n}
   tvar="TIME_$phase"; mvar="MEM_$phase"; cvar="CPUS_$phase"; dvar="DEPENDS_$phase"
   deps=()
@@ -50,7 +57,7 @@ for phase in "${SELECTED[@]}"; do
   [ -n "$AFTER" ] && deps+=("$AFTER")
   args=(--parsable --job-name="cmi_${phase}" --array="${range}%${MAX_PARALLEL}"
         --partition="$PARTITION" --time="${!tvar}" --mem="${!mvar}" --cpus-per-task="${!cvar}"
-        --gres="gpu:${GPU_TYPE:+${GPU_TYPE}:}${GPUS_PER_TASK}" --output="logs/%x_%A_%a.out"
+        --gres="gpu:${gtype:+${gtype}:}${GPUS_PER_TASK}" --output="logs/%x_%A_%a.out"
         --export="ALL,PLAN=${plan},PROJECT_DIR=${PROJECT_DIR}")
   [ "$USE_REQUEUE" = 1 ] && args+=(--requeue --signal=B:USR1@300)
   [ -n "$ACCOUNT" ] && args+=(--account="$ACCOUNT")

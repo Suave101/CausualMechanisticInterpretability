@@ -22,11 +22,11 @@ partitions default to 1 day, with a 7-day maximum.
 ## 0. Check the login node first
 
 ```bash
-cd /home1/adoyle2025/suave101/CausualMechanisticInterpretability
+cd ~/suave101/CausualMechanisticInterpretability
 git fetch && git checkout exp-dev              # or whichever branch/commit you want to run
 dos2unix hpc/*.sh hpc/*.sbatch 2>/dev/null     # only if the files were edited on Windows (CRLF breaks sbatch)
 sinfo -o "%P %G %l %L %D %c %m"                # partitions, GRES names, time limits, CPUs, memory
-sinfo -N -l -p gpu2                            # per-node CPUs/memory (UNCONFIRMED: 24 cores, ~256 GB, 4 GPUs)
+sinfo -N -l -p gpu2                            # per-node CPUs/memory (confirmed: 48 CPUs, 257000 MB, 4 GPUs)
 scontrol show partition gpu2
 scontrol show config | grep -i -E 'MaxArraySize|MaxJobCount|Preempt|JobRequeue'   # requeue allowed?
 sacctmgr show assoc user=$USER format=Account,Partition,QOS,MaxJobs,MaxSubmit,MaxTRES
@@ -46,12 +46,12 @@ srun -p gpu2 --gres=gpu:1 --time=00:05:00 --mem=2G bash -lc 'hostname; nvidia-sm
 
 Then edit **`hpc/config.sh`**. Every setting is a variable at the top:
 
-* **Slurm:** `PARTITION` (gpu2 = gpu05-08 with A100-PCIe; gpu1 = A100-SXM4; also h200 and h200_mig), `GPU_TYPE` (gres type, e.g. `A100-PCI-40GB`; `""` = any), `ACCOUNT`, `QOS`, `MAIL` (default adoyle2025@my.fit.edu), `NODELIST`, `MAX_PARALLEL`.
-* **Requeue:** `USE_REQUEUE` (1 adds `--requeue --signal=B:USR1@300`; set it to 0 if the site rejects them).
+* **Slurm:** `PARTITION` (gpu2 = A100-PCIe, 48 CPUs/257 GB per node; gpu1 = A100-SXM4, 96 CPUs/515 GB; also h200 and h200_mig; a list such as `gpu2,gpu1` uses both A100 pools and drops the gres type), `GPU_TYPE` (gres type, e.g. `A100-PCI-40GB`; `""` = any), `ACCOUNT` and `QOS` (not needed: account `default`, QOS `normal`), `MAIL` (default adoyle2025@my.fit.edu), `NODELIST`, `MAX_PARALLEL` (default 8; your association has no job limits).
+* **Requeue:** `USE_REQUEUE` (1 adds `--requeue --signal=B:USR1@300`; the cluster has `JobRequeue=1` and no preemption).
 * **Scratch:** `SCRATCH` (default `/shared/scratch/$USER/cmi`: no backup, purged 60 days after last modification). It holds `TORCH_HOME`, `CMI_CACHE_DIR` (causal and baseline scores, ImageNet shard indexes) and `UV_CACHE_DIR`.
 * **Datasets:** `DATASET_MODULES`, and the ImageNet variables below.
 * **Python:** `PY` (default `$PROJECT_DIR/.venv/bin/python`, called directly, with `UV_OFFLINE=1`).
-* **Resources:** `TIME_/MEM_/CPUS_<phase>`. The defaults are 6 CPUs and 60G per 1-GPU task, so four tasks share a gpu2 node.
+* **Resources:** `TIME_/MEM_/CPUS_<phase>`. The defaults are 12 CPUs and 60G per 1-GPU task, so four tasks share a gpu2 node. `run_array.sbatch` rewrites each plan line's `--num_workers` to CPUs - 1.
 
 Teacher checkpoints (`checkpoints/v2/`, about 1-100 MB each) and `results/` are small and stay in the project
 directory in home.
@@ -88,7 +88,7 @@ gpu2, leave it empty to read from `/shared`.
 ImageNet smoke test on a GPU node before submitting (random weights, fake 224x224 data; no access needed):
 
 ```bash
-srun -p gpu2 --gres=gpu:1 --cpus-per-task=6 --mem=32G -t 00:30:00 --pty bash -l
+srun -p gpu2 --gres=gpu:1 --cpus-per-task=12 --mem=32G -t 00:30:00 --pty bash -l
 .venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --random_teacher \
     --synthetic_data --smoke --budget_metric flops --targets 50 --out_dir /tmp/$USER/smoke_in
 # with access: check the real reader on 64 images
@@ -109,7 +109,7 @@ Order and dependencies:
 * `main`, `baselines`, `ablations` and `finetune` wait for the whole `teachers` array (`afterok`).
 * `imagenet` and `mlp` need no teachers and start immediately. Submit `imagenet` only after the layout is configured.
 
-With `MAX_PARALLEL=4`, at most 4 tasks of each phase run at once.
+With `MAX_PARALLEL=8`, at most 8 tasks of each phase run at once. Arrays must stay under `MaxArraySize=1001`; `submit_all.sh` checks this.
 
 ```bash
 hpc/submit_all.sh --phase teachers
@@ -139,7 +139,7 @@ Each log (`logs/%x_%A_%a.out`, stdout and stderr together) starts with:
 ## 3. Time limits and requeue
 
 With `USE_REQUEUE=1`, jobs are submitted with `--requeue --signal=B:USR1@300`. Whether AI.Panther honours
-these is UNCONFIRMED. Five minutes before the time limit, `run_array.sbatch` forwards USR1 to the Python
+these is confirmed for requeue (`JobRequeue=1`); `--signal` delivery is first seen in a real time-limit hit. Five minutes before the time limit, `run_array.sbatch` forwards USR1 to the Python
 process and runs `scontrol requeue` on the task.
 
 * **Teacher training** saves `checkpoints/v2/<model>_<dataset>_seed<N>.pth.resume.pt` after every epoch. It contains the model, optimizer, LR scheduler, epoch and RNG states. On USR1 the trainer stops at the next batch and continues after the requeue. A resumed run gives the same weights as an uninterrupted one (`tests/test_teacher_resume.py`).
@@ -165,9 +165,14 @@ If requeue is not available, resubmit the failed lines with `--phase <p> --lines
 | `make_plans.py` | Regenerates `plans/*.txt` and the local queue `experiments/jobs_plan_local.tsv`. |
 | `plans/<phase>.txt` | One argument line per task. No comments or blank lines: line N = array task N. |
 
+## Checked on the cluster (2026-12-01)
+
+* Partitions, GRES names, CPUs and memory (`sinfo`); account `default`, QOS `normal`, no MaxJobs/MaxSubmit/MaxTRES (`sacctmgr`).
+* `JobRequeue=1`, `PreemptMode=OFF`, `MaxArraySize=1001` (`scontrol show config`).
+* `$AIP_DATASETS=/shared/datasets` with `cifar-10/cifar-10-batches-py`; `datasets/cifar-100` sets `CIFAR100_ROOT` (and `CIFAR100_DATA` = its `cifar-100-python/` subdir, which the loader also accepts).
+* Compute nodes reach the internet (PyPI 200 from gpu2). Jobs still use the prebuilt `.venv` offline.
+
 ## Still unconfirmed
 
 * The ImageNet shard layout and label format, and whether access has been granted.
-* The CIFAR-100 module variable name. The loader accepts `$CIFAR100_ROOT`, `$CIFAR100_DATA` and `$AIP_DATASETS/cifar-100`.
-* Requeue and preemption support, per-user job and GPU limits, CPUs and RAM per node, and whether mail is delivered.
-* Compute-node internet access. Everything is set up to work without it.
+* Whether `--signal=B:USR1@300` reaches the batch shell before the time limit, and whether mail is delivered.
