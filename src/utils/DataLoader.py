@@ -8,14 +8,14 @@ Dataset Image Transformations Summary:
      * Convert to 1D PyTorch FloatTensor (length 64).
 
 2. CIFAR-10 & CIFAR-100 ('cifar10', 'cifar100'):
-   - Train & Validation (via Subset split of full_train):
+   - Train (40k, stratified Subset split of full_train, random_state=42):
      * RandomCrop(32, padding=4)
      * RandomHorizontalFlip()
      * ToTensor() [converts PIL/ndarray to Tensor in range [0.0, 1.0]]
-     * Normalize(mean=(0.4914, 0.4822, 0.4465), std=(0.2023, 0.1994, 0.2010))
-   - Test:
-     * ToTensor()
-     * Normalize(mean=(0.4914, 0.4822, 0.4465), std=(0.2023, 0.1994, 0.2010))
+     * Normalize(mean, std)
+   - Validation (10k held-out part of full_train) and Test: ToTensor() + Normalize(mean, std), no augmentation
+   - mean/std: CIFAR-10 (0.4914, 0.4822, 0.4465) / (0.2023, 0.1994, 0.2010)
+               CIFAR-100 (0.5071, 0.4865, 0.4409) / (0.2673, 0.2564, 0.2762)
 
 3. ImageNet-1K ('imagenet1k'):
    - Train / Val / Test (shared loader using validation split):
@@ -61,10 +61,56 @@ def resolve_cifar10_root(default_data_dir: str):
     return default_data_dir, True
 
 
-def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
+def resolve_cifar100_root(default_data_dir: str):
+    """Same as resolve_cifar10_root for CIFAR-100: $CIFAR100_ROOT, then $AIP_DATASETS/cifar-100, then data_dir.
+    torchvision expects <root>/cifar-100-python; it is downloaded into data_dir only if missing."""
+    if "CIFAR100_ROOT" in os.environ and os.path.exists(os.environ["CIFAR100_ROOT"]):
+        print(f"--> [Cluster Dataset] Using $CIFAR100_ROOT: {os.environ['CIFAR100_ROOT']}")
+        return os.environ["CIFAR100_ROOT"], False
+    if "AIP_DATASETS" in os.environ:
+        aip_path = os.path.join(os.environ["AIP_DATASETS"], "cifar-100")
+        if os.path.exists(os.path.join(aip_path, "cifar-100-python")):
+            print(f"--> [Cluster Dataset] Using $AIP_DATASETS path: {aip_path}")
+            return aip_path, False
+    return default_data_dir, not os.path.exists(os.path.join(default_data_dir, "cifar-100-python"))
+
+
+# Per-channel normalization. The CIFAR-10 values are the ones every existing teacher was trained with.
+CIFAR_NORM = {
+    "cifar10": ((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
+    "cifar100": ((0.5071, 0.4865, 0.4409), (0.2673, 0.2564, 0.2762)),
+}
+NUM_CLASSES = {"uci_digits": 10, "cifar10": 10, "cifar100": 100, "imagenet1k": 1000}
+
+
+def _loader_kwargs(seed, num_workers):
+    """Seeded shuffling (and per-worker seeds) so a run's data order depends only on `seed`."""
+    kw = {"num_workers": num_workers}
+    if seed is not None:
+        g = torch.Generator()
+        g.manual_seed(int(seed))
+        kw["generator"] = g
+        if num_workers > 0:
+            kw["worker_init_fn"] = _seed_worker
+    return kw
+
+
+def _seed_worker(worker_id):
+    import random
+    s = torch.initial_seed() % 2 ** 32
+    np.random.seed(s)
+    random.seed(s)
+
+
+def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data", seed=None, num_workers: int = 0):
     """
     Returns (train_loader, val_loader, test_loader, num_classes, input_channels, is_conv)
+
+    seed: if given, the shuffled train loader draws its order from a dedicated torch.Generator seeded
+          with it (instead of the global RNG). Splits never depend on it.
     """
+    lk = _loader_kwargs(seed, num_workers)
+    ek = {"num_workers": num_workers}
     
     if dataset == DataTypes.UCI_DIGITS:
         digits = load_digits()
@@ -77,9 +123,9 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
         test_ds = TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.tensor(y_test, dtype=torch.long))
         
         return (
-            DataLoader(train_ds, batch_size=batch_size, shuffle=True),
-            DataLoader(val_ds, batch_size=batch_size, shuffle=False),
-            DataLoader(test_ds, batch_size=batch_size, shuffle=False),
+            DataLoader(train_ds, batch_size=batch_size, shuffle=True, **lk),
+            DataLoader(val_ds, batch_size=batch_size, shuffle=False, **ek),
+            DataLoader(test_ds, batch_size=batch_size, shuffle=False, **ek),
             10, 64, False
         )
         
@@ -88,21 +134,22 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
         ds_cls = torchvision.datasets.CIFAR10 if is_c10 else torchvision.datasets.CIFAR100
         num_classes = 10 if is_c10 else 100
         
-        # Auto-resolve cluster paths for CIFAR-10
+        # Auto-resolve cluster paths
         if is_c10:
             effective_root, should_download = resolve_cifar10_root(data_dir)
         else:
-            effective_root, should_download = data_dir, True
+            effective_root, should_download = resolve_cifar100_root(data_dir)
 
+        mean, std = CIFAR_NORM[dataset]
         transform_train = transforms.Compose([
             transforms.RandomCrop(32, padding=4),
             transforms.RandomHorizontalFlip(),
             transforms.ToTensor(),
-            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
+            transforms.Normalize(mean, std),
         ])
         transform_test = transforms.Compose([
             transforms.ToTensor(),
-            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
+            transforms.Normalize(mean, std),
         ])
         
         full_train = ds_cls(root=effective_root, train=True, download=should_download, transform=transform_train)
@@ -115,9 +162,9 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
         train_idx, val_idx = next(sss.split(np.zeros(len(targets)), targets))
         
         return (
-            DataLoader(Subset(full_train, train_idx), batch_size=batch_size, shuffle=True),
-            DataLoader(Subset(val_source, val_idx), batch_size=batch_size, shuffle=False),
-            DataLoader(test_set, batch_size=batch_size, shuffle=False),
+            DataLoader(Subset(full_train, train_idx), batch_size=batch_size, shuffle=True, **lk),
+            DataLoader(Subset(val_source, val_idx), batch_size=batch_size, shuffle=False, **ek),
+            DataLoader(test_set, batch_size=batch_size, shuffle=False, **ek),
             num_classes, 3, True
         )
 
@@ -134,3 +181,26 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data"):
 
     else:
         raise ValueError(f"Unknown dataset: {dataset}")
+
+
+def get_synthetic_dataset(dataset: str, batch_size: int = 32, n_train: int = 256, n_val: int = 128,
+                          n_test: int = 128, seed: int = 0):
+    """
+    Random tensors with the shape and class count of `dataset`, same return tuple as get_dataset.
+    For CPU smoke tests of code paths whose real data is not available locally (e.g. CIFAR-100);
+    never use for reported numbers.
+    """
+    g = torch.Generator().manual_seed(seed)
+    num_classes = NUM_CLASSES[dataset]
+    shape = (64,) if dataset == DataTypes.UCI_DIGITS else (3, 32, 32)
+
+    def make(n):
+        return TensorDataset(torch.randn(n, *shape, generator=g), torch.randint(0, num_classes, (n,), generator=g))
+
+    lk = _loader_kwargs(seed, 0)
+    return (
+        DataLoader(make(n_train), batch_size=batch_size, shuffle=True, **lk),
+        DataLoader(make(n_val), batch_size=batch_size, shuffle=False),
+        DataLoader(make(n_test), batch_size=batch_size, shuffle=False),
+        num_classes, shape[0], dataset != DataTypes.UCI_DIGITS,
+    )

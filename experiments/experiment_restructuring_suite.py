@@ -1,18 +1,20 @@
-# experiments/experiment_restructuring_suite.py
 """
-Zero-shot restructuring suite for CIFAR ResNets: DeepAbstract, causal restructuring with and without
-least-squares reconstruction (LSQ) and the sensitivity budget, and selection controls that share the
-LSQ rebuild. Results are appended to <out_dir>/suite.json after every run, so a restarted job skips
-everything already finished. Plots and a markdown table are written at the end.
+Zero-shot restructuring suite: DeepAbstract, causal restructuring with and without least-squares
+reconstruction (LSQ) and the sensitivity budget, and selection controls that share the LSQ rebuild.
+Results are appended to <out_dir>/suite.json after every run, so a restarted job skips everything
+already finished (a resume is refused if the run configuration changed). Plots and a markdown table
+are written at the end.
 
-    python experiments/experiment_restructuring_suite.py --model resnet50 --seed 0
+    python experiments/experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 0
+
+Defaults: teacher checkpoints/v2/<model>_<dataset>_seed<N>.pth, outputs results/<model>_<dataset>_seed<N>/,
+caches in cache/ keyed by model, dataset, seed, checkpoint content hash and sample counts.
 """
 import argparse
 import contextlib
 import io
 import json
 import os
-import random
 import sys
 import time
 
@@ -22,11 +24,12 @@ from sklearn.cluster import KMeans
 from torch.utils.data import DataLoader, Subset
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src.utils.DataLoader import get_dataset
-from src.models.resnet_cifar import ResNet18CIFAR, ResNet50CIFAR
+from src.utils.DataLoader import get_dataset, get_synthetic_dataset
+from src.models.registry import CIFAR_MODELS, MLP_MODELS, DISPLAY_NAMES, DATASET_NAMES, build_model, default_checkpoint
 from src.utils.CMI_Method import compute_causal_fingerprints_and_scores
 from src.utils import CausalRestructuringMethod as CR
 from src.utils.DeepAbstractBaseline import run_deepabstract_baseline
+from src.utils.repro import seed_all, set_deterministic, file_digest
 
 # name, fold_mode, sensitivity budget, reserve share s (fraction of kept units chosen by causal score)
 CONFIGS = [
@@ -42,51 +45,84 @@ CONTROL_NAMES = {"topscore": "Top-score + LSQ (uniform)", "kmeans": "k-means + L
 quiet = lambda: contextlib.redirect_stdout(io.StringIO())
 
 
-def seed_all(s):
-    random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
+def dataset_tag(dataset):
+    """Short dataset name used in file names (uci_digits -> uci)."""
+    return "uci" if dataset == "uci_digits" else dataset
 
 
-def parse_args():
-    p = argparse.ArgumentParser()
-    p.add_argument("--model", default="resnet50", choices=["resnet18", "resnet50"])
-    p.add_argument("--dataset", default="cifar10", choices=["cifar10"])
-    p.add_argument("--seed", type=int, default=0, help="teacher seed; selects checkpoints/<model>_<dataset>_seedN.pth for N>0")
-    p.add_argument("--checkpoint", default=None)
-    p.add_argument("--out_dir", default=None, help="default: results/<model>_seed<N> (results/<model>_seed<N>_smoke with --smoke)")
-    p.add_argument("--targets", type=float, nargs="+", default=[10.0, 20.0, 30.0, 50.0, 80.0])
-    p.add_argument("--calib_samples", type=int, default=2048, help="samples for LSQ statistics")
+def build_parser():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--model", default="resnet18", choices=CIFAR_MODELS + MLP_MODELS)
+    p.add_argument("--dataset", default="cifar10", choices=["cifar10", "cifar100", "uci_digits"])
+    p.add_argument("--seed", type=int, default=0, help="teacher seed (selects the default checkpoint and output dir)")
+    p.add_argument("--checkpoint", default=None, help="default: checkpoints/v2/<model>_<dataset>_seed<N>.pth")
+    p.add_argument("--out_dir", default=None, help="default: results/<model>_<dataset>_seed<N> (+_smoke with --smoke)")
+    p.add_argument("--cache_dir", default=None, help="default: cache/ (<out_dir>/cache with --smoke)")
+    p.add_argument("--data_dir", default="./data")
+    p.add_argument("--targets", type=float, nargs="+", default=None,
+                   help="percent of units kept (default 10 20 30 50 80; MLPs 5 10 20 30 50 80)")
+    p.add_argument("--profile_samples", type=int, default=256, help="validation samples for causal scores/fingerprints")
+    p.add_argument("--calib_samples", type=int, default=2048, help="training samples for LSQ statistics")
+    p.add_argument("--batch_size", type=int, default=None, help="default 32 (CIFAR) / 32 (MLP)")
+    p.add_argument("--num_workers", type=int, default=0)
     p.add_argument("--smoke", action="store_true", help="tiny sample counts and a test subset, for checking the pipeline only")
-    return p.parse_args()
+    p.add_argument("--synthetic_data", action="store_true", help="random tensors instead of the dataset (smoke tests only)")
+    p.add_argument("--random_teacher", action="store_true", help="random weights instead of a checkpoint (smoke tests only)")
+    p.add_argument("--no_report", action="store_true", help="skip plots/markdown")
+    return p
 
 
-def main():
-    args = parse_args()
+def resolve_paths(args):
+    tag = f"{args.model}_{dataset_tag(args.dataset)}_seed{args.seed}"
+    ckpt = args.checkpoint or default_checkpoint(args.model, dataset_tag(args.dataset), args.seed)
+    out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""))
+    cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else "cache")
+    return tag, ckpt, out_dir, cache_dir
+
+
+def load_data(args, batch_size):
+    if args.synthetic_data:
+        return get_synthetic_dataset(args.dataset, batch_size=batch_size, seed=0)
+    loaders = get_dataset(args.dataset, batch_size=batch_size, data_dir=args.data_dir, seed=0,
+                          num_workers=args.num_workers)
+    return loaders
+
+
+def run_suite(args):
+    set_deterministic(0)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    suffix = f"_seed{args.seed}" if args.seed else ""
-    model_id = f"{args.model}_{args.dataset}{suffix}"
-    ckpt = args.checkpoint or os.path.join("checkpoints", f"{model_id}.pth")
-    out_dir = args.out_dir or os.path.join("results", f"{args.model}_seed{args.seed}" + ("_smoke" if args.smoke else ""))
+    is_mlp = args.model in MLP_MODELS
+    if args.targets is None:
+        args.targets = [5.0, 10.0, 20.0, 30.0, 50.0, 80.0] if is_mlp else [10.0, 20.0, 30.0, 50.0, 80.0]
+    tag, ckpt, out_dir, cache_dir = resolve_paths(args)
     os.makedirs(out_dir, exist_ok=True)
-    cache_dir = os.path.join(out_dir, "cache") if args.smoke else "cache"
+    os.makedirs(cache_dir, exist_ok=True)
     t0 = time.time()
     log = lambda *a: print(f"[{time.time()-t0:7.0f}s]", *a, flush=True)
 
     # Smoke mode shrinks every sample count so the whole pipeline runs in minutes
-    profile_samples = 16 if args.smoke else 256
+    profile_samples = 16 if args.smoke else args.profile_samples
     calib_samples = 128 if args.smoke else args.calib_samples
     sens_kwargs = dict(num_samples=64, recal_batches=2, keep_grid=(0.1, 0.3, 0.5, 1.0)) if args.smoke else {}
+    da_samples = profile_samples if args.smoke else 54000
 
     seed_all(0)
-    train_loader, val_loader, test_loader, num_classes, _, _ = get_dataset(args.dataset, batch_size=32)
-    if args.smoke:
-        test_loader = DataLoader(Subset(test_loader.dataset, range(512)), batch_size=32, shuffle=False)
+    train_loader, val_loader, test_loader, num_classes, in_dim, _ = load_data(args, args.batch_size or 32)
+    if args.smoke and not args.synthetic_data:
+        test_loader = DataLoader(Subset(test_loader.dataset, range(min(512, len(test_loader.dataset)))), batch_size=32, shuffle=False)
 
-    model_cls = ResNet50CIFAR if args.model == "resnet50" else ResNet18CIFAR
-    model = model_cls(num_classes=num_classes, load_pretrained=False)
-    if not os.path.exists(ckpt):
-        raise FileNotFoundError(f"No teacher at {ckpt}; train one with experiments/train_teacher_cifar.py")
-    model.load_state_dict(torch.load(ckpt, map_location="cpu"))
+    seed_all(args.seed)
+    model = build_model(args.model, num_classes=num_classes, in_dim=in_dim)
+    if args.random_teacher:
+        ckpt_id = f"random{args.seed}"
+    else:
+        if not os.path.exists(ckpt):
+            raise FileNotFoundError(f"No teacher at {ckpt}; train one with experiments/train_teacher_cifar.py")
+        model.load_state_dict(torch.load(ckpt, map_location="cpu"))
+        ckpt_id = file_digest(ckpt)
     model = model.to(device).eval()
+    # Every cache entry is keyed by model, dataset, seed and the checkpoint's content hash
+    cache_id = f"{tag}_{ckpt_id}" + ("_synthetic" if args.synthetic_data else "")
 
     correct = total = 0
     with torch.no_grad():
@@ -94,17 +130,17 @@ def main():
             x, y = x.to(device), y.to(device)
             correct += (model(x).argmax(1) == y).sum().item(); total += y.size(0)
     teacher_acc = 100.0 * correct / total
-    log(f"{model_id}: teacher test acc {teacher_acc:.2f}% ({ckpt})")
+    log(f"{tag}: teacher test acc {teacher_acc:.2f}% ({'random weights' if args.random_teacher else ckpt})")
 
-    # Resume: keep every finished (config, target) from a previous run
     json_path = os.path.join(out_dir, "suite.json")
     # Everything that changes the numbers; a resume is refused if any of it differs
-    run_config = {"smoke": args.smoke, "dataset": args.dataset, "checkpoint": os.path.abspath(ckpt),
-                  "checkpoint_mtime": os.path.getmtime(ckpt), "profile_samples": profile_samples,
-                  "calib_samples": calib_samples, "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v
-                                                                 for k, v in sens_kwargs.items()}}
-    state = {"model": args.model, "seed": args.seed, "teacher_acc": teacher_acc, "config": run_config,
-             "results": [], "sensitivity": {}}
+    run_config = {"smoke": args.smoke, "model": args.model, "dataset": args.dataset, "seed": args.seed,
+                  "checkpoint": None if args.random_teacher else os.path.abspath(ckpt), "checkpoint_sha": ckpt_id,
+                  "synthetic_data": args.synthetic_data, "profile_samples": profile_samples,
+                  "calib_samples": calib_samples, "targets": args.targets,
+                  "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
+    state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "teacher_acc": teacher_acc,
+             "config": run_config, "results": [], "sensitivity": {}}
     if os.path.exists(json_path):
         prev = json.load(open(json_path))
         if prev.get("config") != run_config:
@@ -119,22 +155,24 @@ def main():
         json.dump(state, open(tmp, "w"), indent=1)
         os.replace(tmp, json_path)
 
-    def record(config, target, n_kept, n_total, zs):
+    def record(config, target, n_kept, n_total, zs, **extra):
         # A correct prediction that disagrees with the teacher implies the teacher is wrong
         sane = zs["zs_acc"] - zs["zs_agr"] <= 100.0 - teacher_acc + 1e-6
         if not sane:
             log(f"WARNING: inconsistent acc/agreement for {config} @ {target}%: {zs}")
-        state["results"].append({"config": config, "target": target, "pct_kept": 100.0 * n_kept / n_total,
-                                 "zs_acc": zs["zs_acc"], "zs_agr": zs["zs_agr"], "sane": sane})
+        row = {"config": config, "target": target, "pct_kept": 100.0 * n_kept / n_total,
+               "zs_acc": zs["zs_acc"], "zs_agr": zs["zs_agr"], "sane": sane}
+        row.update(extra)
+        state["results"].append(row)
         done.add((config, target))
         save()
         log(f"{config:32s} {target:5.1f}% kept -> acc {zs['zs_acc']:5.2f}  agr {zs['zs_agr']:5.2f}")
 
-    # Causal scores and fingerprints (fp32, cached per teacher)
+    # Causal scores and fingerprints (fp32, cached per teacher and sample count)
     log("computing causal scores and fingerprints...")
     fps, scores, unit_map = compute_causal_fingerprints_and_scores(
         model, val_loader, device, max_profile_samples=profile_samples,
-        cache_dir=cache_dir, model_id=None if args.smoke else model_id)
+        cache_dir=cache_dir, model_id=f"{cache_id}_p{profile_samples}")
     n_units = len(scores)
     log(f"{n_units} units in {len(CR.layer_unit_groups(unit_map))} layers")
 
@@ -153,8 +191,8 @@ def main():
         seed_all(0)
         with quiet():
             da = run_deepabstract_baseline(model, val_loader, test_loader, reduction_rate=1.0 - target / 100.0,
-                                           device=device, model_id=model_id, cache_dir=cache_dir, ft_epochs=0,
-                                           num_calibration_samples=profile_samples if args.smoke else 54000)
+                                           device=device, model_id=f"{cache_id}_n{da_samples}", cache_dir=cache_dir,
+                                           ft_epochs=0, num_calibration_samples=da_samples)
         record("DeepAbstract", target, da["kept_units"], da["total_units"],
                {"zs_acc": da["zs_acc"], "zs_agr": da["zs_agreement"]})
 
@@ -216,11 +254,13 @@ def main():
                 zs = CR.evaluate_masked_model(sub, model, test_loader, kept, n_units, device, val_loader=val_loader)
             record(name, target, len(kept), n_units, zs)
 
-    write_report(state, out_dir, args.model)
+    if not args.no_report:
+        write_report(state, out_dir, args.model, args.dataset)
     log(f"done; results in {out_dir}")
+    return state
 
 
-def write_report(state, out_dir, model_name):
+def write_report(state, out_dir, model_name, dataset="cifar10"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -234,7 +274,8 @@ def write_report(state, out_dir, model_name):
         "text.color": ink, "font.size": 10, "axes.titleweight": "bold", "axes.spines.top": False,
         "axes.spines.right": False, "axes.grid": True, "grid.color": grid, "legend.frameon": False,
     })
-    title = {"resnet50": "ResNet-50", "resnet18": "ResNet-18"}[model_name]
+    title = DISPLAY_NAMES.get(model_name, model_name)
+    ds_title = DATASET_NAMES.get(dataset, dataset)
     rows = state["results"]
 
     def curve(config, metric):
@@ -247,7 +288,8 @@ def write_report(state, out_dir, model_name):
         for i, cfg in enumerate(configs):
             x, y = curve(cfg, metric)
             if x:
-                ax.plot(x, y, color=colors[i], lw=2, marker=markers[i], ms=6.5, mec=surface, mew=1.5, label=cfg, zorder=3)
+                ax.plot(x, y, color=colors[i % len(colors)], lw=2, marker=markers[i % len(markers)], ms=6.5,
+                        mec=surface, mew=1.5, label=cfg, zorder=3)
         ax.set_xlabel("Units kept (%)"); ax.set_ylim(0, 106); ax.set_xlim(0, 84)
         ax.set_yticks(range(0, 101, 20)); ax.set_xticks(sorted({r["target"] for r in rows}))
 
@@ -259,7 +301,7 @@ def write_report(state, out_dir, model_name):
     axes[1].set_ylabel("Agreement with teacher (%)"); axes[1].set_title("Agreement", loc="left")
     h, l = axes[0].get_legend_handles_labels()
     fig.legend(h, l, loc="lower center", ncol=5, fontsize=9)
-    fig.suptitle(f"{title} · CIFAR-10 (teacher seed {state['seed']}): zero-shot restructuring", x=0.01, ha="left",
+    fig.suptitle(f"{title} · {ds_title} (teacher seed {state['seed']}): zero-shot restructuring", x=0.01, ha="left",
                  fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0.07, 1, 0.97))
     fig.savefig(os.path.join(out_dir, f"{model_name}_restructuring.png"), dpi=160)
@@ -275,13 +317,17 @@ def write_report(state, out_dir, model_name):
     plt.close(fig)
 
     targets = sorted({r["target"] for r in rows})
-    lines = [f"# {title} / CIFAR-10, teacher seed {state['seed']} (teacher acc {state['teacher_acc']:.2f}%)", "",
+    lines = [f"# {title} / {ds_title}, teacher seed {state['seed']} (teacher acc {state['teacher_acc']:.2f}%)", "",
              "Zero-shot accuracy / agreement (%).", "",
              "| Config | " + " | ".join(f"{t:g}%" for t in targets) + " |", "|---|" + "---|" * len(targets)]
     for cfg in dict.fromkeys(r["config"] for r in rows):
         cells = {r["target"]: f"{r['zs_acc']:.1f} / {r['zs_agr']:.1f}" for r in rows if r["config"] == cfg}
         lines.append(f"| {cfg} | " + " | ".join(cells.get(t, "") for t in targets) + " |")
     open(os.path.join(out_dir, f"{model_name}_results.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
+
+def main(argv=None):
+    run_suite(build_parser().parse_args(argv))
 
 
 if __name__ == "__main__":

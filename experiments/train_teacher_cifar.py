@@ -5,9 +5,12 @@ augmentation) and saves it where the experiment suite expects it.
 
 Uses the 40k training split from get_dataset, so the 10k validation split used for causal profiling
 stays unseen. Example:
-    python experiments/train_teacher_cifar.py --model resnet50 --epochs 200 --seed 0
+    python experiments/train_teacher_cifar.py --model resnet50 --dataset cifar10 --epochs 200 --seed 0
+writes checkpoints/v2/resnet50_cifar10_seed0.pth and a training log <out_dir>/train_log.json
+(default out_dir: next to the checkpoint, <checkpoint>.log.json).
 """
 import argparse
+import json
 import math
 import os
 import random
@@ -20,13 +23,8 @@ import torch.nn as nn
 from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from src.utils.DataLoader import get_dataset
-from src.models.resnet_cifar import ResNet18CIFAR, ResNet50CIFAR
-
-
-def default_checkpoint(model_name, dataset, seed):
-    suffix = f"_seed{seed}" if seed else ""
-    return os.path.join("checkpoints", f"{model_name}_{dataset}{suffix}.pth")
+from src.utils.DataLoader import get_dataset, get_synthetic_dataset
+from src.models.registry import CIFAR_MODELS, build_model, default_checkpoint
 
 
 def evaluate(model, loader, device, max_batches=None):
@@ -44,7 +42,7 @@ def evaluate(model, loader, device, max_batches=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default="resnet50", choices=["resnet18", "resnet50"])
+    parser.add_argument("--model", default="resnet50", choices=CIFAR_MODELS)
     parser.add_argument("--dataset", default="cifar10", choices=["cifar10", "cifar100"])
     parser.add_argument("--epochs", type=int, default=200)
     parser.add_argument("--batch_size", type=int, default=128)
@@ -52,21 +50,28 @@ def main():
     parser.add_argument("--weight_decay", type=float, default=5e-4)
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--checkpoint", default=None, help="output path (default: checkpoints/<model>_<dataset>[_seedN].pth)")
+    parser.add_argument("--checkpoint", default=None, help="output path (default: checkpoints/v2/<model>_<dataset>_seed<N>.pth)")
+    parser.add_argument("--out_dir", default=None, help="where train_log.json goes (default: <checkpoint>.log.json)")
+    parser.add_argument("--data_dir", default="./data")
     parser.add_argument("--max_batches", type=int, default=None, help="limit batches per epoch (smoke tests only)")
+    parser.add_argument("--synthetic_data", action="store_true", help="random tensors instead of CIFAR (CPU smoke tests only)")
     args = parser.parse_args()
 
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cudnn.benchmark = True
 
-    train_loader, _, test_loader, num_classes, _, _ = get_dataset(args.dataset, batch_size=args.batch_size)
+    # Note: the train loader shuffles from the global RNG seeded above (unchanged from the v2 teacher runs).
+    if args.synthetic_data:
+        train_loader, _, test_loader, num_classes, _, _ = get_synthetic_dataset(args.dataset, batch_size=args.batch_size)
+    else:
+        train_loader, _, test_loader, num_classes, _, _ = get_dataset(args.dataset, batch_size=args.batch_size,
+                                                                     data_dir=args.data_dir)
     loader_kwargs = dict(num_workers=args.num_workers, pin_memory=True, persistent_workers=args.num_workers > 0)
     train_loader = DataLoader(train_loader.dataset, batch_size=args.batch_size, shuffle=True, drop_last=True, **loader_kwargs)
     test_loader = DataLoader(test_loader.dataset, batch_size=256, shuffle=False, **loader_kwargs)
 
-    model_cls = ResNet50CIFAR if args.model == "resnet50" else ResNet18CIFAR
-    model = model_cls(num_classes=num_classes, load_pretrained=False).to(device)
+    model = build_model(args.model, num_classes=num_classes).to(device)
 
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr, momentum=0.9, nesterov=True, weight_decay=args.weight_decay)
     steps_per_epoch = args.max_batches or len(train_loader)
@@ -83,6 +88,10 @@ def main():
 
     ckpt_path = args.checkpoint or default_checkpoint(args.model, args.dataset, args.seed)
     os.makedirs(os.path.dirname(ckpt_path) or ".", exist_ok=True)
+    log_path = os.path.join(args.out_dir, "train_log.json") if args.out_dir else ckpt_path + ".log.json"
+    if args.out_dir:
+        os.makedirs(args.out_dir, exist_ok=True)
+    train_log = {"args": vars(args), "checkpoint": ckpt_path, "epochs": []}
     print(f"Training {args.model}/{args.dataset} seed {args.seed} for {args.epochs} epochs -> {ckpt_path} (bf16={use_bf16})", flush=True)
 
     t0 = time.time()
@@ -104,9 +113,13 @@ def main():
             acc = evaluate(model, test_loader, device, max_batches=args.max_batches)
             print(f"  epoch {epoch+1:4d}/{args.epochs} | loss {running/seen:.4f} | test acc {acc:.2f}% | {time.time()-t0:.0f}s", flush=True)
             torch.save(model.state_dict(), ckpt_path)
+            train_log["epochs"].append({"epoch": epoch + 1, "loss": running / seen, "test_acc": acc, "time_s": time.time() - t0})
 
     torch.save(model.state_dict(), ckpt_path)
-    print(f"Saved teacher to {ckpt_path} (final test acc {evaluate(model, test_loader, device, max_batches=args.max_batches):.2f}%)", flush=True)
+    final_acc = evaluate(model, test_loader, device, max_batches=args.max_batches)
+    train_log.update(final_test_acc=final_acc, time_s=time.time() - t0)
+    json.dump(train_log, open(log_path, "w"), indent=1)
+    print(f"Saved teacher to {ckpt_path} (final test acc {final_acc:.2f}%; log {log_path})", flush=True)
 
 
 if __name__ == "__main__":
