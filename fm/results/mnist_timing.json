@@ -1,0 +1,51 @@
+{
+ "arch": "784-[100]x5-10",
+ "teacher_acc": 94.0999984741211,
+ "student_acc": 91.35000109672546,
+ "agreement": 95.05000114440918,
+ "device": "cpu",
+ "rows": [
+  {
+   "eps": 0.002,
+   "CROWN": {
+    "median_time_s": 0.037755727767944336,
+    "median_delta": 0.5264454483985901,
+    "top1_cert_pct": 100.0
+   },
+   "alpha-CROWN": {
+    "median_time_s": 0.8790171146392822,
+    "median_delta": 0.5257828831672668,
+    "top1_cert_pct": 100.0
+   },
+   "pgd_lb_median": 0.5222902297973633
+  },
+  {
+   "eps": 0.005,
+   "CROWN": {
+    "median_time_s": 0.03823518753051758,
+    "median_delta": 0.758179247379303,
+    "top1_cert_pct": 100.0
+   },
+   "alpha-CROWN": {
+    "median_time_s": 1.0799305438995361,
+    "median_delta": 0.7246469259262085,
+    "top1_cert_pct": 100.0
+   },
+   "pgd_lb_median": 0.6094341278076172
+  },
+  {
+   "eps": 0.01,
+   "CROWN": {
+    "median_time_s": 0.03921866416931152,
+    "median_delta": 1.1508698463439941,
+    "top1_cert_pct": 100.0
+   },
+   "alpha-CROWN": {
+    "median_time_s": 1.1022696495056152,
+    "median_delta": 1.1456154584884644,
+    "top1_cert_pct": 100.0
+   },
+   "pgd_lb_median": 0.8192167282104492
+  }
+ ]
+}
