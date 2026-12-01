@@ -5,13 +5,20 @@ from src.models.cifar_extra import VGG16BN, ResNet56
 
 CIFAR_MODELS = ["resnet18", "resnet50", "resnet56", "vgg16"]
 MLP_MODELS = ["mlp3", "mlp5"]
+IMAGENET_MODELS = ["tv_resnet18", "tv_resnet50"]
 DISPLAY_NAMES = {"resnet18": "ResNet-18", "resnet50": "ResNet-50", "resnet56": "ResNet-56", "vgg16": "VGG-16-BN",
-                 "mlp3": "MLP-3", "mlp5": "MLP-5"}
-DATASET_NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "uci_digits": "UCI digits", "uci": "UCI digits"}
+                 "mlp3": "MLP-3", "mlp5": "MLP-5",
+                 "tv_resnet18": "ResNet-18 (ImageNet)", "tv_resnet50": "ResNet-50 (ImageNet)"}
+DATASET_NAMES = {"cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "uci_digits": "UCI digits", "uci": "UCI digits",
+                 "imagenet": "ImageNet-1k"}
 
 
-def build_model(name, num_classes=10, in_dim=64):
-    """Randomly initialised model; load a teacher state_dict afterwards."""
+def build_model(name, num_classes=10, in_dim=64, pretrained=False):
+    """Randomly initialised model; load a teacher state_dict afterwards.
+    ImageNet models (tv_*) load torchvision IMAGENET1K_V1 weights when pretrained=True."""
+    if name in IMAGENET_MODELS:
+        from src.models.resnet_imagenet import TorchvisionResNet
+        return TorchvisionResNet(name[3:], pretrained=pretrained, num_classes=num_classes)
     if name == "resnet18":
         return ResNet18CIFAR(num_classes=num_classes, load_pretrained=False)
     if name == "resnet50":

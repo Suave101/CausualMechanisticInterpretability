@@ -17,8 +17,10 @@ Dataset Image Transformations Summary:
    - mean/std: CIFAR-10 (0.4914, 0.4822, 0.4465) / (0.2023, 0.1994, 0.2010)
                CIFAR-100 (0.5071, 0.4865, 0.4409) / (0.2673, 0.2564, 0.2762)
 
-3. ImageNet-1K ('imagenet1k'):
-   - Train / Val / Test (shared loader using validation split):
+3. ImageNet-1K ('imagenet1k', get_imagenet):
+   - train/val loaders: a seeded subset of ImageFolder(<root>/train) (scores, LSQ statistics, BN recalibration)
+   - test loader: ImageFolder(<root>/val), the 50k validation images
+   - all without augmentation:
      * Resize(256)
      * CenterCrop(224)
      * ToTensor()
@@ -169,15 +171,9 @@ def get_dataset(dataset: str, batch_size: int = 128, data_dir: str = "./data", s
         )
 
     elif dataset == DataTypes.IMAGENET1K:
-        transform = transforms.Compose([
-            transforms.Resize(256),
-            transforms.CenterCrop(224),
-            transforms.ToTensor(),
-            transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))
-        ])
-        test_set = torchvision.datasets.ImageFolder(root=f"{data_dir}/imagenet/val", transform=transform)
-        loader = DataLoader(test_set, batch_size=batch_size, shuffle=False)
-        return loader, loader, loader, 1000, 3, True
+        # Calibration subset of train (train/val loaders) and the 50k validation set (test loader)
+        return get_imagenet(os.path.join(data_dir, "imagenet"), batch_size=batch_size, seed=seed or 0,
+                            num_workers=num_workers)
 
     else:
         raise ValueError(f"Unknown dataset: {dataset}")
@@ -204,3 +200,49 @@ def get_synthetic_dataset(dataset: str, batch_size: int = 32, n_train: int = 256
         DataLoader(make(n_test), batch_size=batch_size, shuffle=False),
         num_classes, shape[0], dataset != DataTypes.UCI_DIGITS,
     )
+
+
+IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
+
+
+def imagenet_eval_transform():
+    return transforms.Compose([transforms.Resize(256), transforms.CenterCrop(224), transforms.ToTensor(),
+                               transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)])
+
+
+def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_size=256, num_workers=8):
+    """
+    (calib_loader_shuffled, calib_loader, val_loader, 1000, 3, True).
+    The calibration set is `calib_samples` images of <root>/train drawn with numpy seed `seed` (the same
+    indices on every machine for the same directory listing); it feeds causal scores, LSQ statistics,
+    sensitivity profiles and BN recalibration. Evaluation uses all of <root>/val (ImageFolder layout:
+    one sub-directory per class; run the usual valprep script first if val/ is flat).
+    """
+    tf = imagenet_eval_transform()
+    train = torchvision.datasets.ImageFolder(os.path.join(root, "train"), transform=tf)
+    val = torchvision.datasets.ImageFolder(os.path.join(root, "val"), transform=tf)
+    if len(val.classes) != 1000 or len(train.classes) != 1000:
+        raise RuntimeError(f"expected 1000 class folders in {root}/train and {root}/val, found "
+                           f"{len(train.classes)} / {len(val.classes)}")
+    idx = np.sort(np.random.default_rng(seed).choice(len(train), size=min(calib_samples, len(train)), replace=False))
+    calib = Subset(train, idx.tolist())
+    kw = dict(num_workers=num_workers, pin_memory=True, persistent_workers=num_workers > 0)
+    g = torch.Generator()
+    g.manual_seed(int(seed))
+    return (DataLoader(calib, batch_size=batch_size, shuffle=True, generator=g, **kw),
+            DataLoader(calib, batch_size=batch_size, shuffle=False, **kw),
+            DataLoader(val, batch_size=eval_batch_size, shuffle=False, **kw),
+            1000, 3, True)
+
+
+def get_fake_imagenet(batch_size=8, n_calib=32, n_val=16, seed=0, size=224):
+    """Random 224x224 tensors with 1000 classes, same tuple as get_imagenet (CPU smoke tests only)."""
+    g = torch.Generator().manual_seed(seed)
+
+    def make(n):
+        return TensorDataset(torch.randn(n, 3, size, size, generator=g), torch.randint(0, 1000, (n,), generator=g))
+    calib = make(n_calib)
+    return (DataLoader(calib, batch_size=batch_size, shuffle=True, **_loader_kwargs(seed, 0)),
+            DataLoader(calib, batch_size=batch_size, shuffle=False),
+            DataLoader(make(n_val), batch_size=batch_size, shuffle=False),
+            1000, 3, True)
