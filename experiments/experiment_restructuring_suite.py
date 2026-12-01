@@ -1,14 +1,36 @@
 """
-Zero-shot restructuring suite: DeepAbstract, causal restructuring with and without least-squares
-reconstruction (LSQ) and the sensitivity budget, and selection controls that share the LSQ rebuild.
-Results are appended to <out_dir>/suite.json after every run, so a restarted job skips everything
-already finished (a resume is refused if the run configuration changed). Plots and a markdown table
-are written at the end.
+Restructuring suite. Every configuration goes through the same pipeline:
 
-    python experiments/experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 0
+    per-layer budget -> selection (which units) -> repair (LSQ / sqrt-fold / none) -> BN recalibration
+    -> physical slicing of non-coupled layers -> evaluation (accuracy, teacher agreement, MACs, params)
 
-Defaults: teacher checkpoints/v2/<model>_<dataset>_seed<N>.pth, outputs results/<model>_<dataset>_seed<N>/,
-caches in cache/ keyed by model, dataset, seed, checkpoint content hash and sample counts.
+Suites (--suite):
+  main       our method and its variants plus the paper's controls (units mode also runs DeepAbstract and
+             the original per-unit configs exactly as in the paper)
+  baselines  selection criteria (L1, BN-gamma, Taylor, HRank, CHIP, FPGM, activation variance/energy, random,
+             ID/pivoted QR, ThiNet, top-score, k-means) x {uniform ratio, our sensitivity budget}
+             x {LSQ repair, no repair (mask only)}; DeepAbstract in units mode
+  ablations  one factor at a time around our method: causal weight, reserve share, profile/calibration
+             samples, ridge, BN recalibration, fold, budget objective, allocator (greedy vs DP)
+  finetune   KD fine-tuning (--finetune_epochs) of the sliced models of our method and the strongest
+             baselines; zero-shot and fine-tuned accuracy
+
+Budgets (--budget_metric):
+  units  targets are % of units kept (legacy; residual-stream channels are masked, not removed)
+  flops  targets are % FLOPs (MAC) reduction; only non-coupled (block-internal / VGG / MLP) layers are
+         pruned and physically removed, residual-stream channels are kept. Every method gets per-layer
+         counts that hit the target within 0.5% of the unpruned MACs.
+
+Results are appended to <out_dir>/suite.json after every row, so a restarted (or requeued) job skips
+everything already finished; a resume is refused if the run configuration changed.
+
+    python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 \\
+        --suite baselines --budget_metric flops
+
+Defaults: teacher checkpoints/v2/<model>_<dataset>_seed<N>.pth (ImageNet: torchvision IMAGENET1K_V1
+weights; the seed then selects the calibration subset), outputs results/<model>_<dataset>_seed<N>/ for
+main/units and results/<model>_<dataset>_seed<N>/<suite>_<metric>/ otherwise; caches in cache/ keyed by
+model, dataset, seed, checkpoint content hash and sample counts.
 """
 import argparse
 import contextlib
@@ -20,18 +42,23 @@ import time
 
 import numpy as np
 import torch
-from sklearn.cluster import KMeans
 from torch.utils.data import DataLoader, Subset
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.utils.DataLoader import get_dataset, get_synthetic_dataset
-from src.models.registry import CIFAR_MODELS, MLP_MODELS, DISPLAY_NAMES, DATASET_NAMES, build_model, default_checkpoint
+from src.models.registry import (CIFAR_MODELS, MLP_MODELS, IMAGENET_MODELS, DISPLAY_NAMES, DATASET_NAMES,
+                                 build_model, default_checkpoint)
 from src.utils.CMI_Method import compute_causal_fingerprints_and_scores
 from src.utils import CausalRestructuringMethod as CR
+from src.utils import selection as SEL
+from src.utils import budget as BUD
+from src.utils.structure import (CostModel, slice_model, reduce_mask, kept_by_layer, mask_from_kept,
+                                 measure_latency)
 from src.utils.DeepAbstractBaseline import run_deepabstract_baseline
+from src.utils.FineTuningMethod import fine_tune_submodel
 from src.utils.repro import seed_all, set_deterministic, file_digest
 
-# name, fold_mode, sensitivity budget, reserve share s (fraction of kept units chosen by causal score)
+# Legacy (units mode, paper tables): name, fold_mode, sensitivity budget, reserve share s
 CONFIGS = [
     ("Causal (fold)", "sqrt", False, 0.3),
     ("Causal + budget", "sqrt", True, 0.3),
@@ -41,6 +68,33 @@ CONFIGS = [
 ]
 CONTROLS = ["topscore", "kmeans", "random"]
 CONTROL_NAMES = {"topscore": "Top-score + LSQ (uniform)", "kmeans": "k-means + LSQ", "random": "Random + LSQ"}
+OURS = "Causal + LSQ + budget (s=1)"
+
+# Generic configs (FLOPs mode main suite): same names as the legacy rows they correspond to
+MAIN_FLOPS = [
+    dict(name="Causal + LSQ + budget (s=1)", sel="causal", share=1.0, fold="lsq", budget="sens"),
+    dict(name="Causal + LSQ + budget (s=0.3)", sel="causal", share=0.3, fold="lsq", budget="sens"),
+    dict(name="Causal + LSQ", sel="causal", share=0.3, fold="lsq", budget="uniform"),
+    dict(name="Causal + budget", sel="causal", share=0.3, fold="sqrt", budget="sens"),
+    dict(name="Causal (fold)", sel="causal", share=0.3, fold="sqrt", budget="uniform"),
+    dict(name="Top-score + LSQ (uniform)", sel="causal", share=1.0, fold="lsq", budget="uniform"),
+    dict(name="k-means + LSQ", sel="kmeans", fold="lsq", budget="uniform"),
+    dict(name="Random + LSQ", sel="random", fold="lsq", budget="uniform"),
+]
+BASELINE_METHODS = ["l1", "bn", "taylor", "hrank", "chip", "fpgm", "actvar", "actenergy", "random", "id", "thinet",
+                    "causal", "kmeans"]
+FT_METHODS = ["causal", "taylor", "chip", "l1", "id"]
+ABLATION_GRID = {
+    "causal_weight": [0.0, 0.25, 0.5, 0.75, 1.0],
+    "reserve_share": [0.0, 0.3, 0.5, 0.7, 1.0],
+    "profile_samples": [64, 256, 1024, 4096],
+    "calib_samples": [256, 2048, 8192],
+    "ridge": [1e-4, 1e-3, 1e-2],
+    "bn_recal": ["full", "mean", "none"],
+    "fold": ["lsq", "sqrt", "none"],
+    "objective": ["kl", "acc"],
+    "allocator": ["greedy", "dp"],
+}
 
 quiet = lambda: contextlib.redirect_stdout(io.StringIO())
 
@@ -52,19 +106,48 @@ def dataset_tag(dataset):
 
 def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--model", default="resnet18", choices=CIFAR_MODELS + MLP_MODELS)
-    p.add_argument("--dataset", default="cifar10", choices=["cifar10", "cifar100", "uci_digits"])
-    p.add_argument("--seed", type=int, default=0, help="teacher seed (selects the default checkpoint and output dir)")
+    p.add_argument("--model", default="resnet18", choices=CIFAR_MODELS + MLP_MODELS + IMAGENET_MODELS)
+    p.add_argument("--dataset", default="cifar10", choices=["cifar10", "cifar100", "uci_digits", "imagenet"])
+    p.add_argument("--seed", type=int, default=0, help="teacher seed (ImageNet: calibration-subset seed)")
+    p.add_argument("--suite", default="main", choices=["main", "baselines", "ablations", "finetune"])
+    p.add_argument("--budget_metric", default="units", choices=["units", "flops"])
     p.add_argument("--checkpoint", default=None, help="default: checkpoints/v2/<model>_<dataset>_seed<N>.pth")
-    p.add_argument("--out_dir", default=None, help="default: results/<model>_<dataset>_seed<N> (+_smoke with --smoke)")
+    p.add_argument("--out_dir", default=None)
     p.add_argument("--cache_dir", default=None, help="default: cache/ (<out_dir>/cache with --smoke)")
     p.add_argument("--data_dir", default="./data")
+    p.add_argument("--imagenet_root", default=os.path.join(os.environ.get("AIP_DATASETS", "/shared/datasets"), "imagenet"),
+                   help="ImageFolder root with train/ and val/ (default $AIP_DATASETS/imagenet)")
+    p.add_argument("--imagenet_calib", type=int, default=4096, help="seeded ImageNet-train subset for scores/LSQ/BN")
     p.add_argument("--targets", type=float, nargs="+", default=None,
-                   help="percent of units kept (default 10 20 30 50 80; MLPs 5 10 20 30 50 80)")
+                   help="units: %% kept (default 10 20 30 50 80; MLP adds 5); flops: %% FLOPs reduction (default 30 50 70)")
+    # method hyper-parameters (defaults = the paper's)
     p.add_argument("--profile_samples", type=int, default=256, help="validation samples for causal scores/fingerprints")
     p.add_argument("--calib_samples", type=int, default=2048, help="training samples for LSQ statistics")
-    p.add_argument("--batch_size", type=int, default=None, help="default 32 (CIFAR) / 32 (MLP)")
+    p.add_argument("--causal_weight", type=float, default=0.5)
+    p.add_argument("--reserve_share", type=float, default=1.0, help="share s of our method (ablation base)")
+    p.add_argument("--ridge", type=float, default=1e-3, help="LSQ ridge lambda scale")
+    p.add_argument("--bn_recal", default="full", choices=["full", "mean", "none"])
+    p.add_argument("--budget_objective", default="kl", choices=["kl", "acc"])
+    p.add_argument("--allocator", default="greedy", choices=["greedy", "dp"])
+    p.add_argument("--taylor_samples", type=int, default=1024)
+    p.add_argument("--hrank_samples", type=int, default=256)
+    p.add_argument("--chip_samples", type=int, default=64)
+    p.add_argument("--methods", nargs="+", default=None, help=f"baselines subset (default {' '.join(BASELINE_METHODS)})")
+    p.add_argument("--budgets", nargs="+", default=["uniform", "sens"], choices=["uniform", "sens"])
+    p.add_argument("--repairs", nargs="+", default=["lsq", "none"], choices=["lsq", "none"])
+    p.add_argument("--ablations", nargs="+", default=None, help=f"subset of {' '.join(ABLATION_GRID)}")
+    p.add_argument("--finetune_epochs", type=int, default=0)
+    p.add_argument("--ft_methods", nargs="+", default=FT_METHODS)
+    p.add_argument("--ft_budget", default="sens", choices=["uniform", "sens"])
+    p.add_argument("--ft_lr", type=float, default=0.01)
+    p.add_argument("--ft_optimizer", default="sgd", choices=["sgd", "adam"])
+    # execution
+    p.add_argument("--batch_size", type=int, default=None, help="default 32 (CIFAR/MLP), 128 (ImageNet)")
+    p.add_argument("--eval_batch_size", type=int, default=None, help="default = batch_size (CIFAR), 256 (ImageNet)")
+    p.add_argument("--score_batch", type=int, default=None, help="images per batched-ablation pass (default 2048; ImageNet 512)")
+    p.add_argument("--amp", action="store_true", help="autocast fp16 for ablation scoring (CUDA; default on for ImageNet)")
     p.add_argument("--num_workers", type=int, default=0)
+    p.add_argument("--latency", action="store_true", help="measure dense latency (batch 1 and 64) of every sliced model")
     p.add_argument("--smoke", action="store_true", help="tiny sample counts and a test subset, for checking the pipeline only")
     p.add_argument("--synthetic_data", action="store_true", help="random tensors instead of the dataset (smoke tests only)")
     p.add_argument("--random_teacher", action="store_true", help="random weights instead of a checkpoint (smoke tests only)")
@@ -75,185 +158,491 @@ def build_parser():
 def resolve_paths(args):
     tag = f"{args.model}_{dataset_tag(args.dataset)}_seed{args.seed}"
     ckpt = args.checkpoint or default_checkpoint(args.model, dataset_tag(args.dataset), args.seed)
-    out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""))
+    sub = "" if (args.suite == "main" and args.budget_metric == "units") else f"{args.suite}_{args.budget_metric}"
+    out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""), sub)
     cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else "cache")
     return tag, ckpt, out_dir, cache_dir
 
 
 def load_data(args, batch_size):
+    if args.dataset == "imagenet":
+        from src.utils.DataLoader import get_imagenet, get_fake_imagenet
+        if args.synthetic_data:
+            return get_fake_imagenet(batch_size=batch_size, seed=args.seed)
+        return get_imagenet(args.imagenet_root, calib_samples=args.imagenet_calib, seed=args.seed,
+                            batch_size=batch_size, eval_batch_size=args.eval_batch_size or 256,
+                            num_workers=args.num_workers)
     if args.synthetic_data:
         return get_synthetic_dataset(args.dataset, batch_size=batch_size, seed=0)
-    loaders = get_dataset(args.dataset, batch_size=batch_size, data_dir=args.data_dir, seed=0,
-                          num_workers=args.num_workers)
-    return loaders
+    return get_dataset(args.dataset, batch_size=batch_size, data_dir=args.data_dir, seed=0,
+                       num_workers=args.num_workers)
+
+
+class Timer:
+    def __init__(self):
+        self.t = {}
+
+    @contextlib.contextmanager
+    def __call__(self, key):
+        t0 = time.time()
+        yield
+        self.t[key] = self.t.get(key, 0.0) + time.time() - t0
 
 
 def run_suite(args):
     set_deterministic(0)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     is_mlp = args.model in MLP_MODELS
+    is_imagenet = args.dataset == "imagenet"
+    flops = args.budget_metric == "flops"
     if args.targets is None:
-        args.targets = [5.0, 10.0, 20.0, 30.0, 50.0, 80.0] if is_mlp else [10.0, 20.0, 30.0, 50.0, 80.0]
+        args.targets = ([30.0, 50.0, 70.0] if flops else
+                        [5.0, 10.0, 20.0, 30.0, 50.0, 80.0] if is_mlp else [10.0, 20.0, 30.0, 50.0, 80.0])
     tag, ckpt, out_dir, cache_dir = resolve_paths(args)
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(cache_dir, exist_ok=True)
     t0 = time.time()
     log = lambda *a: print(f"[{time.time()-t0:7.0f}s]", *a, flush=True)
+    amp_dtype = torch.float16 if (device.type == "cuda" and (args.amp or is_imagenet)) else None
+    score_batch = args.score_batch or (512 if is_imagenet else 2048)
 
     # Smoke mode shrinks every sample count so the whole pipeline runs in minutes
-    profile_samples = 16 if args.smoke else args.profile_samples
-    calib_samples = 128 if args.smoke else args.calib_samples
+    S = (lambda full, small: small if args.smoke else full)
+    profile_samples = S(args.profile_samples, 16)
+    calib_samples = S(args.calib_samples, 128)
     sens_kwargs = dict(num_samples=64, recal_batches=2, keep_grid=(0.1, 0.3, 0.5, 1.0)) if args.smoke else {}
     da_samples = profile_samples if args.smoke else 54000
+    side_samples = dict(taylor_samples=S(args.taylor_samples, 32), hrank_samples=S(args.hrank_samples, 16),
+                        chip_samples=S(args.chip_samples, 8))
 
     seed_all(0)
-    train_loader, val_loader, test_loader, num_classes, in_dim, _ = load_data(args, args.batch_size or 32)
+    batch_size = args.batch_size or (128 if is_imagenet else 32)
+    train_loader, val_loader, test_loader, num_classes, in_dim, is_conv = load_data(args, batch_size)
     if args.smoke and not args.synthetic_data:
-        test_loader = DataLoader(Subset(test_loader.dataset, range(min(512, len(test_loader.dataset)))), batch_size=32, shuffle=False)
+        test_loader = DataLoader(Subset(test_loader.dataset, range(min(512, len(test_loader.dataset)))),
+                                 batch_size=32, shuffle=False)
+    elif args.eval_batch_size and not is_imagenet:
+        test_loader = DataLoader(test_loader.dataset, batch_size=args.eval_batch_size, shuffle=False,
+                                 num_workers=args.num_workers)
 
     seed_all(args.seed)
-    model = build_model(args.model, num_classes=num_classes, in_dim=in_dim)
-    if args.random_teacher:
-        ckpt_id = f"random{args.seed}"
+    if is_imagenet:
+        model = build_model(args.model, num_classes=num_classes, pretrained=not args.random_teacher)
+        ckpt_id = "random" if args.random_teacher else "tv_IMAGENET1K_V1"
     else:
-        if not os.path.exists(ckpt):
-            raise FileNotFoundError(f"No teacher at {ckpt}; train one with experiments/train_teacher_cifar.py")
-        model.load_state_dict(torch.load(ckpt, map_location="cpu"))
-        ckpt_id = file_digest(ckpt)
+        model = build_model(args.model, num_classes=num_classes, in_dim=in_dim)
+        if args.random_teacher:
+            ckpt_id = f"random{args.seed}"
+        else:
+            if not os.path.exists(ckpt):
+                raise FileNotFoundError(f"No teacher at {ckpt}; train one with experiments/train_teacher_cifar.py")
+            model.load_state_dict(torch.load(ckpt, map_location="cpu"))
+            ckpt_id = file_digest(ckpt)
     model = model.to(device).eval()
     # Every cache entry is keyed by model, dataset, seed and the checkpoint's content hash
     cache_id = f"{tag}_{ckpt_id}" + ("_synthetic" if args.synthetic_data else "")
 
-    correct = total = 0
-    with torch.no_grad():
-        for x, y in test_loader:
-            x, y = x.to(device), y.to(device)
-            correct += (model(x).argmax(1) == y).sum().item(); total += y.size(0)
-    teacher_acc = 100.0 * correct / total
-    log(f"{tag}: teacher test acc {teacher_acc:.2f}% ({'random weights' if args.random_teacher else ckpt})")
+    input_shape = (in_dim,) if not is_conv else ((3, 224, 224) if is_imagenet else (3, 32, 32))
+    cost = CostModel(model, input_shape)
+    sizes = cost.sizes
+    n_layers = len(sizes)
+    prunable = set(BUD.prunable_layers(cost, args.budget_metric))
+
+    timer = Timer()
+    with timer("eval_teacher"):
+        teacher_preds, labels = [], []
+        with torch.no_grad():
+            for x, y in test_loader:
+                teacher_preds.append(model(x.to(device)).argmax(1).cpu())
+                labels.append(y)
+        teacher_preds, labels = torch.cat(teacher_preds), torch.cat(labels)
+    teacher_acc = 100.0 * (teacher_preds == labels).sum().item() / len(labels)
+    log(f"{tag}: teacher test acc {teacher_acc:.2f}% ({'random weights' if args.random_teacher else ckpt_id}); "
+        f"{cost.full['macs']/1e6:.1f}M MACs, {cost.full['params']/1e6:.3f}M params, {len(prunable)}/{n_layers} prunable layers")
 
     json_path = os.path.join(out_dir, "suite.json")
     # Everything that changes the numbers; a resume is refused if any of it differs
     run_config = {"smoke": args.smoke, "model": args.model, "dataset": args.dataset, "seed": args.seed,
-                  "checkpoint": None if args.random_teacher else os.path.abspath(ckpt), "checkpoint_sha": ckpt_id,
-                  "synthetic_data": args.synthetic_data, "profile_samples": profile_samples,
-                  "calib_samples": calib_samples, "targets": args.targets,
+                  "suite": args.suite, "budget_metric": args.budget_metric,
+                  "checkpoint": None if (args.random_teacher or is_imagenet) else os.path.abspath(ckpt),
+                  "checkpoint_sha": ckpt_id, "synthetic_data": args.synthetic_data,
+                  "profile_samples": profile_samples, "calib_samples": calib_samples, "targets": args.targets,
+                  "causal_weight": args.causal_weight, "reserve_share": args.reserve_share, "ridge": args.ridge,
+                  "bn_recal": args.bn_recal, "budget_objective": args.budget_objective, "allocator": args.allocator,
+                  "side_samples": side_samples, "imagenet_calib": args.imagenet_calib if is_imagenet else None,
+                  "finetune_epochs": args.finetune_epochs if args.suite == "finetune" else None,
+                  "ft": [args.ft_lr, args.ft_optimizer, args.ft_budget] if args.suite == "finetune" else None,
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
-    state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "teacher_acc": teacher_acc,
-             "config": run_config, "results": [], "sensitivity": {}}
+    state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
+             "budget_metric": args.budget_metric, "teacher_acc": teacher_acc, "teacher_macs": cost.full["macs"],
+             "teacher_params": cost.full["params"], "config": run_config, "results": [], "sensitivity": {},
+             "timings": {}, "residual_policy": "coupled residual-stream layers never sliced; "
+             + ("not pruned (block-internal only)" if flops else "masked, FLOPs counted in flops_pct")}
     if os.path.exists(json_path):
         prev = json.load(open(json_path))
         if prev.get("config") != run_config:
             raise RuntimeError(f"{json_path} was produced with a different configuration "
                                f"({prev.get('config')}); use a new --out_dir or delete it")
-        state["results"], state["sensitivity"] = prev.get("results", []), prev.get("sensitivity", {})
+        for k in ("results", "sensitivity", "timings"):
+            state[k] = prev.get(k, state[k])
         log(f"resuming: {len(state['results'])} results already in {json_path}")
     done = {(r["config"], r["target"]) for r in state["results"]}
+    if args.latency and "teacher_latency_ms" not in state:
+        state["teacher_latency_ms"] = {str(b): measure_latency(model, input_shape, b, device) for b in (1, 64)}
 
     def save():
         tmp = json_path + ".tmp"
         json.dump(state, open(tmp, "w"), indent=1)
         os.replace(tmp, json_path)
 
-    def record(config, target, n_kept, n_total, zs, **extra):
+    def once(key, fn):
+        """Run fn() once; its wall-clock time goes to state['timings'][key] (kept across resumes)."""
+        t = time.time()
+        out = fn()
+        if key not in state["timings"]:
+            state["timings"][key] = time.time() - t
+        return out
+
+    # ---- shared ingredients (lazy, cached) ----------------------------------------------------------
+    score_layers = sorted(prunable) if flops else None
+    causal_cache = {}
+
+    def get_causal(n_prof=None):
+        n_prof = n_prof or profile_samples
+        if n_prof not in causal_cache:
+            sfx = "_int" if score_layers is not None else ""
+            mid = f"{cache_id}_p{n_prof}{sfx}"
+            cpath = os.path.join(cache_dir, f"{mid}_causal_cache_fp32.pt")
+            tpath = cpath + ".time.json"
+            fresh = not os.path.exists(cpath)
+            t = time.time()
+            with timer("scores_causal"):
+                res = compute_causal_fingerprints_and_scores(
+                    model, val_loader, device, max_profile_samples=n_prof, cache_dir=cache_dir, model_id=mid,
+                    score_layers=score_layers, max_batch=score_batch, amp_dtype=amp_dtype)
+            if fresh:  # wall-clock of the scoring itself, kept next to the cache for later (resumed) runs
+                json.dump({"time_s": time.time() - t, "device": str(device)}, open(tpath, "w"))
+            if os.path.exists(tpath):
+                state["timings"].setdefault(f"scores_causal_p{n_prof}", json.load(open(tpath))["time_s"])
+            fps_, scores_, umap = res
+            causal_cache[n_prof] = (np.asarray(fps_), np.asarray(scores_, dtype=np.float64), umap)
+        return causal_cache[n_prof]
+
+    stats_cache = {}
+
+    def get_act_stats(n_cal=None):
+        n_cal = n_cal or calib_samples
+        if n_cal not in stats_cache:
+            seed_all(0)
+            stats_cache[n_cal] = once(f"act_stats_c{n_cal}", lambda: CR.collect_activation_stats(
+                model, train_loader, device, max_samples=n_cal))
+        return stats_cache[n_cal]
+
+    def get_fingerprint_time():
+        if "fingerprints" not in state["timings"]:
+            from src.utils.CMI_Method import compute_activation_fingerprints
+            t = time.time()
+            compute_activation_fingerprints(model, val_loader, device, max_samples=profile_samples)
+            state["timings"]["fingerprints"] = time.time() - t
+
+    method_scores = {}
+
+    def get_scores(method):
+        if method not in method_scores:
+            if method == "causal":
+                method_scores[method] = get_causal()[1]
+            else:
+                path = os.path.join(cache_dir, f"{cache_id}_{method}_{side_samples.get(method + '_samples', '')}"
+                                    f"_c{calib_samples}{'_int' if score_layers else ''}_scores.npy")
+                tkey = f"score_{method}"
+                if os.path.exists(path):
+                    method_scores[method] = np.load(path)
+                else:
+                    ctx = dict(device=device, val_loader=val_loader, sizes=sizes, seed=args.seed,
+                               layers=set(score_layers) if score_layers else None, **side_samples)
+                    if method in ("actvar", "actenergy", "id", "thinet"):
+                        ctx["act_stats"] = get_act_stats()
+                    seed_all(0)
+                    t = time.time()
+                    sc = SEL.compute_scores(method, model, ctx)
+                    state["timings"][tkey] = time.time() - t
+                    np.save(path, sc)
+                    method_scores[method] = sc
+        return method_scores[method]
+
+    def get_sensitivity(fold, share, w=None, objective=None, ridge=None, bn=None, n_prof=None, n_cal=None,
+                        layers=None):
+        w = args.causal_weight if w is None else w
+        objective = objective or args.budget_objective
+        ridge = args.ridge if ridge is None else ridge
+        bn = bn or args.bn_recal
+        n_prof, n_cal = n_prof or profile_samples, n_cal or calib_samples
+        key = f"{fold}_s{share}_w{w}_{objective}_r{ridge}_bn{bn}_p{n_prof}_c{n_cal}"
+        want = sorted(layers if layers is not None else (prunable if flops else range(n_layers)))
+        have = state["sensitivity"].get(key, {})
+        missing = [l for l in want if str(l) not in have]
+        if missing:
+            log(f"profiling layer sensitivity {key} ({len(missing)} layers)...")
+            fps, scores, umap = get_causal(n_prof)
+            stats = get_act_stats(n_cal) if fold == "lsq" else None
+            seed_all(0)
+            t = time.time()
+            with quiet():
+                prof = CR.profile_layer_sensitivity(model, fps, scores, umap, train_loader, device,
+                                                    reserve_share=share, causal_weight=w, fold_mode=fold,
+                                                    act_stats=stats, layers=set(missing), objective=objective,
+                                                    ridge=ridge, bn_mode=bn, **sens_kwargs)
+            state["timings"][f"sens_{key}"] = state["timings"].get(f"sens_{key}", 0.0) + time.time() - t
+            have = dict(have)
+            have.update({str(l): {str(r): v for r, v in c.items()} for l, c in prof.items()})
+            state["sensitivity"][key] = have
+            save()
+        return {int(l): {float(r): v for r, v in c.items()} for l, c in have.items() if int(l) in want}
+
+    # ---- pipeline pieces --------------------------------------------------------------------------------
+    def plan_counts(budget, target, sens=None, allocator=None):
+        allocator = allocator or args.allocator
+        if budget == "uniform":
+            return BUD.uniform_counts(cost, args.budget_metric, target)
+        fn = BUD.dp_counts if allocator == "dp" else BUD.greedy_counts
+        return fn(cost, args.budget_metric, target, sens)
+
+    def fill_to_counts(kept, counts, fallback):
+        """Top up selections that returned fewer than k units (empty clusters, dead units) by `fallback` score."""
+        off = 0
+        for l, n in enumerate(sizes):
+            k = counts.get(l, n)
+            if len(kept[l]) < k:
+                extra = [u for u in np.argsort(-fallback[off:off + n], kind="stable") if u not in set(kept[l])]
+                kept[l] = sorted(kept[l] + [int(u) for u in extra[:k - len(kept[l])]])
+            off += n
+        return kept
+
+    def select(sel, counts, share=1.0, w=None, n_prof=None, target=None):
+        """-> ({layer: kept local indices}, cluster map for the fold)."""
+        w = args.causal_weight if w is None else w
+        fps, scores, umap = get_causal(n_prof) if sel in ("causal", "kmeans") else (None, None, None)
+        if sel == "causal" and share < 1.0:
+            groups = CR.layer_unit_groups(umap)
+            n_res = {l: (min(counts[l], max(1, int(round(share * counts[l])))) if share > 0 else 0)
+                     for l in counts}
+            reserved = CR.select_layer_reserves(scores, groups, {l: n_res.get(l, len(g)) for l, g in groups.items()})
+            bg = {l: counts[l] - n_res[l] for l in counts}
+            _, cmap = CR.cluster_background_units(fps, scores, umap, reserved, causal_weight=w, target_counts=bg)
+            kept = {l: (sorted(m for m, _ in cmap[l]) if l in counts else list(range(n))) for l, n in enumerate(sizes)}
+            kept = fill_to_counts(kept, counts, scores)
+            cmap = {l: cmap[l] for l in counts}
+            for l in counts:  # top-ups become singleton clusters
+                have = {m for m, _ in cmap[l]}
+                cmap[l] = cmap[l] + [(u, [u]) for u in kept[l] if u not in have]
+            return kept, cmap
+        if sel == "kmeans":
+            kept = SEL.kmeans_per_layer(fps, sizes, counts)
+            kept = fill_to_counts(kept, counts, scores)
+        elif sel == "random":
+            rs = SEL.random_scores(sum(sizes), (args.seed, int(round(10 * (target or 0)))))
+            kept = SEL.topk_per_layer(rs, sizes, counts)
+        else:
+            kept = SEL.topk_per_layer(get_scores(sel), sizes, counts)
+        return kept, {l: [(u, [u]) for u in kept[l]] for l in counts}
+
+    def finish(sub, kept, tm, bn=None, ft=False):
+        """BN recalibration on the masked model, physical slicing, evaluation, cost accounting."""
+        bn = bn or args.bn_recal
+        mask = mask_from_kept(kept, sizes, device=device)
+        with tm("recal"):
+            CR.recalibrate_batchnorm(sub, val_loader, mask, device, mode=bn)
+        sliced, sl = slice_model(sub, kept)
+        rmask = reduce_mask(mask, sizes, sl, kept)
+        out = {}
+        with tm("eval"):
+            with torch.no_grad():
+                preds = []
+                for i, (x, _) in enumerate(test_loader):
+                    x = x.to(device)
+                    p_s = sliced.forward_with_mask(x, rmask)
+                    if i == 0:  # the sliced model must compute what the masked model computes
+                        out["slice_err"] = float((p_s - sub.forward_with_mask(x, mask)).abs().max().item())
+                    preds.append(p_s.argmax(1).cpu())
+                preds = torch.cat(preds)
+        out["zs_acc"] = 100.0 * (preds == labels).sum().item() / len(labels)
+        out["zs_agr"] = 100.0 * (preds == teacher_preds).sum().item() / len(labels)
+        keeps = [len(kept[l]) for l in range(n_layers)]
+        out.update(cost.report(keeps))
+        out.update(pct_kept=100.0 * sum(keeps) / sum(sizes), sliced=bool(sl), n_sliced_layers=len(sl),
+                   masked_coupled_units=int(sum(sizes[l] - keeps[l] for l in range(n_layers) if l not in sl and keeps[l] < sizes[l])))
+        if args.latency:
+            out["latency_ms"] = {str(b): measure_latency(sliced, input_shape, b, device) for b in (1, 64)}
+        return out, sliced, rmask
+
+    def record(config, target, res, **extra):
         # A correct prediction that disagrees with the teacher implies the teacher is wrong
-        sane = zs["zs_acc"] - zs["zs_agr"] <= 100.0 - teacher_acc + 1e-6
+        sane = res["zs_acc"] - res["zs_agr"] <= 100.0 - teacher_acc + 1e-6
         if not sane:
-            log(f"WARNING: inconsistent acc/agreement for {config} @ {target}%: {zs}")
-        row = {"config": config, "target": target, "pct_kept": 100.0 * n_kept / n_total,
-               "zs_acc": zs["zs_acc"], "zs_agr": zs["zs_agr"], "sane": sane}
+            log(f"WARNING: inconsistent acc/agreement for {config} @ {target}: {res}")
+        row = {"config": config, "target": target, "budget_metric": args.budget_metric, "sane": sane}
+        row.update(res)
         row.update(extra)
         state["results"].append(row)
         done.add((config, target))
         save()
-        log(f"{config:32s} {target:5.1f}% kept -> acc {zs['zs_acc']:5.2f}  agr {zs['zs_agr']:5.2f}")
+        log(f"{config:44s} {target:5.1f} -> acc {res['zs_acc']:5.2f} agr {res['zs_agr']:5.2f} | "
+            f"kept {res.get('pct_kept', float('nan')):5.1f}% FLOPs {res.get('flops_pct', float('nan')):5.1f}% "
+            f"params {res.get('params_pct', float('nan')):5.1f}%" + (f" | ft {row['ft_acc']:5.2f}" if "ft_acc" in row else ""))
 
-    # Causal scores and fingerprints (fp32, cached per teacher and sample count)
-    log("computing causal scores and fingerprints...")
-    fps, scores, unit_map = compute_causal_fingerprints_and_scores(
-        model, val_loader, device, max_profile_samples=profile_samples,
-        cache_dir=cache_dir, model_id=f"{cache_id}_p{profile_samples}")
-    n_units = len(scores)
-    log(f"{n_units} units in {len(CR.layer_unit_groups(unit_map))} layers")
-
-    act_stats = None
-    def get_act_stats():
-        nonlocal act_stats
-        if act_stats is None:
-            seed_all(0)
-            act_stats = CR.collect_activation_stats(model, train_loader, device, max_samples=calib_samples)
-        return act_stats
-
-    # DeepAbstract baseline
-    for target in args.targets:
-        if ("DeepAbstract", target) in done:
-            continue
+    def run_generic(name, target, sel, fold, budget, share=1.0, w=None, n_prof=None, n_cal=None, ridge=None,
+                    bn=None, objective=None, allocator=None, meta=None, finetune=0):
+        if (name, target) in done:
+            return
+        tm = Timer()
         seed_all(0)
-        with quiet():
-            da = run_deepabstract_baseline(model, val_loader, test_loader, reduction_rate=1.0 - target / 100.0,
-                                           device=device, model_id=f"{cache_id}_n{da_samples}", cache_dir=cache_dir,
-                                           ft_epochs=0, num_calibration_samples=da_samples)
-        record("DeepAbstract", target, da["kept_units"], da["total_units"],
-               {"zs_acc": da["zs_acc"], "zs_agr": da["zs_agreement"]})
-
-    # Causal restructuring variants
-    for name, fold, budget, share in CONFIGS:
-        todo = [t for t in args.targets if (name, t) not in done]
-        if not todo:
-            continue
-        stats = get_act_stats() if fold == "lsq" else None
         sens = None
-        if budget:
-            key = f"{fold}_s{share}"
-            if key not in state["sensitivity"]:
-                log(f"profiling layer sensitivity for {key}...")
-                seed_all(0)
-                prof = CR.profile_layer_sensitivity(model, fps, scores, unit_map, train_loader, device,
-                                                    reserve_share=share, fold_mode=fold, act_stats=stats, **sens_kwargs)
-                state["sensitivity"][key] = {str(l): {str(r): v for r, v in c.items()} for l, c in prof.items()}
-                save()
-            sens = {int(l): {float(r): v for r, v in c.items()} for l, c in state["sensitivity"][key].items()}
-        for target in todo:
-            seed_all(0)
-            reserve = share * target
-            bg_rr = 1.0 - (target - reserve) / (100.0 - reserve) if share < 1.0 else 1.0
+        if budget == "sens":
+            with tm("budget"):
+                # our sensitivity budget: profiled with our own selection (top-score s=1 unless share given)
+                sens = get_sensitivity("lsq" if fold == "none" else fold, share if sel == "causal" else 1.0, w=w,
+                                       objective=objective, ridge=ridge, bn=bn, n_prof=n_prof, n_cal=n_cal)
+        counts = plan_counts(budget, target, sens, allocator)
+        with tm("select"):
+            kept, cmap = select(sel, counts, share=share, w=w, n_prof=n_prof, target=target)
+        with tm("repair"):
+            stats = get_act_stats(n_cal) if fold == "lsq" else None
+            sub = CR.build_restructured_model(model, cmap, fold, stats, device,
+                                              ridge=args.ridge if ridge is None else ridge)
+        res, sliced, rmask = finish(sub, kept, tm, bn=bn)
+        extra = dict(method=sel, budget=budget, repair=fold, share=share, timings=dict(tm.t), **(meta or {}))
+        if finetune > 0:
+            t = time.time()
             with quiet():
-                _, kept, _, zs = CR.perform_causal_restructuring(
-                    teacher_model=model, val_loader=val_loader, test_loader=test_loader,
-                    top_n_pct=reserve, reduction_rate=bg_rr, causal_weight=0.5, device=device,
-                    all_fps=fps, ablation_scores=scores, unit_map=unit_map, fold_mode=fold,
-                    budget_mode="sensitivity" if budget else "uniform", calib_loader=train_loader,
-                    act_stats=stats, layer_sensitivity=sens)
-            record(name, target, len(kept), n_units, zs)
+                ft = fine_tune_submodel(sliced, model, train_loader, test_loader, device, mask_vector=rmask,
+                                        ft_epochs=finetune, lr=args.ft_lr, optimizer_name=args.ft_optimizer,
+                                        weight_decay=5e-4 if args.ft_optimizer == "sgd" else 0.0, cosine=True,
+                                        max_batches=4 if args.smoke else None)
+            extra.update(ft_acc=ft["ft_acc"], ft_agr=ft["ft_agreement"], ft_epochs=finetune)
+            extra["timings"]["finetune"] = time.time() - t
+        record(name, target, res, **extra)
 
-    # Selection controls: same LSQ rebuild and uniform per-layer ratio, different choice of kept units
-    groups = CR.layer_unit_groups(unit_map)
-    for mode in CONTROLS:
-        name = CONTROL_NAMES[mode]
-        rng = np.random.default_rng(args.seed)
+    # ---- suites -----------------------------------------------------------------------------------------
+    if args.suite == "main" and not flops:
+        fps, scores, unit_map = get_causal()
+        get_fingerprint_time()
+        n_units = len(scores)
+        log(f"{n_units} units in {n_layers} layers")
         for target in args.targets:
-            if (name, target) in done:
+            if ("DeepAbstract", target) in done:
                 continue
-            cmap, kept = {}, []
-            for l_idx, idx in groups.items():
-                nl = len(idx)
-                k = max(1, int(round(target / 100.0 * nl)))
-                if mode == "random":
-                    sel = rng.choice(nl, k, replace=False)
-                elif mode == "topscore":
-                    sel = np.argsort(scores[idx])[::-1][:k]
-                else:
-                    f = fps[idx]
-                    km = KMeans(n_clusters=k, random_state=42, n_init=5).fit(f)
-                    sel = [np.where(km.labels_ == c)[0][np.argmin(np.linalg.norm(f[km.labels_ == c] - km.cluster_centers_[c], axis=1))]
-                           for c in range(k) if np.any(km.labels_ == c)]
-                cmap[l_idx] = [(int(s), [int(s)]) for s in sel]
-                kept += [idx[int(s)] for s in sel]
-            sub = CR.build_restructured_model(model, cmap, "lsq", get_act_stats(), device)
+            seed_all(0)
+            t = time.time()
             with quiet():
-                zs = CR.evaluate_masked_model(sub, model, test_loader, kept, n_units, device, val_loader=val_loader)
-            record(name, target, len(kept), n_units, zs)
+                da = run_deepabstract_baseline(model, val_loader, test_loader, reduction_rate=1.0 - target / 100.0,
+                                               device=device, model_id=f"{cache_id}_n{da_samples}", cache_dir=cache_dir,
+                                               ft_epochs=0, num_calibration_samples=da_samples)
+            keeps = [max(1, int(round(n * target / 100.0))) for n in sizes]
+            res = {"zs_acc": da["zs_acc"], "zs_agr": da["zs_agreement"],
+                   "pct_kept": 100.0 * da["kept_units"] / da["total_units"], "sliced": False}
+            res.update(cost.report(keeps))
+            record("DeepAbstract", target, res, method="deepabstract", budget="uniform", repair="da-fold",
+                   timings={"total": time.time() - t})
+        for name, fold, use_budget, share in CONFIGS:
+            todo = [t for t in args.targets if (name, t) not in done]
+            if not todo:
+                continue
+            stats = get_act_stats() if fold == "lsq" else None
+            sens = None
+            if use_budget:
+                sens = get_sensitivity(fold, share, w=0.5, objective="kl", ridge=1e-3, bn="full",
+                                       layers=range(n_layers))
+            for target in todo:
+                tm = Timer()
+                seed_all(0)
+                reserve = share * target
+                bg_rr = 1.0 - (target - reserve) / (100.0 - reserve) if share < 1.0 else 1.0
+                with tm("select_repair"), quiet():
+                    sub, kept_units, _, _ = CR.perform_causal_restructuring(
+                        teacher_model=model, val_loader=val_loader, test_loader=test_loader,
+                        top_n_pct=reserve, reduction_rate=bg_rr, causal_weight=0.5, device=device,
+                        all_fps=fps, ablation_scores=scores, unit_map=unit_map, fold_mode=fold,
+                        budget_mode="sensitivity" if use_budget else "uniform", calib_loader=train_loader,
+                        act_stats=stats, layer_sensitivity=sens, evaluate=False)
+                res, _, _ = finish(sub, kept_by_layer(kept_units, unit_map, n_layers), tm, bn="full")
+                record(name, target, res, method="causal", budget="sens" if use_budget else "uniform", repair=fold,
+                       share=share, timings=dict(tm.t))
+        for mode in CONTROLS:
+            for target in args.targets:
+                run_generic(CONTROL_NAMES[mode], target, "causal" if mode == "topscore" else mode, "lsq", "uniform")
 
+    elif args.suite == "main":
+        get_fingerprint_time()
+        for cfg in MAIN_FLOPS:
+            for target in args.targets:
+                run_generic(cfg["name"], target, cfg["sel"], cfg["fold"], cfg["budget"], share=cfg.get("share", 1.0))
+
+    elif args.suite == "baselines":
+        methods = [m for m in (args.methods or BASELINE_METHODS) if SEL.applicable(m, is_conv)]
+        if not flops and (args.methods is None or "deepabstract" in args.methods):
+            for target in args.targets:
+                if ("DeepAbstract", target) in done:
+                    continue
+                seed_all(0)
+                with quiet():
+                    da = run_deepabstract_baseline(model, val_loader, test_loader, reduction_rate=1.0 - target / 100.0,
+                                                   device=device, model_id=f"{cache_id}_n{da_samples}",
+                                                   cache_dir=cache_dir, ft_epochs=0, num_calibration_samples=da_samples)
+                res = {"zs_acc": da["zs_acc"], "zs_agr": da["zs_agreement"],
+                       "pct_kept": 100.0 * da["kept_units"] / da["total_units"], "sliced": False}
+                res.update(cost.report([max(1, int(round(n * target / 100.0))) for n in sizes]))
+                record("DeepAbstract", target, res, method="deepabstract", budget="uniform", repair="da-fold")
+        for m in methods:
+            for budget in args.budgets:
+                for repair in args.repairs:
+                    for target in args.targets:
+                        name = (f"{SEL.DISPLAY.get(m, m)} + {'LSQ' if repair == 'lsq' else 'mask'} "
+                                f"({'budget' if budget == 'sens' else 'uniform'})")
+                        run_generic(name, target, m, repair, budget, share=1.0)
+
+    elif args.suite == "ablations":
+        base = dict(sel="causal", fold="lsq", budget="sens", share=args.reserve_share)
+        factors = args.ablations or list(ABLATION_GRID)
+        for factor in factors:
+            for v in ABLATION_GRID[factor]:
+                kw = dict(base)
+                if factor == "causal_weight":
+                    kw.update(share=min(args.reserve_share, 0.3), w=v)  # w only matters for the clustered share
+                elif factor == "reserve_share":
+                    kw.update(share=v)
+                elif factor == "profile_samples":
+                    kw.update(n_prof=S(v, min(v, 32)))
+                elif factor == "calib_samples":
+                    kw.update(n_cal=S(v, min(v, 256)))
+                elif factor == "ridge":
+                    kw.update(ridge=v)
+                elif factor == "bn_recal":
+                    kw.update(bn=v)
+                elif factor == "fold":
+                    kw.update(fold=v)
+                elif factor == "objective":
+                    kw.update(objective=v)
+                elif factor == "allocator":
+                    kw.update(allocator=v)
+                for target in args.targets:
+                    run_generic(f"abl:{factor}={v}", target, "causal",
+                                kw["fold"], kw["budget"], share=kw["share"], w=kw.get("w"), n_prof=kw.get("n_prof"),
+                                n_cal=kw.get("n_cal"), ridge=kw.get("ridge"), bn=kw.get("bn"),
+                                objective=kw.get("objective"), allocator=kw.get("allocator"),
+                                meta={"factor": factor, "value": v})
+
+    elif args.suite == "finetune":
+        if args.finetune_epochs <= 0:
+            raise ValueError("--suite finetune needs --finetune_epochs > 0")
+        for m in [m for m in args.ft_methods if SEL.applicable(m, is_conv)]:
+            for target in args.targets:
+                name = f"{SEL.DISPLAY.get(m, m)} + LSQ ({'budget' if args.ft_budget == 'sens' else 'uniform'}) + KD{args.finetune_epochs}"
+                if m == "causal" and args.ft_budget == "sens":
+                    name = f"{OURS} + KD{args.finetune_epochs}"
+                run_generic(name, target, m, "lsq", args.ft_budget, share=1.0, finetune=args.finetune_epochs)
+
+    state["timings"].update({f"total_{k}": v for k, v in timer.t.items()})
+    save()
     if not args.no_report:
         write_report(state, out_dir, args.model, args.dataset)
     log(f"done; results in {out_dir}")
@@ -261,69 +650,47 @@ def run_suite(args):
 
 
 def write_report(state, out_dir, model_name, dataset="cifar10"):
+    """Per-run markdown table (+ a quick plot); publication tables/plots come from aggregate_results.py."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    surface, ink, ink2, muted, grid = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
-    colors = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
-    markers = ["o", "s", "^", "D", "v"]
-    plt.rcParams.update({
-        "figure.facecolor": surface, "axes.facecolor": surface, "savefig.facecolor": surface,
-        "axes.edgecolor": muted, "axes.labelcolor": ink2, "xtick.color": ink2, "ytick.color": ink2,
-        "text.color": ink, "font.size": 10, "axes.titleweight": "bold", "axes.spines.top": False,
-        "axes.spines.right": False, "axes.grid": True, "grid.color": grid, "legend.frameon": False,
-    })
     title = DISPLAY_NAMES.get(model_name, model_name)
     ds_title = DATASET_NAMES.get(dataset, dataset)
     rows = state["results"]
+    flops = state.get("budget_metric") == "flops"
+    xkey = "flops_pct" if flops else "target"
+    xlabel = "FLOPs kept (%)" if flops else "Units kept (%)"
 
-    def curve(config, metric):
-        rs = sorted([r for r in rows if r["config"] == config], key=lambda r: r["target"])
-        return [r["target"] for r in rs], [r[metric] for r in rs]
-
-    def panel(ax, configs, metric, ref, ref_label):
-        ax.axhline(ref, color=muted, lw=1.2, ls="--", zorder=1)
-        ax.text(1, ref + 0.8, ref_label, color=ink2, fontsize=8.5, ha="left", va="bottom")
-        for i, cfg in enumerate(configs):
-            x, y = curve(cfg, metric)
-            if x:
-                ax.plot(x, y, color=colors[i % len(colors)], lw=2, marker=markers[i % len(markers)], ms=6.5,
-                        mec=surface, mew=1.5, label=cfg, zorder=3)
-        ax.set_xlabel("Units kept (%)"); ax.set_ylim(0, 106); ax.set_xlim(0, 84)
-        ax.set_yticks(range(0, 101, 20)); ax.set_xticks(sorted({r["target"] for r in rows}))
-
-    main_cfgs = ["Causal + LSQ + budget (s=1)", "DeepAbstract", "Causal (fold)", "Causal + LSQ", "Causal + LSQ + budget (s=0.3)"]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    panel(axes[0], main_cfgs, "zs_acc", state["teacher_acc"], f"teacher {state['teacher_acc']:.1f}%")
-    axes[0].set_ylabel("Zero-shot test accuracy (%)"); axes[0].set_title("Accuracy", loc="left")
-    panel(axes[1], main_cfgs, "zs_agr", 100.0, "teacher (100%)")
-    axes[1].set_ylabel("Agreement with teacher (%)"); axes[1].set_title("Agreement", loc="left")
-    h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=5, fontsize=9)
-    fig.suptitle(f"{title} · {ds_title} (teacher seed {state['seed']}): zero-shot restructuring", x=0.01, ha="left",
-                 fontsize=13, fontweight="bold")
-    fig.tight_layout(rect=(0, 0.07, 1, 0.97))
-    fig.savefig(os.path.join(out_dir, f"{model_name}_restructuring.png"), dpi=160)
-    plt.close(fig)
-
-    ctrl_cfgs = ["Causal + LSQ + budget (s=1)"] + [CONTROL_NAMES[m] for m in CONTROLS]
-    fig, ax = plt.subplots(figsize=(7.5, 4.8))
-    panel(ax, ctrl_cfgs, "zs_acc", state["teacher_acc"], f"teacher {state['teacher_acc']:.1f}%")
-    ax.set_ylabel("Zero-shot test accuracy (%)"); ax.legend(loc="lower right", fontsize=9)
-    fig.suptitle(f"{title}: which units to keep (all use LSQ reconstruction)", x=0.01, ha="left", fontsize=12, fontweight="bold")
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.axhline(state["teacher_acc"], color="#8a8984", lw=1.2, ls="--")
+    for cfg in dict.fromkeys(r["config"] for r in rows):
+        rs = sorted([r for r in rows if r["config"] == cfg], key=lambda r: r[xkey])
+        ax.plot([r[xkey] for r in rs], [r["zs_acc"] for r in rs], marker="o", lw=1.5, ms=4, label=cfg)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("Zero-shot test accuracy (%)")
+    ax.legend(fontsize=6, ncol=2)
+    ax.set_title(f"{title} / {ds_title} seed {state['seed']} ({state.get('suite', 'main')}, {state.get('budget_metric', 'units')})")
     fig.tight_layout()
-    fig.savefig(os.path.join(out_dir, f"{model_name}_selection_controls.png"), dpi=160)
+    fig.savefig(os.path.join(out_dir, f"{model_name}_{state.get('suite', 'main')}.png"), dpi=140)
     plt.close(fig)
 
     targets = sorted({r["target"] for r in rows})
-    lines = [f"# {title} / {ds_title}, teacher seed {state['seed']} (teacher acc {state['teacher_acc']:.2f}%)", "",
-             "Zero-shot accuracy / agreement (%).", "",
-             "| Config | " + " | ".join(f"{t:g}%" for t in targets) + " |", "|---|" + "---|" * len(targets)]
+    unit = "% FLOPs reduction" if flops else "% units kept"
+    lines = [f"# {title} / {ds_title}, seed {state['seed']} (teacher acc {state['teacher_acc']:.2f}%)", "",
+             f"Zero-shot accuracy / agreement (%) [FLOPs kept %]; columns: {unit}.", "",
+             "| Config | " + " | ".join(f"{t:g}" for t in targets) + " |", "|---|" + "---|" * len(targets)]
     for cfg in dict.fromkeys(r["config"] for r in rows):
-        cells = {r["target"]: f"{r['zs_acc']:.1f} / {r['zs_agr']:.1f}" for r in rows if r["config"] == cfg}
+        cells = {}
+        for r in rows:
+            if r["config"] == cfg:
+                c = f"{r['zs_acc']:.1f} / {r['zs_agr']:.1f} [{r.get('flops_pct', float('nan')):.0f}]"
+                if "ft_acc" in r:
+                    c += f" ft {r['ft_acc']:.1f}"
+                cells[r["target"]] = c
         lines.append(f"| {cfg} | " + " | ".join(cells.get(t, "") for t in targets) + " |")
-    open(os.path.join(out_dir, f"{model_name}_results.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    open(os.path.join(out_dir, f"{model_name}_{state.get('suite', 'main')}_results.md"), "w",
+         encoding="utf-8").write("\n".join(lines) + "\n")
 
 
 def main(argv=None):
