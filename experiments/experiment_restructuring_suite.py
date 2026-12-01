@@ -138,6 +138,16 @@ def build_parser():
     p.add_argument("--bn_recal", default="full", choices=["full", "mean", "none"])
     p.add_argument("--budget_objective", default="kl", choices=["kl", "acc"])
     p.add_argument("--allocator", default="greedy", choices=["greedy", "dp"])
+    p.add_argument("--seq_refit", default="none", choices=["none", "consumers", "all"],
+                   help="sequential (error-propagating) LSQ refit after the repair (src/utils/seqlsq.py); "
+                        "none = paper behaviour")
+    p.add_argument("--seq_target", default="stream", choices=["local", "stream"],
+                   help="stream: residual-stream producers also absorb the shortcut drift")
+    p.add_argument("--seq_ridge", type=float, default=1e-3)
+    p.add_argument("--seq_samples", type=int, default=2048, help="training images for the sequential refit")
+    p.add_argument("--seq_bn", default="none", choices=["full", "mean", "none"],
+                   help="BN recalibration of the final model when --seq_refit is used (the refit already keeps "
+                        "the teacher's BN statistics valid); the sensitivity profile still uses --bn_recal")
     p.add_argument("--taylor_samples", type=int, default=1024)
     p.add_argument("--hrank_samples", type=int, default=256)
     p.add_argument("--chip_samples", type=int, default=64)
@@ -286,6 +296,8 @@ def run_suite(args):
                   "finetune_epochs": args.finetune_epochs if args.suite == "finetune" else None,
                   "ft": [args.ft_lr, args.ft_optimizer, args.ft_budget] if args.suite == "finetune" else None,
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
+    if args.seq_refit != "none":  # only recorded when used, so earlier result files still resume
+        run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, S(args.seq_samples, 64), args.seq_bn]
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
              "budget_metric": args.budget_metric, "teacher_acc": teacher_acc, "teacher_macs": cost.full["macs"],
              "teacher_params": cost.full["params"], "config": run_config, "results": [], "sensitivity": {},
@@ -412,6 +424,28 @@ def run_suite(args):
             save()
         return {int(l): {float(r): v for r, v in c.items()} for l, c in have.items() if int(l) in want}
 
+    seq_x = {}
+
+    def get_seq_x():
+        if "x" not in seq_x:
+            seed_all(0)
+            xs, n = [], 0
+            for x, _ in train_loader:
+                xs.append(x)
+                n += x.shape[0]
+                if n >= S(args.seq_samples, 64):
+                    break
+            seq_x["x"] = torch.cat(xs)[:S(args.seq_samples, 64)].to(device)
+        return seq_x["x"]
+
+    def seq_refit(sub, kept):
+        if args.seq_refit == "none":
+            return
+        from src.utils.seqlsq import sequential_refit
+        mask = mask_from_kept(kept, sizes, device=device)
+        sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
+                         ridge=args.seq_ridge)
+
     # ---- pipeline pieces --------------------------------------------------------------------------------
     def plan_counts(budget, target, sens=None, allocator=None):
         allocator = allocator or args.allocator
@@ -522,8 +556,13 @@ def run_suite(args):
             stats = get_act_stats(n_cal) if fold == "lsq" else None
             sub = CR.build_restructured_model(model, cmap, fold, stats, device,
                                               ridge=args.ridge if ridge is None else ridge)
+            seq_refit(sub, kept)
+        if args.seq_refit != "none" and bn is None:
+            bn = args.seq_bn
         res, sliced, rmask = finish(sub, kept, tm, bn=bn)
         extra = dict(method=sel, budget=budget, repair=fold, share=share, timings=dict(tm.t), **(meta or {}))
+        if args.seq_refit != "none":
+            extra["seq_refit"] = run_config["seq_refit"]
         if finetune > 0:
             t = time.time()
             with quiet():
