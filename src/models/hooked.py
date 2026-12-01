@@ -114,13 +114,14 @@ class HookedModel(RearrangeableModel):
 
     # ---- fast ablation scores ---------------------------------------------------------------------
     @torch.no_grad()
-    def ablation_scores_fast(self, x, layers=None, max_batch=1024, amp_dtype=None, progress=False):
+    def ablation_scores_fast(self, x, layers=None, max_batch=1024, amp_dtype=None, progress=False, metric="cos"):
         """
         1 - mean_n cos(z_n, z_n^(l,u)) for every unit, computed by caching each block's input and the
         layer's activation once and running only the remainder of the network on a batch that stacks
         several single-unit ablations (len(x) * g <= max_batch). Equivalent to forward_with_ablation.
         layers: optional iterable of global layer indices to score (others get NaN).
         amp_dtype: e.g. torch.float16 / torch.bfloat16 to run under autocast (CUDA); cosines in fp32.
+        metric: "cos" (default, 1 - mean cosine of the logits) or "kl" (mean KL(p_base || p_ablated)).
         """
         dev = x.device
         ac = (torch.autocast(device_type=dev.type, dtype=amp_dtype) if amp_dtype is not None
@@ -164,8 +165,13 @@ class HookedModel(RearrangeableModel):
                             for later in self.blocks[b + 1:]:
                                 o = later.run(o, None)
                             z = self.head(o).float()
-                        sim = F.cosine_similarity(base.repeat(g, 1), z, dim=1).view(g, n).mean(dim=1)
-                        res[u0:u0 + g] = (1.0 - sim).cpu()
+                        if metric == "kl":
+                            lp0 = torch.log_softmax(base, dim=1).repeat(g, 1)
+                            kl = (lp0.exp() * (lp0 - torch.log_softmax(z, dim=1))).sum(1)
+                            res[u0:u0 + g] = kl.view(g, n).mean(dim=1).cpu()
+                        else:
+                            sim = F.cosine_similarity(base.repeat(g, 1), z, dim=1).view(g, n).mean(dim=1)
+                            res[u0:u0 + g] = (1.0 - sim).cpu()
                 scores.append(res)
             offset += blk.n_layers
             out = nxt

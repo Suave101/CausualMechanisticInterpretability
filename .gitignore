@@ -6,3 +6,8 @@ cache
 *.pyd
 *.pt
 ./venv
+# exploration outputs (only the summary is tracked)
+explore_cache/
+explore_results/*
+!explore_results/SUMMARY.md
+!explore_results/*.json
