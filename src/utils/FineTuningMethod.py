@@ -1,7 +1,6 @@
 # src/utils/FineTuningMethod.py
 import time
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
 
@@ -65,14 +64,25 @@ def fine_tune_submodel(
     lr=1e-3,
     beta=0.98,
     T=2.0,
-    alpha=0.85
+    alpha=0.85,
+    optimizer_name="adam",
+    weight_decay=0.0,
+    cosine=False,
+    max_batches=None,
 ):
     """
     Executes Knowledge Distillation (KD) fine-tuning with Exponential Moving Average (EMA)[cite: 23].
     Enforces channel masking throughout training and evaluation if mask_vector is provided.
+    optimizer_name "sgd" uses momentum 0.9 (Nesterov); cosine=True decays the LR to 0 over all steps.
+    max_batches limits batches per epoch (smoke tests).
     """
     print(f"\n--- [Step 5: Fine-Tuning via KD + EMA ({ft_epochs} Epochs)] ---")
-    optimizer = optim.Adam(sub_model.parameters(), lr=lr)
+    if optimizer_name == "sgd":
+        optimizer = optim.SGD(sub_model.parameters(), lr=lr, momentum=0.9, nesterov=True, weight_decay=weight_decay)
+    else:
+        optimizer = optim.Adam(sub_model.parameters(), lr=lr, weight_decay=weight_decay)
+    steps = ft_epochs * (max_batches or len(train_loader))
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, steps)) if cosine else None
     ema = EMAModel(sub_model, decay=beta)
     
     teacher_model.eval()
@@ -81,7 +91,10 @@ def fine_tune_submodel(
     t0_ft = time.time()
     for epoch in range(ft_epochs):
         running_loss = 0.0
-        for bx, by in train_loader:
+        sub_model.train()
+        for bi, (bx, by) in enumerate(train_loader):
+            if max_batches is not None and bi >= max_batches:
+                break
             bx, by = bx.to(device), by.to(device)
             with torch.no_grad():
                 t_logits = teacher_model(bx)
@@ -95,6 +108,8 @@ def fine_tune_submodel(
             loss = kd_loss_fn(s_logits, t_logits, by, T=T, alpha=alpha)
             loss.backward()
             optimizer.step()
+            if scheduler is not None:
+                scheduler.step()
             ema.update()
             running_loss += loss.item()
         print(f"  -> FT Epoch {epoch+1}/{ft_epochs} | Loss: {running_loss/len(train_loader):.4f}")
