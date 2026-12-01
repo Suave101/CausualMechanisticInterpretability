@@ -77,10 +77,14 @@ def main():
     p.add_argument("--cache_dir", default="explore_cache")
     p.add_argument("--out", required=True, help="results json (appended)")
     p.add_argument("--max_cal", type=int, default=8192)
+    p.add_argument("--score_batch", type=int, default=2048, help="images per batched-ablation pass")
+    p.add_argument("--mem_frac", type=float, default=None, help="cap this process's share of GPU memory")
     args = p.parse_args()
 
     set_deterministic(0)
     dev = torch.device("cuda")
+    if args.mem_frac:
+        torch.cuda.set_per_process_memory_fraction(args.mem_frac, 0)
     os.makedirs(args.cache_dir, exist_ok=True)
     t0 = time.time()
     log = lambda *a: print(f"[{time.time() - t0:6.0f}s]", *a, flush=True)
@@ -114,7 +118,7 @@ def main():
     # ---- scores --------------------------------------------------------------------------------------------
     fps, cscores, umap = compute_causal_fingerprints_and_scores(
         model, batches(val_x), dev, max_profile_samples=256, cache_dir=args.cache_dir,
-        model_id=f"{cache_id}_p256_int", score_layers=prunable, max_batch=2048)
+        model_id=f"{cache_id}_p256_int", score_layers=prunable, max_batch=args.score_batch)
     cscores = np.asarray(cscores, dtype=np.float64)
     seed_all(0)
     act_stats = CR.collect_activation_stats(model, batches(cal_x[:2048]), dev, max_samples=2048)
@@ -126,7 +130,7 @@ def main():
             return score_cache[sel]
         if sel in ("causal", "kl"):
             assert mask is None
-            sc = m.ablation_scores_fast(val_x[:256], layers=prunable, max_batch=2048,
+            sc = m.ablation_scores_fast(val_x[:256], layers=prunable, max_batch=args.score_batch,
                                         metric="kl" if sel == "kl" else "cos")
             sc = np.nan_to_num(sc, nan=0.0)
         elif sel == "id":
@@ -169,7 +173,7 @@ def main():
             log(f"profiling sensitivity {key} (in-memory)...")
             t = time.time()
             seed_all(0)
-            res = CR.profile_layer_sensitivity(model, fps, cscores, umap, batches(cal_x), dev, reserve_share=1.0,
+            res = CR.profile_layer_sensitivity(model, fps, cscores, umap, batches(cal_x, cal_y), dev, reserve_share=1.0,
                                                causal_weight=0.5, fold_mode="lsq", act_stats=act_stats,
                                                layers=set(prunable), objective=obj, ridge=1e-3, bn_mode="full")
             prof = {str(l): {str(r): v for r, v in c.items()} for l, c in res.items()}
