@@ -1,7 +1,10 @@
 % Causal Restructuring: zero-shot results write-up.
 % Overleaf: upload this file together with
-%   restructuring_accuracy.png, restructuring_agreement.png, resnet18_selection_controls.png
+%   restructuring_accuracy.png, restructuring_agreement.png, resnet18_selection_controls.png,
+%   resnet56_cifar10_flops_preliminary.png
 % (all in results/) into the same project folder, then compile with pdfLaTeX.
+% resnet56_cifar10_flops_preliminary.png is produced by experiments/plot_flops_preliminary.py from
+% CMI-exp/results/resnet56_cifar10_seed0/main_flops/suite.json (PRELIMINARY, run still in progress).
 \documentclass[10pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -43,7 +46,9 @@ $93.4\%$ accuracy with $10\%$ of units kept, against $42.6\%$ for DeepAbstract; 
 $98.2\%$. On ResNet-18/CIFAR-10, with $s=1$, it reaches $42.9\%$, $59.2\%$ and $70.7\%$ zero-shot accuracy at $10\%$,
 $20\%$ and $30\%$ of units kept, against $13.4\%$, $15.3\%$ and $28.6\%$ for DeepAbstract. Controls show
 that the causal score is responsible for unit selection: under identical reconstruction it outperforms
-k-means and random selection by large margins at $\le 30\%$ kept.
+k-means and random selection by large margins at $\le 30\%$ kept. In a preliminary single-seed run on
+ResNet-56/CIFAR-10 under a FLOPs budget (teacher $93.91\%$), the method retains $89.5\%$ zero-shot
+accuracy with $70\%$ of FLOPs kept; baselines for this setting are still running.
 \end{abstract}
 
 \section{Introduction}
@@ -126,7 +131,41 @@ of the global spatial mean.
 \section{Experimental setup}
 \paragraph{Models and data.} We use a 3-layer and a 5-layer MLP on UCI handwritten digits. Teachers are
 trained with Adam (learning rate $10^{-3}$) for 30 epochs, and we report the mean over 5 teacher seeds.
-We also use a CIFAR-style ResNet-18 on CIFAR-10, with one teacher reaching $90.1\%$ test accuracy.
+We also use a CIFAR-style ResNet-18 on CIFAR-10, with one teacher reaching $90.1\%$ test accuracy. We refer
+to this as the \emph{original ResNet-18 teacher}; all ResNet-18 results in Table~\ref{tab:resnet} and
+Figures~\ref{fig:acc}--\ref{fig:controls} use it, with budgets expressed as the percentage of units kept.
+
+\paragraph{New CIFAR teachers.} For the follow-up experiments we train a new set of CIFAR-10 teachers from
+scratch: VGG-16-BN, ResNet-56 (option-A shortcuts) and a CIFAR-style ResNet-18, each with three seeds.
+All use SGD with Nesterov momentum $0.9$, learning rate $0.1$, weight decay $5\times10^{-4}$, batch size
+$128$, a linear warm-up over the first $5\%$ of steps followed by cosine decay to zero, crop/flip
+augmentation and $200$ epochs. Training uses the 40k training split, so the 10k validation split used
+for causal profiling stays unseen. Table~\ref{tab:teachers} lists their test accuracy. The new ResNet-18
+teachers ($94.9\%$) are distinct from the original $90.1\%$ ResNet-18 teacher and are not used in any
+ResNet-18 result reported here.
+
+\begin{table}[t]
+\centering
+\caption{New CIFAR-10 teachers (SGD, 200 epochs): final test accuracy (\%), mean $\pm$ sample standard
+deviation over seeds. These are separate from the original $90.1\%$ ResNet-18 teacher of
+Table~\ref{tab:resnet}.}
+\label{tab:teachers}
+\small
+\begin{tabular}{llccc}
+\toprule
+Model & Dataset & Seeds & Per-seed accuracy & Mean $\pm$ std \\
+\midrule
+VGG-16-BN  & CIFAR-10 & 0, 1, 2 & 93.43 / 93.17 / 93.56 & $93.39 \pm 0.20$ \\
+ResNet-56  & CIFAR-10 & 0, 1, 2 & 93.91 / 94.07 / 93.69 & $93.89 \pm 0.19$ \\
+ResNet-18  & CIFAR-10 & 0, 1, 2 & 94.89 / 94.93 / 94.97 & $94.93 \pm 0.04$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{FLOPs budget.} For the new teachers the budget is expressed as a FLOPs-reduction target
+($30\%$, $50\%$ and $70\%$) instead of a fraction of units kept. The sensitivity-aware allocation is
+unchanged, except that the constraint counts multiply--accumulate operations. Pruned layers are physically
+sliced, and FLOPs kept is measured on the sliced network.
 
 \paragraph{Calibration.} Causal scores use 256 validation inputs. LSQ statistics use 2048 training inputs,
 and sensitivity profiles use 512 training inputs.
@@ -238,6 +277,41 @@ $42.9\%$ versus $19.9\%$ at $10\%$ kept.
   \label{fig:controls}
 \end{figure}
 
+\subsection{Preliminary: ResNet-56 on CIFAR-10 under a FLOPs budget}
+\label{sec:resnet56}
+\textbf{This result is preliminary.} It uses a single teacher (seed 0, $93.91\%$) and only our method,
+LSQ + budget with $s=1$. The baselines and the remaining configurations of this suite had not finished when
+this draft was written, so no comparison is made here. Table~\ref{tab:resnet56} and
+Figure~\ref{fig:resnet56} show that at a $30\%$ FLOPs reduction ($69.9\%$ of FLOPs and $78.8\%$ of
+parameters kept), zero-shot accuracy is $89.5\%$, $4.4$ points below the teacher. Accuracy falls to $79.6\%$
+at a $50\%$ reduction and $59.4\%$ at a $70\%$ reduction. Agreement with the teacher follows the same trend.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Preliminary.} ResNet-56 on CIFAR-10 (new teacher, seed 0, $93.91\%$), LSQ + budget
+($s{=}1$), zero-shot. Single seed; baselines pending.}
+\label{tab:resnet56}
+\small
+\begin{tabular}{ccccc}
+\toprule
+FLOPs reduction target & FLOPs kept & Params kept & Accuracy & Agreement \\
+\midrule
+30\% & 69.9\% & 78.8\% & 89.5 & 91.7 \\
+50\% & 49.9\% & 60.5\% & 79.6 & 81.1 \\
+70\% & 30.0\% & 37.3\% & 59.4 & 60.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{resnet56_cifar10_flops_preliminary.png}
+  \caption{\textbf{Preliminary.} ResNet-56/CIFAR-10 (seed 0): zero-shot accuracy (left) and agreement with
+  the teacher (right) against the percentage of FLOPs kept, for LSQ + budget ($s{=}1$) only. The dashed line
+  is teacher accuracy. Baselines are not yet available.}
+  \label{fig:resnet56}
+\end{figure}
+
 \section{Discussion}
 The results separate the pipeline into three roles. The causal score ranks units \emph{within} a layer.
 The sensitivity budget decides \emph{how many} units each layer keeps. LSQ \emph{repairs} what was
@@ -251,14 +325,17 @@ perturbs the unit that is kept.
 
 \section{Limitations}
 \begin{itemize}
-  \item ResNet-18 results use a single teacher, so they carry no confidence intervals.
+  \item ResNet-18 results use a single teacher (the original $90.1\%$ one), so they carry no confidence
+        intervals. They have not yet been repeated on the new $94.9\%$ ResNet-18 teachers.
+  \item The ResNet-56 FLOPs-budget result (Section~\ref{sec:resnet56}) is preliminary. It covers one seed and
+        our method only; baselines and multi-seed statistics are pending.
   \item The DeepAbstract baseline uses the original BatchNorm recalibration (momentum $0.1$), whereas our
         method uses a cumulative re-estimate. This may understate the baseline on ResNet-18.
   \item All results are zero-shot. The effect of knowledge-distillation fine-tuning on the gaps between
         methods is not measured here.
-  \item ResNet-50 and larger datasets are not yet evaluated. ResNet-50 experiments are prepared: they train a
-        teacher from scratch (SGD, cosine schedule, 200 epochs) and apply the same protocol over
-        several teacher seeds.
+  \item VGG-16, ResNet-56 (all seeds and baselines), CIFAR-100 and ImageNet runs are queued on the AI.Panther
+        cluster and are not yet reported. Multi-seed statistics for the new teachers are therefore pending.
+        ResNet-50 is not yet evaluated.
 \end{itemize}
 
 \begin{thebibliography}{9}
