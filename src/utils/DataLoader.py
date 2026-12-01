@@ -49,9 +49,11 @@ def resolve_cifar10_root(default_data_dir: str):
     Auto-detects cluster dataset environment variables ($CIFAR10_ROOT or $AIP_DATASETS/cifar-10).
     Falls back to default_data_dir if environment variables are not found.
     """
-    if "CIFAR10_ROOT" in os.environ and os.path.exists(os.environ["CIFAR10_ROOT"]):
-        print(f"--> [Cluster Dataset] Using $CIFAR10_ROOT: {os.environ['CIFAR10_ROOT']}")
-        return os.environ["CIFAR10_ROOT"], False
+    # `module load datasets/cifar-10` sets $CIFAR10_ROOT (older AI.Panther docs: $CIFAR10_DATA)
+    for var in ("CIFAR10_ROOT", "CIFAR10_DATA"):
+        if os.environ.get(var) and os.path.exists(os.environ[var]):
+            print(f"--> [Cluster Dataset] Using ${var}: {os.environ[var]}")
+            return os.environ[var], False
         
     if "AIP_DATASETS" in os.environ:
         aip_cifar_path = os.path.join(os.environ["AIP_DATASETS"], "cifar-10")
@@ -64,11 +66,13 @@ def resolve_cifar10_root(default_data_dir: str):
 
 
 def resolve_cifar100_root(default_data_dir: str):
-    """Same as resolve_cifar10_root for CIFAR-100: $CIFAR100_ROOT, then $AIP_DATASETS/cifar-100, then data_dir.
+    """Same as resolve_cifar10_root for CIFAR-100: $CIFAR100_ROOT / $CIFAR100_DATA, then $AIP_DATASETS/cifar-100,
+    then data_dir.
     torchvision expects <root>/cifar-100-python; it is downloaded into data_dir only if missing."""
-    if "CIFAR100_ROOT" in os.environ and os.path.exists(os.environ["CIFAR100_ROOT"]):
-        print(f"--> [Cluster Dataset] Using $CIFAR100_ROOT: {os.environ['CIFAR100_ROOT']}")
-        return os.environ["CIFAR100_ROOT"], False
+    for var in ("CIFAR100_ROOT", "CIFAR100_DATA"):
+        if os.environ.get(var) and os.path.exists(os.environ[var]):
+            print(f"--> [Cluster Dataset] Using ${var}: {os.environ[var]}")
+            return os.environ[var], False
     if "AIP_DATASETS" in os.environ:
         aip_path = os.path.join(os.environ["AIP_DATASETS"], "cifar-100")
         if os.path.exists(os.path.join(aip_path, "cifar-100-python")):
@@ -210,15 +214,34 @@ def imagenet_eval_transform():
                                transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)])
 
 
-def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_size=256, num_workers=8):
+def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_size=256, num_workers=8,
+                 fmt="auto", train_pattern=None, val_pattern=None, index_dir=None, stage_dir=None):
     """
     (calib_loader_shuffled, calib_loader, val_loader, 1000, 3, True).
+    fmt: "folder" (ImageFolder train/ val/), "wds" (tar shards, see src/utils/imagenet_data.py) or "auto".
     The calibration set is `calib_samples` images of <root>/train drawn with numpy seed `seed` (the same
     indices on every machine for the same directory listing); it feeds causal scores, LSQ statistics,
     sensitivity profiles and BN recalibration. Evaluation uses all of <root>/val (ImageFolder layout:
     one sub-directory per class; run the usual valprep script first if val/ is flat).
     """
     tf = imagenet_eval_transform()
+    from src.utils import imagenet_data as ID
+    fmt = ID.detect_format(root) if fmt == "auto" else fmt
+    kw = dict(num_workers=num_workers, pin_memory=True, persistent_workers=num_workers > 0)
+    g = torch.Generator()
+    g.manual_seed(int(seed))
+    if fmt == "wds":
+        calib, val, info = ID.wds_datasets(root, tf, calib_samples, seed,
+                                           train_patterns=[train_pattern] if train_pattern else None,
+                                           val_patterns=[val_pattern] if val_pattern else None,
+                                           index_dir=index_dir, stage_dir=stage_dir)
+        print(f"--> ImageNet tar shards under {root}: {info}")
+        if info["val_images"] != 50000:
+            print(f"WARNING: {info['val_images']} validation images (expected 50000)")
+        return (DataLoader(calib, batch_size=batch_size, shuffle=True, generator=g, **kw),
+                DataLoader(calib, batch_size=batch_size, shuffle=False, **kw),
+                DataLoader(val, batch_size=eval_batch_size, shuffle=False, **kw),
+                1000, 3, True)
     train = torchvision.datasets.ImageFolder(os.path.join(root, "train"), transform=tf)
     val = torchvision.datasets.ImageFolder(os.path.join(root, "val"), transform=tf)
     if len(val.classes) != 1000 or len(train.classes) != 1000:
@@ -226,9 +249,6 @@ def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_si
                            f"{len(train.classes)} / {len(val.classes)}")
     idx = np.sort(np.random.default_rng(seed).choice(len(train), size=min(calib_samples, len(train)), replace=False))
     calib = Subset(train, idx.tolist())
-    kw = dict(num_workers=num_workers, pin_memory=True, persistent_workers=num_workers > 0)
-    g = torch.Generator()
-    g.manual_seed(int(seed))
     return (DataLoader(calib, batch_size=batch_size, shuffle=True, generator=g, **kw),
             DataLoader(calib, batch_size=batch_size, shuffle=False, **kw),
             DataLoader(val, batch_size=eval_batch_size, shuffle=False, **kw),
