@@ -65,9 +65,9 @@ def _rng_state():
 def _set_rng_state(st):
     random.setstate(st["python"])
     np.random.set_state(st["numpy"])
-    torch.set_rng_state(st["torch"])
+    torch.set_rng_state(st["torch"].cpu())  # torch.load(map_location=cuda) moves RNG ByteTensors to GPU
     if st.get("cuda") is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(st["cuda"])
+        torch.cuda.set_rng_state_all([t.cpu() for t in st["cuda"]])
 
 
 def main(argv=None):
