@@ -71,3 +71,25 @@ def test_sequential_refit_reduces_output_error():
             sequential_refit(s, t, mask, x, kept, scope=scope, target=target, ridge=1e-4)
             e = _err(s, t, mask, x)
             assert e < e0, (name, scope, target, e, e0)
+
+
+def test_resnet18_head_and_stream_blocks():
+    """ResNet-18 (layer1..4 BasicBlocks, .linear head): the head is refit and conv2 finds its block."""
+    from src.utils.seqlsq import _block_of, _head
+    t = _model("resnet18")
+    specs = get_specs(t)
+    assert _head(t) is t.linear
+    conv2s = [sp["producer"] for sp in specs if sp["coupled"]][1:]
+    assert all(_block_of(t, c) is not None for c in conv2s)
+    sizes = [sp["producer"].weight.shape[0] for sp in specs]
+    rng = np.random.default_rng(0)
+    kept = {l: (sorted(rng.choice(n, n // 2, replace=False).tolist()) if not specs[l]["coupled"] else list(range(n)))
+            for l, n in enumerate(sizes)}
+    mask = mask_from_kept(kept, sizes)
+    x = torch.randn(32, 3, 32, 32)
+    e0 = _err(copy.deepcopy(t), t, mask, x)
+    s = copy.deepcopy(t)
+    w0 = s.linear.weight.clone()
+    sequential_refit(s, t, mask, x, kept, scope="all", target="stream", ridge=1e-4)
+    assert not torch.equal(w0, s.linear.weight)
+    assert _err(s, t, mask, x) < e0

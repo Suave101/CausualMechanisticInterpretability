@@ -74,9 +74,20 @@ def _capture(model, x, mask, mods, kind):
 
 
 def _block_of(model, conv):
-    for blk in getattr(model, "blocks", []):
-        if getattr(blk, "conv2", None) is conv:
+    """Residual block whose conv2 is `conv` (ResNet-56 BasicBlockA in model.blocks, or the torchvision-style
+    BasicBlock of ResNet-18 in layer1..4); needs conv1 (whose input is the block input) and shortcut()."""
+    for blk in model.modules():
+        if getattr(blk, "conv2", None) is conv and hasattr(blk, "conv1") and callable(getattr(blk, "shortcut", None)):
             return blk
+    return None
+
+
+def _head(model):
+    """Final linear classifier (ResNet-56/VGG: .classifier, ResNet-18: .linear)."""
+    for name in ("classifier", "linear", "fc"):
+        m = getattr(model, name, None)
+        if isinstance(m, nn.Linear):
+            return m
     return None
 
 
@@ -115,8 +126,8 @@ def sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers", t
         todo.sort(key=lambda t: [s["producer"] for s in specs_s].index(t[0]))
     else:
         raise ValueError(scope)
-    if classifier and hasattr(student, "classifier"):
-        todo.append((student.classifier, teacher.classifier, False))
+    if classifier and _head(student) is not None:
+        todo.append((_head(student), _head(teacher), False))
     # de-duplicate, keep order
     seen, uniq = set(), []
     for t in todo:
