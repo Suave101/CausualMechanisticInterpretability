@@ -160,8 +160,11 @@ def extract_target_layers(model: nn.Module):
 def extract_target_bns(model: nn.Module, param_layers):
     """
     Returns the BatchNorm applied directly to each target layer's output (or None).
-    Convention: a conv named '<prefix>conv<k>' is normalized by '<prefix>bn<k>'.
+    Convention: a conv named '<prefix>conv<k>' is normalized by '<prefix>bn<k>'. Models may define
+    get_target_bns() instead.
     """
+    if hasattr(model, "get_target_bns") and callable(model.get_target_bns):
+        return model.get_target_bns()
     modules = dict(model.named_modules())
     names = {id(m): n for n, m in modules.items()}
     bns = []
@@ -618,7 +621,7 @@ def perform_causal_restructuring(
             fingerprints = cache_data["fingerprints"]
             unit_map = cache_data["unit_map"]
         else:
-            print(f"--> [Cache Miss] Computing activation fingerprints and causal ablation scores...")
+            print("--> [Cache Miss] Computing activation fingerprints and causal ablation scores...")
             fingerprints, ablation_scores, unit_map = compute_causal_fingerprints_and_scores(
                 teacher_model, val_loader, device, max_profile_samples=256
             )

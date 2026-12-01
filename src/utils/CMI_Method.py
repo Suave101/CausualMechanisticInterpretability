@@ -1,7 +1,6 @@
 # src/utils/CMI_Method.py
 import os
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 from tqdm import tqdm
@@ -12,9 +11,19 @@ def compute_causal_fingerprints_and_scores(
     device, 
     max_profile_samples=256, 
     cache_dir="cache", 
-    model_id=None
+    model_id=None,
+    score_layers=None,
+    max_batch=1024,
+    amp_dtype=None,
+    slow=False,
+    fp_batch=256,
 ):
-    """Calculates or loads cached activation fingerprints and single-unit causal ablation scores."""
+    """Calculates or loads cached activation fingerprints and single-unit causal ablation scores.
+
+    score_layers: optional set of layer indices to score (units of other layers get score 0; used when
+                  only block-internal channels are pruned). Part of the cache key via model_id.
+    max_batch / amp_dtype: batching and autocast for models with a fast downstream-only path.
+    """
     
     # 0. Check Disk Cache First
     if model_id is not None:
@@ -41,18 +50,22 @@ def compute_causal_fingerprints_and_scores(
     # 2. Baseline Forward Pass & Feature Extraction (fp32: ablation scores can be ~1e-4)
     with torch.no_grad():
         baseline_logits = model(val_imgs)
-        activations = model.get_layer_activations(val_imgs)
+        # Fingerprints in chunks (identical to one pass; keeps ImageNet-sized activations off the GPU)
+        pooled = None
+        for i in range(0, val_imgs.shape[0], fp_batch):
+            acts = model.get_layer_activations(val_imgs[i:i + fp_batch])
+            if pooled is None:
+                pooled = [[] for _ in acts]
+            for l_idx, act in enumerate(acts):
+                pooled[l_idx].append((act.mean(dim=(2, 3)) if act.dim() == 4 else act).float().cpu())
 
     fps = []
     unit_map = []  # Maps global_idx -> (layer_idx, local_unit_idx)
     
-    for l_idx, act in enumerate(activations):
-        if act.dim() == 4:
-            fp = act.mean(dim=(2, 3)).T.cpu().numpy()
-        else:
-            fp = act.T.cpu().numpy()
+    for l_idx, chunks in enumerate(pooled):
+        fp = torch.cat(chunks).T.numpy()
         fps.append(fp)
-        for u_idx in range(act.shape[1]):
+        for u_idx in range(fp.shape[0]):
             unit_map.append((l_idx, u_idx))
 
     # Dead channels keep all-zero fingerprints; make_safe_fps handles them downstream
@@ -62,11 +75,20 @@ def compute_causal_fingerprints_and_scores(
     
     # 3. tqdm progress bar over unit ablations
     print(f"--> [Cache Miss] Computing activation fingerprints and causal ablation scores ({len(unit_map)} units)...")
-    with torch.no_grad():
-        for global_idx, (l_idx, u_idx) in enumerate(tqdm(unit_map, desc="Computing Causal Ablation Scores", unit="unit")):
-            ablated_logits = model.forward_with_ablation(val_imgs, l_idx, u_idx)
-            sim = F.cosine_similarity(baseline_logits, ablated_logits, dim=1).mean().item()
-            ablation_scores[global_idx] = 1.0 - sim
+    if hasattr(model, "ablation_scores_fast") and not slow:
+        # Same quantity, but only the network downstream of each layer is re-run, several units per batch
+        ablation_scores = model.ablation_scores_fast(val_imgs, layers=score_layers, max_batch=max_batch,
+                                                     amp_dtype=amp_dtype, progress=True)
+        if score_layers is not None:
+            ablation_scores = np.nan_to_num(ablation_scores, nan=0.0)
+    else:
+        with torch.no_grad():
+            for global_idx, (l_idx, u_idx) in enumerate(tqdm(unit_map, desc="Computing Causal Ablation Scores", unit="unit")):
+                if score_layers is not None and l_idx not in score_layers:
+                    continue
+                ablated_logits = model.forward_with_ablation(val_imgs, l_idx, u_idx)
+                sim = F.cosine_similarity(baseline_logits, ablated_logits, dim=1).mean().item()
+                ablation_scores[global_idx] = 1.0 - sim
 
     # 4. Save to Disk Cache
     if model_id is not None:
