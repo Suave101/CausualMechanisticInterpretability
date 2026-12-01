@@ -1,0 +1,73 @@
+#!/bin/bash -l
+# Submit the experiment phases as Slurm job arrays (one array task per plan line).
+#
+#   hpc/submit_all.sh --dry-run                 # print every sbatch command, submit nothing
+#   hpc/submit_all.sh                           # all phases; suites wait for the teachers (afterok)
+#   hpc/submit_all.sh --phase teachers          # a single phase (repeatable: --phase main --phase baselines)
+#   hpc/submit_all.sh --phase main --after 12345   # make a phase wait for an existing job (afterok)
+#   hpc/submit_all.sh --phase main --lines 1-3  # only these plan lines (array range syntax)
+#
+# Phases and their plan files: hpc/plans/<phase>.txt (regenerate with hpc/make_plans.py).
+# Dependencies between phases come from DEPENDS_<phase> in hpc/config.sh, applied only to phases
+# submitted in the same call; --after adds an explicit dependency to every phase submitted.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=hpc/config.sh
+source "$HERE/config.sh"
+DRY=0
+SELECTED=()
+AFTER=""
+LINES=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1 ;;
+    --phase) SELECTED+=("$2"); shift ;;
+    --after) AFTER="$2"; shift ;;
+    --lines) LINES="$2"; shift ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    *) echo "unknown argument $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+[ ${#SELECTED[@]} -eq 0 ] && read -r -a SELECTED <<< "$PHASES"
+
+cd "$PROJECT_DIR" 2>/dev/null || { [ "$DRY" = 1 ] && cd "$HERE/.."; } || { echo "PROJECT_DIR $PROJECT_DIR not found" >&2; exit 1; }
+mkdir -p logs
+
+declare -A JOBID
+for phase in "${SELECTED[@]}"; do
+  plan="hpc/plans/${phase}.txt"
+  [ -f "$plan" ] || { echo "no plan file $plan" >&2; exit 1; }
+  n=$(grep -c . "$plan" || true)
+  [ "$n" -gt 0 ] || { echo "skip $phase: empty plan"; continue; }
+  range=${LINES:-1-$n}
+  tvar="TIME_$phase"; mvar="MEM_$phase"; cvar="CPUS_$phase"; dvar="DEPENDS_$phase"
+  deps=()
+  for d in ${!dvar:-}; do
+    [ -n "${JOBID[$d]:-}" ] && deps+=("${JOBID[$d]}")
+  done
+  [ -n "$AFTER" ] && deps+=("$AFTER")
+  args=(--parsable --job-name="cmi_${phase}" --array="${range}%${MAX_PARALLEL}"
+        --partition="$PARTITION" --time="${!tvar}" --mem="${!mvar}" --cpus-per-task="${!cvar}"
+        --gres="gpu:${GPUS_PER_TASK}" --output="logs/%x_%A_%a.out"
+        --export="ALL,PLAN=${plan},PROJECT_DIR=${PROJECT_DIR}")
+  [ -n "$ACCOUNT" ] && args+=(--account="$ACCOUNT")
+  [ -n "$QOS" ] && args+=(--qos="$QOS")
+  [ -n "$NODELIST" ] && args+=(--nodelist="$NODELIST")
+  [ -n "$MAIL" ] && args+=(--mail-user="$MAIL" --mail-type=END,FAIL)
+  if [ ${#deps[@]} -gt 0 ]; then
+    args+=(--dependency="afterok:$(IFS=:; echo "${deps[*]}")")
+  fi
+  if [ "$DRY" = 1 ]; then
+    echo "sbatch ${args[*]} hpc/run_array.sbatch    # $phase: $n plan lines"
+    JOBID[$phase]="DRY_${phase}"
+  else
+    jid=$(sbatch "${args[@]}" hpc/run_array.sbatch)
+    jid=${jid%%;*}
+    JOBID[$phase]=$jid
+    echo "$phase: job $jid ($n tasks, range $range)"
+  fi
+done
+[ "$DRY" = 1 ] && echo "(dry run: nothing submitted)"
+exit 0

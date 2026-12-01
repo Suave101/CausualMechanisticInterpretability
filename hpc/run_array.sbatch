@@ -1,0 +1,74 @@
+#!/bin/bash -l
+#SBATCH --job-name=cmi
+#SBATCH --output=logs/%x_%A_%a.out
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --requeue
+#SBATCH --signal=B:USR1@300
+# Partition, time, memory, CPUs, GPUs and the array range are set by hpc/submit_all.sh on the sbatch
+# command line. Runs line $SLURM_ARRAY_TASK_ID of $PLAN as `$PY <line>` from $PROJECT_DIR.
+#
+# Requeue: 300 s before the time limit Slurm sends USR1 to this batch shell. The trap forwards it to the
+# Python process (the teacher trainer stops at the next batch and keeps its per-epoch resume state; a
+# suite simply stops, it resumes from suite.json) and requeues this array task.
+
+set -u
+: "${PLAN:?PLAN (plan file) must be exported by submit_all.sh}"
+: "${PROJECT_DIR:?PROJECT_DIR must be exported by submit_all.sh}"
+cd "$PROJECT_DIR" || exit 1
+# shellcheck source=/dev/null
+source hpc/config.sh
+
+LINE=$(sed -n "${SLURM_ARRAY_TASK_ID}p" "$PLAN")
+if [ -z "$LINE" ]; then
+  echo "no line ${SLURM_ARRAY_TASK_ID} in $PLAN"
+  exit 0
+fi
+
+if [ -n "$MODULES" ]; then
+  # shellcheck disable=SC2086
+  module load $MODULES
+fi
+export PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+
+echo "=== $(date -Is) job ${SLURM_ARRAY_JOB_ID:-?}_${SLURM_ARRAY_TASK_ID} (${SLURM_JOB_ID:-?}) on $(hostname) restart=${SLURM_RESTART_COUNT:-0}"
+echo "=== git $(git rev-parse HEAD 2>/dev/null) $(git status --porcelain 2>/dev/null | wc -l | tr -d ' ') dirty files"
+echo "=== plan $PLAN line ${SLURM_ARRAY_TASK_ID}"
+echo "=== command: $PY $LINE"
+nvidia-smi 2>&1 || echo "(nvidia-smi unavailable)"
+
+PREEMPTED=0
+CHILD=""
+on_usr1() {
+  echo "=== $(date -Is) USR1: forwarding to the python process and requeueing"
+  PREEMPTED=1
+  if [ -n "$CHILD" ]; then
+    # `uv run` starts python as its child: signal that child (uv itself would just die on USR1);
+    # with PY pointing at a python binary there is no child and the process itself is signalled
+    if pgrep -P "$CHILD" >/dev/null 2>&1; then
+      pkill -USR1 -P "$CHILD"
+    else
+      kill -USR1 "$CHILD" 2>/dev/null
+    fi
+  fi
+}
+trap on_usr1 USR1
+
+# shellcheck disable=SC2086
+$PY $LINE &
+CHILD=$!
+RC=0
+while true; do
+  wait "$CHILD"
+  RC=$?
+  # wait returns >128 when interrupted by the trap; keep waiting while the child is alive
+  kill -0 "$CHILD" 2>/dev/null || break
+done
+
+echo "=== $(date -Is) exit code $RC"
+if [ "$PREEMPTED" = 1 ]; then
+  scontrol requeue "${SLURM_JOB_ID}"
+  echo "=== requeued ${SLURM_JOB_ID}"
+  exit 0
+fi
+exit "$RC"

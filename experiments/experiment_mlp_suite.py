@@ -126,7 +126,7 @@ def main(argv=None):
                              "--suite", suite, "--budget_metric", metric, "--no_report"]
                     tag = f"{m}_uci_seed{s}" + ("_smoke" if args.smoke else "")
                     sub = "" if (suite == "main" and metric == "units") else f"{suite}_{metric}"
-                    sargs += ["--out_dir", os.path.join(args.results_root, tag, sub)]
+                    sargs += ["--out_dir", os.path.join(args.results_root, tag, *([sub] if sub else []))]
                     if args.smoke:
                         sargs += ["--smoke", "--cache_dir", os.path.join(args.results_root, tag, "cache")]
                     seed_all(0)

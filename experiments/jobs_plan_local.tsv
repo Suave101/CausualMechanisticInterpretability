@@ -1,0 +1,37 @@
+teacher_resnet56_cifar10_s0	experiments\train_teacher_cifar.py --model resnet56 --dataset cifar10 --epochs 200 --seed 0 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\resnet56_cifar10_seed0.pth
+teacher_resnet56_cifar10_s1	experiments\train_teacher_cifar.py --model resnet56 --dataset cifar10 --epochs 200 --seed 1 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\resnet56_cifar10_seed1.pth
+teacher_resnet56_cifar10_s2	experiments\train_teacher_cifar.py --model resnet56 --dataset cifar10 --epochs 200 --seed 2 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\resnet56_cifar10_seed2.pth
+teacher_vgg16_cifar10_s0	experiments\train_teacher_cifar.py --model vgg16 --dataset cifar10 --epochs 200 --seed 0 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\vgg16_cifar10_seed0.pth
+teacher_vgg16_cifar10_s1	experiments\train_teacher_cifar.py --model vgg16 --dataset cifar10 --epochs 200 --seed 1 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\vgg16_cifar10_seed1.pth
+teacher_vgg16_cifar10_s2	experiments\train_teacher_cifar.py --model vgg16 --dataset cifar10 --epochs 200 --seed 2 --num_workers 4 --skip_existing --checkpoint checkpoints\v2\vgg16_cifar10_seed2.pth
+main_flops_resnet56_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet56_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet56_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_resnet56_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 1 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet56_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 1 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet56_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 1 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_resnet56_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet56_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 2 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet56_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 2 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_vgg16_cifar10_s0	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 0 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_vgg16_cifar10_s0	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 0 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_vgg16_cifar10_s0	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 0 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_vgg16_cifar10_s1	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 1 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_vgg16_cifar10_s1	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 1 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_vgg16_cifar10_s1	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 1 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_vgg16_cifar10_s2	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_vgg16_cifar10_s2	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 2 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_vgg16_cifar10_s2	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 2 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_resnet18_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 0 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet18_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 0 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet18_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 0 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_resnet18_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 1 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet18_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 1 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet18_cifar10_s1	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 1 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+main_flops_resnet18_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 4 --eval_batch_size 256 --latency
+main_units_resnet18_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 2 --suite main --budget_metric units --num_workers 4 --eval_batch_size 256
+baselines_flops_resnet18_cifar10_s2	experiments\experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 2 --suite baselines --budget_metric flops --num_workers 4 --eval_batch_size 256
+ablations_flops_resnet56_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite ablations --budget_metric flops --num_workers 4 --eval_batch_size 256
+finetune_flops_resnet56_cifar10_s0	experiments\experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite finetune --budget_metric flops --num_workers 4 --eval_batch_size 256 --finetune_epochs 20
+ablations_flops_vgg16_cifar10_s0	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 0 --suite ablations --budget_metric flops --num_workers 4 --eval_batch_size 256
+finetune_flops_vgg16_cifar10_s0	experiments\experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 0 --suite finetune --budget_metric flops --num_workers 4 --eval_batch_size 256 --finetune_epochs 20

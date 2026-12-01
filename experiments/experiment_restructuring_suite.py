@@ -115,8 +115,9 @@ def build_parser():
     p.add_argument("--out_dir", default=None)
     p.add_argument("--cache_dir", default=None, help="default: cache/ (<out_dir>/cache with --smoke)")
     p.add_argument("--data_dir", default="./data")
-    p.add_argument("--imagenet_root", default=os.path.join(os.environ.get("AIP_DATASETS", "/shared/datasets"), "imagenet"),
-                   help="ImageFolder root with train/ and val/ (default $AIP_DATASETS/imagenet)")
+    p.add_argument("--imagenet_root", default=os.environ.get("IMAGENET_ROOT") or
+                   os.path.join(os.environ.get("AIP_DATASETS", "/shared/datasets"), "imagenet"),
+                   help="ImageFolder root with train/ and val/ (default $IMAGENET_ROOT, else $AIP_DATASETS/imagenet)")
     p.add_argument("--imagenet_calib", type=int, default=4096, help="seeded ImageNet-train subset for scores/LSQ/BN")
     p.add_argument("--targets", type=float, nargs="+", default=None,
                    help="units: %% kept (default 10 20 30 50 80; MLP adds 5); flops: %% FLOPs reduction (default 30 50 70)")
@@ -159,7 +160,7 @@ def resolve_paths(args):
     tag = f"{args.model}_{dataset_tag(args.dataset)}_seed{args.seed}"
     ckpt = args.checkpoint or default_checkpoint(args.model, dataset_tag(args.dataset), args.seed)
     sub = "" if (args.suite == "main" and args.budget_metric == "units") else f"{args.suite}_{args.budget_metric}"
-    out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""), sub)
+    out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""), *([sub] if sub else []))
     cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else "cache")
     return tag, ckpt, out_dir, cache_dir
 

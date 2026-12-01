@@ -1,0 +1,2 @@
+experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops
+experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops

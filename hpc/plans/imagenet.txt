@@ -1,0 +1,7 @@
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 0 --suite main --budget_metric flops --targets 44 54 63 --latency --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 1 --suite main --budget_metric flops --targets 44 54 63 --latency --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 2 --suite main --budget_metric flops --targets 44 54 63 --latency --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 0 --suite baselines --budget_metric flops --targets 44 54 63 --repairs lsq --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 1 --suite baselines --budget_metric flops --targets 44 54 63 --repairs lsq --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 2 --suite baselines --budget_metric flops --targets 44 54 63 --repairs lsq --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp
+experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 --suite main --budget_metric flops --targets 30 50 70 --latency --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp

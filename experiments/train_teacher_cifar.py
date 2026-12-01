@@ -86,9 +86,17 @@ def main(argv=None):
     parser.add_argument("--max_batches", type=int, default=None, help="limit batches per epoch (smoke tests only)")
     parser.add_argument("--synthetic_data", action="store_true", help="random tensors instead of CIFAR (CPU smoke tests only)")
     parser.add_argument("--no_resume", action="store_true", help="ignore an existing <checkpoint>.resume.pt")
+    parser.add_argument("--skip_existing", action="store_true",
+                        help="exit 0 if the checkpoint and its log exist and no resume state is pending (finished run)")
     parser.add_argument("--stop_after_epochs", type=int, default=None, help="exit (code 3) after this many epochs of this run (tests)")
     args = parser.parse_args(argv)
 
+    if args.skip_existing:
+        ck = args.checkpoint or default_checkpoint(args.model, args.dataset, args.seed)
+        lg = os.path.join(args.out_dir, "train_log.json") if args.out_dir else ck + ".log.json"
+        if os.path.exists(ck) and os.path.exists(lg) and not os.path.exists(ck + ".resume.pt"):
+            print(f"--> {ck} already trained ({lg}); skipping", flush=True)
+            return
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cudnn.benchmark = True
