@@ -66,8 +66,10 @@ def cluster_background_units(
     reserved_units, 
     reduction_rate=0.5,
     causal_weight=0.5,
-    dead_rel_tol=1e-6
+    dead_rel_tol=1e-6,
+    target_counts=None,
 ):
+    """target_counts: optional {layer_idx: number of background units to keep}, overriding reduction_rate."""
     kept_units = set(reserved_units)
     layer_cluster_map = {}
     
@@ -90,8 +92,13 @@ def cluster_background_units(
             continue
 
         # reduction_rate may be a float (all layers) or a {layer_idx: rate} dict
-        layer_rr = reduction_rate[l_idx] if isinstance(reduction_rate, dict) else reduction_rate
-        target_k = int(round(len(bg_units) * (1.0 - layer_rr)))
+        if target_counts is not None:
+            target_k = int(target_counts.get(l_idx, 0))
+            if target_k <= 0:
+                continue
+        else:
+            layer_rr = reduction_rate[l_idx] if isinstance(reduction_rate, dict) else reduction_rate
+            target_k = int(round(len(bg_units) * (1.0 - layer_rr)))
         if target_k <= 0:
             if len(layer_cluster_map[l_idx]) > 0:
                 continue
@@ -260,11 +267,13 @@ def apply_step4_weight_merging(model: nn.Module, layer_cluster_map: dict):
                     curr_layer.bias.data[non_medoid_u] = 0.0
 
 
-def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=50):
-    """Recalibrates BatchNorm statistics post-restructuring (fresh cumulative average)."""
+def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=50, mode="full"):
+    """Recalibrates BatchNorm statistics post-restructuring (fresh cumulative average).
+    mode: "full" (mean and variance), "mean" (re-estimate means, keep the teacher's variances), "none"."""
     bns = [m for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
-    if not bns:
+    if not bns or mode == "none":
         return
+    saved_var = [bn.running_var.clone() for bn in bns] if mode == "mean" else None
     saved_momentum = [bn.momentum for bn in bns]
     for bn in bns:
         bn.reset_running_stats()
@@ -281,6 +290,9 @@ def recalibrate_batchnorm(model, val_loader, mask_vector, device, num_batches=50
                 _ = model(x)
     for bn, momentum in zip(bns, saved_momentum):
         bn.momentum = momentum
+    if saved_var is not None:
+        for bn, var in zip(bns, saved_var):
+            bn.running_var.copy_(var)
     model.eval()
 
 
@@ -395,12 +407,15 @@ def layer_plan_for_keep_ratio(n_units, keep_ratio, reserve_share):
     return n_res, rr
 
 
-def build_restructured_model(teacher_model, layer_cluster_map, fold_mode, act_stats, device):
+def build_restructured_model(teacher_model, layer_cluster_map, fold_mode, act_stats, device, ridge=1e-3):
+    """fold_mode: "lsq" (least-squares rebuild), "sqrt" (doc Step 4 merge) or "none" (mask only)."""
     sub_model = copy.deepcopy(teacher_model).to(device)
     if fold_mode == "lsq":
-        apply_lsq_reconstruction(sub_model, layer_cluster_map, act_stats)
-    else:
+        apply_lsq_reconstruction(sub_model, layer_cluster_map, act_stats, ridge=ridge)
+    elif fold_mode == "sqrt":
         apply_step4_weight_merging(sub_model, layer_cluster_map)
+    elif fold_mode != "none":
+        raise ValueError(f"unknown fold_mode {fold_mode}")
     return sub_model
 
 
@@ -418,28 +433,39 @@ def profile_layer_sensitivity(
     keep_grid=(0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0),
     num_samples=512,
     recal_batches=10,
+    layers=None,
+    objective="kl",
+    ridge=1e-3,
+    bn_mode="full",
 ):
     """
     Restructures one layer at a time (all others intact) at each keep ratio in keep_grid and
-    records KL(teacher || sub-model) on calibration data.
-    Returns {layer_idx: {keep_ratio: kl}}.
+    records KL(teacher || sub-model) on calibration data (objective="acc": drop in top-1 accuracy
+    on the calibration labels, in [0, 1]).
+    layers: optional subset of layer indices to profile (e.g. only sliceable layers).
+    Returns {layer_idx: {keep_ratio: loss}}.
     """
     groups = layer_unit_groups(unit_map)
     total_units = len(unit_map)
 
-    xs, seen = [], 0
-    for x, _ in calib_loader:
+    xs, ys, seen = [], [], 0
+    for x, y in calib_loader:
         xs.append(x)
+        ys.append(y)
         seen += x.shape[0]
         if seen >= num_samples:
             break
     calib_x = torch.cat(xs)[:num_samples].to(device)
+    calib_y = torch.cat(ys)[:num_samples].to(device)
     teacher_model.eval()
     with torch.no_grad():
         teacher_logp = torch.log_softmax(teacher_model(calib_x).float(), dim=1)
+        teacher_acc = (teacher_logp.argmax(1) == calib_y).float().mean().item()
 
     sensitivity = {}
     for l_idx, indices in groups.items():
+        if layers is not None and l_idx not in layers:
+            continue
         sensitivity[l_idx] = {}
         others = set(range(total_units)) - set(indices)
         for keep_ratio in keep_grid:
@@ -453,14 +479,18 @@ def profile_layer_sensitivity(
                 reduction_rate={l: (rr if l == l_idx else 0.0) for l in groups},
                 causal_weight=causal_weight,
             )
-            sub_model = build_restructured_model(teacher_model, {l_idx: cmap[l_idx]}, fold_mode, act_stats, device)
+            sub_model = build_restructured_model(teacher_model, {l_idx: cmap[l_idx]}, fold_mode, act_stats, device,
+                                                 ridge=ridge)
             mask = torch.zeros(total_units, device=device)
             mask[kept] = 1.0
-            recalibrate_batchnorm(sub_model, calib_loader, mask, device, num_batches=recal_batches)
+            recalibrate_batchnorm(sub_model, calib_loader, mask, device, num_batches=recal_batches, mode=bn_mode)
             with torch.no_grad():
                 sub_logp = torch.log_softmax(sub_model.forward_with_mask(calib_x, mask).float(), dim=1)
-                kl = torch.sum(teacher_logp.exp() * (teacher_logp - sub_logp), dim=1).mean().item()
-            sensitivity[l_idx][keep_ratio] = kl
+                if objective == "acc":
+                    loss = teacher_acc - (sub_logp.argmax(1) == calib_y).float().mean().item()
+                else:
+                    loss = torch.sum(teacher_logp.exp() * (teacher_logp - sub_logp), dim=1).mean().item()
+            sensitivity[l_idx][keep_ratio] = loss
     return sensitivity
 
 
@@ -592,6 +622,8 @@ def perform_causal_restructuring(
     lsq_samples=2048,
     act_stats=None,
     layer_sensitivity=None,
+    evaluate=True,
+    return_cluster_map=False,
     **kwargs
 ):
     """
@@ -690,6 +722,11 @@ def perform_causal_restructuring(
 
     sub_model = build_restructured_model(teacher_model, layer_cluster_map, fold_mode, act_stats, device)
 
+    if not evaluate:
+        # caller recalibrates BN, slices and evaluates (the suite does this so every method shares it)
+        out = (sub_model, kept_units, mask_vector, None)
+        return out + (layer_cluster_map,) if return_cluster_map else out
+
     zs_metrics = evaluate_masked_model(
         sub_model=sub_model,
         teacher_model=teacher_model,
@@ -700,4 +737,5 @@ def perform_causal_restructuring(
         val_loader=val_loader
     )
 
-    return sub_model, kept_units, mask_vector, zs_metrics
+    out = (sub_model, kept_units, mask_vector, zs_metrics)
+    return out + (layer_cluster_map,) if return_cluster_map else out
