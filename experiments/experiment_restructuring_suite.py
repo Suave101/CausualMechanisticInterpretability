@@ -113,12 +113,20 @@ def build_parser():
     p.add_argument("--budget_metric", default="units", choices=["units", "flops"])
     p.add_argument("--checkpoint", default=None, help="default: checkpoints/v2/<model>_<dataset>_seed<N>.pth")
     p.add_argument("--out_dir", default=None)
-    p.add_argument("--cache_dir", default=None, help="default: cache/ (<out_dir>/cache with --smoke)")
+    p.add_argument("--cache_dir", default=None, help="default: $CMI_CACHE_DIR or cache/ (<out_dir>/cache with --smoke)")
     p.add_argument("--data_dir", default="./data")
     p.add_argument("--imagenet_root", default=os.environ.get("IMAGENET_ROOT") or
-                   os.path.join(os.environ.get("AIP_DATASETS", "/shared/datasets"), "imagenet"),
-                   help="ImageFolder root with train/ and val/ (default $IMAGENET_ROOT, else $AIP_DATASETS/imagenet)")
+                   os.path.join(os.environ.get("AIP_DATASETS", "/shared/datasets"), "imagenet-1k"),
+                   help="ImageFolder root with train/ and val/ (ImageFolder or tar shards; default $IMAGENET_ROOT, else $AIP_DATASETS/imagenet-1k)")
     p.add_argument("--imagenet_calib", type=int, default=4096, help="seeded ImageNet-train subset for scores/LSQ/BN")
+    p.add_argument("--imagenet_format", default=os.environ.get("IMAGENET_FORMAT", "auto"), choices=["auto", "folder", "wds"],
+                   help="folder = ImageFolder train/ val/; wds = tar shards (default $IMAGENET_FORMAT or auto-detect)")
+    p.add_argument("--imagenet_train_pattern", default=os.environ.get("IMAGENET_TRAIN_PATTERN"),
+                   help="glob (relative to the root) of train shards, e.g. 'train/imagenet-train-*.tar'")
+    p.add_argument("--imagenet_val_pattern", default=os.environ.get("IMAGENET_VAL_PATTERN"),
+                   help="glob (relative to the root) of validation shards")
+    p.add_argument("--imagenet_stage_dir", default=os.environ.get("IMAGENET_STAGE_DIR"),
+                   help="copy the shards used to this node-local dir first (e.g. $TMPDIR or /localscratch/$USER)")
     p.add_argument("--targets", type=float, nargs="+", default=None,
                    help="units: %% kept (default 10 20 30 50 80; MLP adds 5); flops: %% FLOPs reduction (default 30 50 70)")
     # method hyper-parameters (defaults = the paper's)
@@ -145,7 +153,7 @@ def build_parser():
     # execution
     p.add_argument("--batch_size", type=int, default=None, help="default 32 (CIFAR/MLP), 128 (ImageNet)")
     p.add_argument("--eval_batch_size", type=int, default=None, help="default = batch_size (CIFAR), 256 (ImageNet)")
-    p.add_argument("--score_batch", type=int, default=None, help="images per batched-ablation pass (default 2048; ImageNet 512)")
+    p.add_argument("--score_batch", type=int, default=None, help="images per batched-ablation pass (default 2048; ImageNet 1024, sized for an A100-40GB under fp16)")
     p.add_argument("--amp", action="store_true", help="autocast fp16 for ablation scoring (CUDA; default on for ImageNet)")
     p.add_argument("--num_workers", type=int, default=0)
     p.add_argument("--latency", action="store_true", help="measure dense latency (batch 1 and 64) of every sliced model")
@@ -161,7 +169,7 @@ def resolve_paths(args):
     ckpt = args.checkpoint or default_checkpoint(args.model, dataset_tag(args.dataset), args.seed)
     sub = "" if (args.suite == "main" and args.budget_metric == "units") else f"{args.suite}_{args.budget_metric}"
     out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""), *([sub] if sub else []))
-    cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else "cache")
+    cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else os.environ.get("CMI_CACHE_DIR", "cache"))
     return tag, ckpt, out_dir, cache_dir
 
 
@@ -172,7 +180,11 @@ def load_data(args, batch_size):
             return get_fake_imagenet(batch_size=batch_size, seed=args.seed)
         return get_imagenet(args.imagenet_root, calib_samples=args.imagenet_calib, seed=args.seed,
                             batch_size=batch_size, eval_batch_size=args.eval_batch_size or 256,
-                            num_workers=args.num_workers)
+                            num_workers=args.num_workers, fmt=args.imagenet_format,
+                            train_pattern=args.imagenet_train_pattern, val_pattern=args.imagenet_val_pattern,
+                            index_dir=os.path.join(args.cache_dir or os.environ.get("CMI_CACHE_DIR", "cache"),
+                                                   "imagenet_index"),
+                            stage_dir=args.imagenet_stage_dir)
     if args.synthetic_data:
         return get_synthetic_dataset(args.dataset, batch_size=batch_size, seed=0)
     return get_dataset(args.dataset, batch_size=batch_size, data_dir=args.data_dir, seed=0,
@@ -205,7 +217,7 @@ def run_suite(args):
     t0 = time.time()
     log = lambda *a: print(f"[{time.time()-t0:7.0f}s]", *a, flush=True)
     amp_dtype = torch.float16 if (device.type == "cuda" and (args.amp or is_imagenet)) else None
-    score_batch = args.score_batch or (512 if is_imagenet else 2048)
+    score_batch = args.score_batch or (1024 if is_imagenet else 2048)
 
     # Smoke mode shrinks every sample count so the whole pipeline runs in minutes
     S = (lambda full, small: small if args.smoke else full)

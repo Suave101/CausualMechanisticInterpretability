@@ -3,10 +3,8 @@
 #SBATCH --output=logs/%x_%A_%a.out
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --requeue
-#SBATCH --signal=B:USR1@300
-# Partition, time, memory, CPUs, GPUs and the array range are set by hpc/submit_all.sh on the sbatch
-# command line. Runs line $SLURM_ARRAY_TASK_ID of $PLAN as `$PY <line>` from $PROJECT_DIR.
+# Partition, time, memory, CPUs, GPUs, the array range and (if USE_REQUEUE=1) --requeue
+# --signal=B:USR1@300 are set by hpc/submit_all.sh on the sbatch command line. Runs line $SLURM_ARRAY_TASK_ID of $PLAN as `$PY <line>` from $PROJECT_DIR.
 #
 # Requeue: 300 s before the time limit Slurm sends USR1 to this batch shell. The trap forwards it to the
 # Python process (the teacher trainer stops at the next batch and keeps its per-epoch resume state; a
@@ -25,16 +23,24 @@ if [ -z "$LINE" ]; then
   exit 0
 fi
 
-if [ -n "$MODULES" ]; then
-  # shellcheck disable=SC2086
-  module load $MODULES
-fi
+# dataset modules only set path variables ($CIFAR10_ROOT, ...); a missing module is not fatal
+MODS="$DATASET_MODULES $MODULES"
+case "$LINE" in *"--dataset imagenet"*) MODS="$MODS $IMAGENET_MODULES" ;; esac
+for m in $MODS; do
+  module load "$m" 2>&1 || echo "=== warning: module load $m failed"
+done
 export PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TORCH_HOME" "$CMI_CACHE_DIR" 2>/dev/null || true
+case "$IMAGENET_STAGE" in
+  tmpdir) export IMAGENET_STAGE_DIR="${TMPDIR:-/tmp}/cmi_imagenet_${SLURM_JOB_ID:-$$}" ;;
+  localscratch) export IMAGENET_STAGE_DIR="/localscratch/$USER/cmi_imagenet" ;;
+esac
 
 echo "=== $(date -Is) job ${SLURM_ARRAY_JOB_ID:-?}_${SLURM_ARRAY_TASK_ID} (${SLURM_JOB_ID:-?}) on $(hostname) restart=${SLURM_RESTART_COUNT:-0}"
 echo "=== git $(git rev-parse HEAD 2>/dev/null) $(git status --porcelain 2>/dev/null | wc -l | tr -d ' ') dirty files"
 echo "=== plan $PLAN line ${SLURM_ARRAY_TASK_ID}"
 echo "=== command: $PY $LINE"
+echo "=== CIFAR10_ROOT=${CIFAR10_ROOT:-unset} CIFAR100_ROOT=${CIFAR100_ROOT:-unset} IMAGENET_ROOT=$IMAGENET_ROOT TORCH_HOME=$TORCH_HOME CMI_CACHE_DIR=$CMI_CACHE_DIR"
 nvidia-smi 2>&1 || echo "(nvidia-smi unavailable)"
 
 PREEMPTED=0
@@ -66,6 +72,9 @@ while true; do
 done
 
 echo "=== $(date -Is) exit code $RC"
+if [ -n "${IMAGENET_STAGE_DIR:-}" ] && [ "$IMAGENET_STAGE" = tmpdir ]; then
+  rm -rf "$IMAGENET_STAGE_DIR"
+fi
 if [ "$PREEMPTED" = 1 ]; then
   scontrol requeue "${SLURM_JOB_ID}"
   echo "=== requeued ${SLURM_JOB_ID}"

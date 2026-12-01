@@ -25,7 +25,7 @@ def ckpt(model, ds, seed, win=False):
 def suite(model, ds, seed, suite_name, metric, extra="", win=False):
     script = "experiments\\experiment_restructuring_suite.py" if win else "experiments/experiment_restructuring_suite.py"
     return (f"{script} --model {model} --dataset {ds} --seed {seed} --suite {suite_name} "
-            f"--budget_metric {metric} --num_workers 4 --eval_batch_size 256{extra}").strip()
+            f"--budget_metric {metric} --num_workers {4 if win else 5} --eval_batch_size 256{extra}").strip()
 
 
 def cifar_runs():
@@ -37,7 +37,7 @@ def cifar_runs():
 def plans():
     P = {}
     P["teachers"] = [f"experiments/train_teacher_cifar.py --model {m} --dataset {ds} --seed {s} --epochs 200 "
-                     f"--num_workers 8 --skip_existing" for m, ds, s in cifar_runs()]
+                     f"--num_workers 5 --skip_existing" for m, ds, s in cifar_runs()]
     P["main"] = [suite(m, ds, s, "main", "flops", " --latency") for m, ds, s in cifar_runs()]
     # the paper's units-budget tables (legacy configs + DeepAbstract) on CIFAR-10
     P["main"] += [suite(m, "cifar10", s, "main", "units") for m in CIFAR_MODELS + ALSO_CIFAR10 for s in SEEDS]
@@ -45,7 +45,7 @@ def plans():
     P["ablations"] = [suite(m, "cifar10", s, "ablations", "flops") for m in CIFAR_MODELS for s in SEEDS]
     P["finetune"] = [suite(m, "cifar10", s, "finetune", "flops", f" --finetune_epochs {FT_EPOCHS}")
                      for m in CIFAR_MODELS for s in SEEDS]
-    im = " --num_workers 16 --batch_size 128 --eval_batch_size 256 --amp"
+    im = " --num_workers 5 --batch_size 128 --eval_batch_size 256 --amp"  # root/format/shards from hpc/config.sh env
     P["imagenet"] = [f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
                      f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --latency{im}" for s in SEEDS]
     P["imagenet"] += [f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "

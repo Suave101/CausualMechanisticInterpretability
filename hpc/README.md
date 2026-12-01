@@ -2,7 +2,8 @@
 
 Everything heavy runs as Slurm **job arrays**: one array task per line of a plan file in `hpc/plans/`.
 `hpc/submit_all.sh` submits the phases and chains them with `--dependency=afterok`. You submit; nothing in
-this repository talks to the cluster by itself.
+this repository talks to the cluster by itself. Cluster facts come from FIT's KB (see
+`coordinator/cmi/aipanther_hpc.md`); items marked UNCONFIRMED must be checked first.
 
 | Phase | Plan file | Tasks | What it runs | Est. time per task (1x A100-40GB) |
 |---|---|---|---|---|
@@ -11,53 +12,88 @@ this repository talks to the cluster by itself.
 | `baselines` | `plans/baselines.txt` | 15 | 13 selection criteria x {uniform, our budget} x {LSQ, no repair}, FLOPs budgets | 0.5-1.5 h |
 | `ablations` | `plans/ablations.txt` | 6 | one-factor ablations (w, s, samples, ridge, BN, fold, objective, DP allocator) | 2-4 h |
 | `finetune` | `plans/finetune.txt` | 6 | 20-epoch KD fine-tune of ours + Taylor/CHIP/L1/ID | 1-2 h |
-| `imagenet` | `plans/imagenet.txt` | 7 | torchvision ResNet-50 (3 calibration seeds; main + baselines with LSQ) and ResNet-18, zero-shot, 50k val | 4-12 h |
+| `imagenet` | `plans/imagenet.txt` | 7 | torchvision ResNet-50 (3 calibration seeds; main + baselines with LSQ) and ResNet-18, zero-shot, 50k val | 4-12 h (I/O-bound on shards) |
 | `mlp` | `plans/mlp.txt` | 2 | UCI-digits MLP-3/MLP-5, 5 seeds each, all suites | < 15 min |
 
-The times are estimates from the CPU smoke runs and published model costs, not measurements on the cluster.
-`TIME_<phase>` in `hpc/config.sh` leaves headroom, and a task that hits its limit is requeued and resumes
-(see below).
+These times are estimates from CPU smoke runs and published model costs; they were not measured on the
+cluster. The `TIME_<phase>` values in `hpc/config.sh` leave headroom. Always set `--time`: the GPU
+partitions default to 1 day, with a 7-day maximum.
 
 ## 0. Check the login node first
 
 ```bash
 cd /home1/adoyle2025/suave101/CausualMechanisticInterpretability
-git fetch && git checkout exp-dev            # or whichever branch/commit you want to run
-sinfo -p gpu2 -N -o "%N %G %t %C"           # partition up? gpu07 shows gpu:4 (A100-PCIE-40GB)?
-sacctmgr -nP show assoc user=$USER format=account,qos   # set ACCOUNT / QOS in hpc/config.sh if required
-ls $AIP_DATASETS                            # expect /shared/datasets
-ls $AIP_DATASETS/cifar-10                   # must contain cifar-10-batches-py/ (else set CIFAR10_ROOT)
-ls $AIP_DATASETS/cifar-100 2>/dev/null      # cifar-100-python/? if absent, see "CIFAR-100" below
-ls $AIP_DATASETS/imagenet                   # need train/ and val/ with 1000 class folders each
-ls $AIP_DATASETS/imagenet/val | head -3     # class folders (n01440764 ...), not 50k loose JPEGs
-module avail 2>&1 | grep -i -E "cuda|python" # only needed if you set MODULES in config.sh
-uv sync                                     # .venv with torch 2.6+cu124, scipy, sklearn (pyproject.toml / uv.lock)
-uv run python -c "import torch, scipy, sklearn; print(torch.__version__, torch.cuda.is_available())"
+git fetch && git checkout exp-dev              # or whichever branch/commit you want to run
+dos2unix hpc/*.sh hpc/*.sbatch 2>/dev/null     # only if the files were edited on Windows (CRLF breaks sbatch)
+sinfo -o "%P %G %l %L %D %c %m"                # partitions, GRES names, time limits, CPUs, memory
+sinfo -N -l -p gpu2                            # per-node CPUs/memory (UNCONFIRMED: 24 cores, ~256 GB, 4 GPUs)
+scontrol show partition gpu2
+scontrol show config | grep -i -E 'MaxArraySize|MaxJobCount|Preempt|JobRequeue'   # requeue allowed?
+sacctmgr show assoc user=$USER format=Account,Partition,QOS,MaxJobs,MaxSubmit,MaxTRES
+echo $AIP_DATASETS; ls $AIP_DATASETS
+module help datasets/cifar-10; module help datasets/cifar-100       # variable names ($CIFAR10_ROOT / $CIFAR100_ROOT?)
+(module load datasets/cifar-10 && ls ${CIFAR10_ROOT:-$CIFAR10_DATA})  # must contain cifar-10-batches-py/
+(module load datasets/cifar-100 && ls ${CIFAR100_ROOT:-$CIFAR100_DATA}) # must contain cifar-100-python/
+ls -la $AIP_DATASETS/imagenet-1k 2>&1 | head   # "Permission denied" = access not granted yet (see ImageNet below)
+df -h ~ ; du -sh ~ ; mkdir -p /shared/scratch/$USER/cmi
+which uv || ls ~/.local/bin/uv
+uv sync                                        # builds .venv (torch 2.6+cu124, scipy, sklearn from uv.lock)
+.venv/bin/python -c "import torch, scipy, sklearn, torchvision; print(torch.__version__)"
+hpc/prefetch_weights.sh                        # torchvision ResNet-18/50 IMAGENET1K_V1 -> $TORCH_HOME on scratch
+srun -p gpu2 --gres=gpu:1 --time=00:05:00 --mem=2G bash -lc 'hostname; nvidia-smi -L; \
+  curl -sS -o /dev/null -w "internet %{http_code}\n" https://download.pytorch.org/ || true'
 ```
 
-Then edit **`hpc/config.sh`** (all settings are variables at its top): `PARTITION` (default `gpu2`),
-`ACCOUNT`, `QOS`, `MAIL`, `NODELIST` (e.g. `gpu07`), `MAX_PARALLEL`, dataset roots (`CIFAR10_ROOT`,
-`CIFAR100_ROOT`, `IMAGENET_ROOT`; the ImageNet path still has to be confirmed), `MODULES`, `PY`,
-and `TIME_/MEM_/CPUS_<phase>`.
+Then edit **`hpc/config.sh`**. Every setting is a variable at the top:
 
-Compute nodes may not have internet access, so fetch what the jobs would otherwise download, on the login node:
+* **Slurm:** `PARTITION` (gpu2 = gpu05-08 with A100-PCIe; gpu1 = A100-SXM4; also h200 and h200_mig), `GPU_TYPE` (gres type, e.g. `A100-PCI-40GB`; `""` = any), `ACCOUNT`, `QOS`, `MAIL` (default adoyle2025@my.fit.edu), `NODELIST`, `MAX_PARALLEL`.
+* **Requeue:** `USE_REQUEUE` (1 adds `--requeue --signal=B:USR1@300`; set it to 0 if the site rejects them).
+* **Scratch:** `SCRATCH` (default `/shared/scratch/$USER/cmi`: no backup, purged 60 days after last modification). It holds `TORCH_HOME`, `CMI_CACHE_DIR` (causal and baseline scores, ImageNet shard indexes) and `UV_CACHE_DIR`.
+* **Datasets:** `DATASET_MODULES`, and the ImageNet variables below.
+* **Python:** `PY` (default `$PROJECT_DIR/.venv/bin/python`, called directly, with `UV_OFFLINE=1`).
+* **Resources:** `TIME_/MEM_/CPUS_<phase>`. The defaults are 6 CPUs and 60G per 1-GPU task, so four tasks share a gpu2 node.
+
+Teacher checkpoints (`checkpoints/v2/`, about 1-100 MB each) and `results/` are small and stay in the project
+directory in home.
+
+## ImageNet-1k: confirm layout first
+
+The dataset is at `/shared/datasets/imagenet-1k` (`module load datasets/imagenet-1k`). Access is gated:
+
+1. Read `/shared/datasets/terms/imagenet-1k.txt`.
+2. Submit the FIT ticket agreeing to the terms (template in KB-24244). The user has to do this.
+
+The data is staged as **archives / tar shards** and must **not** be extracted onto `/shared`. Its exact layout
+is unknown until access is granted. Once you have access:
 
 ```bash
-# torchvision ImageNet weights -> ~/.cache/torch/hub/checkpoints (resnet18-f37072fd.pth, resnet50-0676ba61.pth)
-uv run python -c "import torchvision.models as m; m.resnet50(weights='IMAGENET1K_V1'); m.resnet18(weights='IMAGENET1K_V1')"
-# CIFAR-100, only if it is not under $AIP_DATASETS (downloads to ./data/cifar-100-python)
-uv run python -c "import torchvision; torchvision.datasets.CIFAR100('./data', download=True); torchvision.datasets.CIFAR100('./data', train=False, download=True)"
-# and in hpc/config.sh: CIFAR100_ROOT=$PROJECT_DIR/data
+cat /shared/datasets/imagenet-1k/README
+find /shared/datasets/imagenet-1k -maxdepth 2 | head -30
+tar tf "$(ls /shared/datasets/imagenet-1k/**/*.tar 2>/dev/null | head -1)" | head -10   # member names
 ```
 
-A 2-minute smoke test of the full pipeline on a GPU node, with no checkpoints and no datasets needed:
+The loader (`src/utils/imagenet_data.py`) reads two layouts without extracting anything:
+
+* **`IMAGENET_FORMAT=folder`**: an ImageFolder tree `<root>/train/<wnid>/*.JPEG` and `<root>/val/<wnid>/*.JPEG`.
+* **`IMAGENET_FORMAT=wds`**: WebDataset-style tar shards. Each sample is `<key>.jpg` plus a label in `<key>.cls`, `<key>.txt` or `<key>.json` (`"label"`). If there is no label member, a WordNet id (`nXXXXXXXX`) in the member path is mapped through `LOC_synset_mapping.txt` (sorted wnids = torchvision class order). Set `IMAGENET_TRAIN_PATTERN` / `IMAGENET_VAL_PATTERN` to the shard globs relative to `IMAGENET_ROOT`, e.g. `train/*.tar` and `val/*.tar`.
+* **Default `auto`:** picks `folder` when `train/` and `val/` contain class directories, otherwise `wds`.
+* **Original ILSVRC tars** (a train tar of per-class tars, and a flat val tar with a separate label file) are **not** supported directly. Repack them into shards on scratch first, or extend `index_shard`.
+
+Only the train shards needed for the seeded calibration subset (4096 images by default) are indexed. The
+index reads only tar headers and is cached in `$CMI_CACHE_DIR/imagenet_index`. Validation uses all shards and
+the job warns unless it finds 50,000 images. Optionally, `IMAGENET_STAGE=tmpdir` or `localscratch` copies the
+shards a job reads to node-local storage first. `/localscratch` exists only on the h200/h200_mig nodes; on
+gpu2, leave it empty to read from `/shared`.
+
+ImageNet smoke test on a GPU node before submitting (random weights, fake 224x224 data; no access needed):
 
 ```bash
-srun -p gpu2 --gres=gpu:1 -t 00:20:00 --pty bash -l
-uv run python experiments/experiment_restructuring_suite.py --model resnet56 --random_teacher --synthetic_data \
-    --smoke --budget_metric flops --suite baselines --targets 50 --out_dir /tmp/$USER/smoke
-uv run python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --random_teacher \
+srun -p gpu2 --gres=gpu:1 --cpus-per-task=6 --mem=32G -t 00:30:00 --pty bash -l
+.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --random_teacher \
     --synthetic_data --smoke --budget_metric flops --targets 50 --out_dir /tmp/$USER/smoke_in
+# with access: check the real reader on 64 images
+.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --smoke \
+    --budget_metric flops --targets 50 --imagenet_calib 64 --out_dir /tmp/$USER/smoke_in_real
 ```
 
 ## 1. Submit
@@ -67,11 +103,13 @@ hpc/submit_all.sh --dry-run                    # prints every sbatch command; su
 hpc/submit_all.sh                              # everything: suites wait for the teachers (afterok)
 ```
 
-Order and dependencies: `teachers` first; `main`, `baselines`, `ablations` and `finetune` wait for the
-whole `teachers` array (`afterok`); `imagenet` and `mlp` need no teachers and start immediately. With
-`MAX_PARALLEL=4` at most 4 tasks of each phase run at once.
+Order and dependencies:
 
-One phase at a time, or some lines of it:
+* `teachers` runs first.
+* `main`, `baselines`, `ablations` and `finetune` wait for the whole `teachers` array (`afterok`).
+* `imagenet` and `mlp` need no teachers and start immediately. Submit `imagenet` only after the layout is configured.
+
+With `MAX_PARALLEL=4`, at most 4 tasks of each phase run at once.
 
 ```bash
 hpc/submit_all.sh --phase teachers
@@ -79,8 +117,9 @@ hpc/submit_all.sh --phase main --phase baselines --after <teachers_jobid>   # wa
 hpc/submit_all.sh --phase imagenet --lines 1-3                             # array range syntax
 ```
 
-If teachers already exist (e.g. copied from the local machine into `checkpoints/v2/`), the teacher
-tasks exit immediately (`--skip_existing`: checkpoint plus `.log.json`, and no pending `.resume.pt`).
+If teachers already exist (e.g. copied from the local machine into `checkpoints/v2/`), teacher tasks exit
+immediately. `--skip_existing` treats a teacher as finished when its checkpoint and `.log.json` exist and no
+`.resume.pt` is pending.
 
 ## 2. Monitor
 
@@ -90,43 +129,45 @@ sacct -j <jobid> --format=JobID,JobName%20,State,Elapsed,ExitCode,MaxRSS
 tail -f logs/cmi_main_<jobid>_<task>.out
 ```
 
-Each log starts with the host, git commit (and number of dirty files), plan line, the exact command and
-`nvidia-smi`. Logs are `logs/%x_%A_%a.out` (job name, array job id, task id).
+Each log (`logs/%x_%A_%a.out`, stdout and stderr together) starts with:
 
-## 3. Preemption, time limits and requeue
+* host and git commit (and the number of dirty files)
+* plan line and the exact command
+* the dataset and cache variables
+* `nvidia-smi` output
 
-Jobs are submitted with `--requeue --signal=B:USR1@300`. Five minutes before the time limit Slurm sends USR1
-to the batch shell. `run_array.sbatch` forwards it to the Python process and runs `scontrol requeue` on the
-task:
+## 3. Time limits and requeue
 
-* **Teacher training** saves `checkpoints/v2/<model>_<dataset>_seed<N>.pth.resume.pt` after every epoch
-  (model, optimizer, LR scheduler, epoch, RNG states). On USR1 it stops at the next batch, and after the
-  requeue it continues from the last finished epoch. A resumed run gives the same weights as an
-  uninterrupted one (`tests/test_teacher_resume.py`). The resume file is deleted when training finishes.
-* **Suites** write `suite.json` after every result row and skip finished rows on restart; causal scores,
-  baseline scores and sensitivity profiles are cached in `cache/` and in `suite.json`.
+With `USE_REQUEUE=1`, jobs are submitted with `--requeue --signal=B:USR1@300`. Whether AI.Panther honours
+these is UNCONFIRMED. Five minutes before the time limit, `run_array.sbatch` forwards USR1 to the Python
+process and runs `scontrol requeue` on the task.
+
+* **Teacher training** saves `checkpoints/v2/<model>_<dataset>_seed<N>.pth.resume.pt` after every epoch. It contains the model, optimizer, LR scheduler, epoch and RNG states. On USR1 the trainer stops at the next batch and continues after the requeue. A resumed run gives the same weights as an uninterrupted one (`tests/test_teacher_resume.py`).
+* **Suites** write `suite.json` after every result row and skip finished rows on restart. Scores and sensitivity profiles are cached.
+
+If requeue is not available, resubmit the failed lines with `--phase <p> --lines <ids>`. They resume the same way.
 
 ## 4. After the runs
 
 ```bash
-uv run python experiments/aggregate_results.py --roots results --out results/aggregate
+.venv/bin/python experiments/aggregate_results.py --roots results --out results/aggregate
 # -> results/aggregate/{tables.md, tables.tex, summary.json, acc_vs_flops_*.png/pdf, selection_*.png/pdf}
 ```
 
-Copy back `results/` (small) and, if you want them locally, `checkpoints/v2/` (teachers):
-`rsync -av panther:/home1/.../CausualMechanisticInterpretability/results/ results_hpc/`.
-
 ## Files
 
-* `config.sh`: cluster settings (edit this one)
-* `run_array.sbatch`: generic array task: runs plan line `$SLURM_ARRAY_TASK_ID` via `$PY` (default `uv run python`), with logging and the USR1 trap
-* `submit_all.sh`: submission with phases, dependencies, `--dry-run`, `--phase`, `--after`, `--lines`
-* `make_plans.py`: regenerates `plans/*.txt` and the local queue `experiments/jobs_plan_local.tsv`
-* `plans/<phase>.txt`: one argument line per task (no comments or blank lines: line N = array task N)
+| File | Purpose |
+|---|---|
+| `config.sh` | Cluster settings; the only file to edit. |
+| `run_array.sbatch` | Generic array task: runs plan line `$SLURM_ARRAY_TASK_ID` via `$PY`. Loads the dataset modules, logs, and handles the USR1 trap and requeue. |
+| `submit_all.sh` | Submission with phases, `afterok` dependencies, `--dry-run`, `--phase`, `--after`, `--lines`. |
+| `prefetch_weights.sh` | Downloads the torchvision weights into `$TORCH_HOME`; run on the login node. `--check` only verifies. |
+| `make_plans.py` | Regenerates `plans/*.txt` and the local queue `experiments/jobs_plan_local.tsv`. |
+| `plans/<phase>.txt` | One argument line per task. No comments or blank lines: line N = array task N. |
 
-## Known unknowns
+## Still unconfirmed
 
-* The ImageNet path and layout (`$AIP_DATASETS/imagenet` with `train/` and `val/` class folders) are not confirmed.
-* Whether `gpu2` requires an account or QOS, and whether compute nodes have internet access.
-* `uv run` forwarding: the trap signals `uv`'s Python child directly, so it does not rely on uv forwarding signals.
-  This was tested locally with a stand-in launcher, not with uv on the cluster.
+* The ImageNet shard layout and label format, and whether access has been granted.
+* The CIFAR-100 module variable name. The loader accepts `$CIFAR100_ROOT`, `$CIFAR100_DATA` and `$AIP_DATASETS/cifar-100`.
+* Requeue and preemption support, per-user job and GPU limits, CPUs and RAM per node, and whether mail is delivered.
+* Compute-node internet access. Everything is set up to work without it.

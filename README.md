@@ -150,7 +150,7 @@ per-layer budget -> selection -> repair -> BN recalibration -> physical slicing 
 | Option | Values |
 | --- | --- |
 | `--model` | `resnet18`, `resnet50` (CIFAR), `resnet56` (3x9 basic blocks, widths 16/32/64, **option-A** zero-padding shortcuts), `vgg16` (VGG-16-BN, 13 conv + 1 linear), `mlp3`, `mlp5`, `tv_resnet18`, `tv_resnet50` (torchvision IMAGENET1K_V1) |
-| `--dataset` | `cifar10`, `cifar100` (own mean/std), `uci_digits`, `imagenet` (`--imagenet_root`, default `$IMAGENET_ROOT` or `$AIP_DATASETS/imagenet`; seeded `--imagenet_calib` train subset for scores/LSQ/BN, 50k val for evaluation) |
+| `--dataset` | `cifar10`, `cifar100` (own mean/std), `uci_digits`, `imagenet` (`--imagenet_root`, default `$IMAGENET_ROOT` or `$AIP_DATASETS/imagenet-1k`; ImageFolder or WebDataset-style tar shards via `--imagenet_format`; seeded `--imagenet_calib` train subset for scores/LSQ/BN, 50k val for evaluation) |
 | `--suite` | `main`, `baselines` (L1, BN-gamma, Taylor-FO, HRank, CHIP, FPGM, activation variance/energy, random, ID/pivoted QR (Chee et al.), ThiNet-style greedy, top-score, k-means; each x {uniform, our sensitivity budget} x {LSQ, no repair}), `ablations`, `finetune` (`--finetune_epochs`) |
 | `--budget_metric` | `units` (% units kept; the paper's tables) or `flops` (targets = % FLOPs reduction, default 30/50/70; every method's per-layer counts hit the target within 0.5% of the unpruned MACs) |
 | ablation knobs | `--causal_weight`, `--reserve_share`, `--profile_samples`, `--calib_samples`, `--ridge`, `--bn_recal full\|mean\|none`, `--budget_objective kl\|acc`, `--allocator greedy\|dp` (SPDY-style DP) |

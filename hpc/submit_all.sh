@@ -50,8 +50,9 @@ for phase in "${SELECTED[@]}"; do
   [ -n "$AFTER" ] && deps+=("$AFTER")
   args=(--parsable --job-name="cmi_${phase}" --array="${range}%${MAX_PARALLEL}"
         --partition="$PARTITION" --time="${!tvar}" --mem="${!mvar}" --cpus-per-task="${!cvar}"
-        --gres="gpu:${GPUS_PER_TASK}" --output="logs/%x_%A_%a.out"
+        --gres="gpu:${GPU_TYPE:+${GPU_TYPE}:}${GPUS_PER_TASK}" --output="logs/%x_%A_%a.out"
         --export="ALL,PLAN=${plan},PROJECT_DIR=${PROJECT_DIR}")
+  [ "$USE_REQUEUE" = 1 ] && args+=(--requeue --signal=B:USR1@300)
   [ -n "$ACCOUNT" ] && args+=(--account="$ACCOUNT")
   [ -n "$QOS" ] && args+=(--qos="$QOS")
   [ -n "$NODELIST" ] && args+=(--nodelist="$NODELIST")
