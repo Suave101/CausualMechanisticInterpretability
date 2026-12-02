@@ -1,0 +1,189 @@
+=== 2026-12-01T14:04:28-05:00 job 307040_12 (307094) on gpu05 restart=0
+=== git 7e44f100a608b59dc2086255ac4595bc2e703c4a 77 dirty files
+=== plan hpc/plans/baselines.txt line 12
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model vgg16 --dataset cifar100 --seed 2 --suite baselines --budget_metric flops --num_workers 11 --eval_batch_size 256
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec  1 14:04:28 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   39C    P0             49W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR100_ROOT: /shared/datasets/cifar-100
+[      4s] vgg16_cifar100_seed2: teacher test acc 72.62% (48f0465ff1b4); 313.2M MACs, 14.770M params, 13/13 prunable layers
+[      7s] L1-norm + LSQ (uniform)                       30.0 -> acc 64.86 agr 76.57 | kept  83.6% FLOPs  70.2% params  69.9%
+[      8s] L1-norm + LSQ (uniform)                       50.0 -> acc 60.83 agr 69.05 | kept  70.7% FLOPs  49.9% params  50.1%
+[     10s] L1-norm + LSQ (uniform)                       70.0 -> acc 49.21 agr 54.07 | kept  54.5% FLOPs  30.0% params  29.8%
+[     12s] L1-norm + mask (uniform)                      30.0 -> acc 63.58 agr 72.46 | kept  83.6% FLOPs  70.2% params  69.9%
+[     13s] L1-norm + mask (uniform)                      50.0 -> acc 50.69 agr 55.58 | kept  70.7% FLOPs  49.9% params  50.1%
+[     15s] L1-norm + mask (uniform)                      70.0 -> acc 23.63 agr 24.90 | kept  54.5% FLOPs  30.0% params  29.8%
+[     15s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (4224 units)...
+ablation scores (fast):   0%|          | 0/13 [00:00<?, ?block/s]ablation scores (fast):   8%|▊         | 1/13 [00:00<00:02,  4.12block/s]ablation scores (fast):  15%|█▌        | 2/13 [00:00<00:02,  4.75block/s]ablation scores (fast):  23%|██▎       | 3/13 [00:00<00:02,  3.74block/s]ablation scores (fast):  31%|███       | 4/13 [00:01<00:02,  3.66block/s]ablation scores (fast):  38%|███▊      | 5/13 [00:01<00:02,  2.82block/s]ablation scores (fast):  46%|████▌     | 6/13 [00:01<00:02,  2.63block/s]ablation scores (fast):  54%|█████▍    | 7/13 [00:02<00:02,  2.71block/s]ablation scores (fast):  62%|██████▏   | 8/13 [00:02<00:02,  2.31block/s]ablation scores (fast):  69%|██████▉   | 9/13 [00:03<00:01,  2.33block/s]ablation scores (fast):  77%|███████▋  | 10/13 [00:03<00:01,  2.63block/s]ablation scores (fast):  85%|████████▍ | 11/13 [00:03<00:00,  3.12block/s]ablation scores (fast):  92%|█████████▏| 12/13 [00:03<00:00,  3.91block/s]ablation scores (fast): 100%|██████████| 13/13 [00:03<00:00,  3.32block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/vgg16_cifar100_seed2_48f0465ff1b4_p256_int_causal_cache_fp32.pt
+[    106s] L1-norm + LSQ (budget)                        30.0 -> acc 65.72 agr 76.92 | kept  88.4% FLOPs  70.0% params  79.7%
+[    108s] L1-norm + LSQ (budget)                        50.0 -> acc 61.32 agr 69.91 | kept  78.1% FLOPs  50.0% params  61.1%
+[    110s] L1-norm + LSQ (budget)                        70.0 -> acc 51.26 agr 56.58 | kept  55.3% FLOPs  30.0% params  31.8%
+[    111s] L1-norm + mask (budget)                       30.0 -> acc 61.62 agr 69.50 | kept  88.4% FLOPs  70.0% params  79.7%
+[    113s] L1-norm + mask (budget)                       50.0 -> acc 51.26 agr 56.29 | kept  78.1% FLOPs  50.0% params  61.1%
+[    115s] L1-norm + mask (budget)                       70.0 -> acc 25.91 agr 27.25 | kept  55.3% FLOPs  30.0% params  31.8%
+[    117s] BN-|gamma| + LSQ (uniform)                    30.0 -> acc 65.91 agr 77.17 | kept  83.6% FLOPs  70.2% params  69.9%
+[    118s] BN-|gamma| + LSQ (uniform)                    50.0 -> acc 60.30 agr 68.53 | kept  70.7% FLOPs  49.9% params  50.1%
+[    120s] BN-|gamma| + LSQ (uniform)                    70.0 -> acc 44.64 agr 48.13 | kept  54.5% FLOPs  30.0% params  29.8%
+[    122s] BN-|gamma| + mask (uniform)                   30.0 -> acc 60.19 agr 68.30 | kept  83.6% FLOPs  70.2% params  69.9%
+[    124s] BN-|gamma| + mask (uniform)                   50.0 -> acc 45.66 agr 49.38 | kept  70.7% FLOPs  49.9% params  50.1%
+[    125s] BN-|gamma| + mask (uniform)                   70.0 -> acc 18.89 agr 19.68 | kept  54.5% FLOPs  30.0% params  29.8%
+[    127s] BN-|gamma| + LSQ (budget)                     30.0 -> acc 64.56 agr 74.62 | kept  88.4% FLOPs  70.0% params  79.7%
+[    129s] BN-|gamma| + LSQ (budget)                     50.0 -> acc 59.13 agr 66.45 | kept  78.1% FLOPs  50.0% params  61.1%
+[    130s] BN-|gamma| + LSQ (budget)                     70.0 -> acc 48.14 agr 52.19 | kept  55.3% FLOPs  30.0% params  31.8%
+[    132s] BN-|gamma| + mask (budget)                    30.0 -> acc 59.76 agr 67.47 | kept  88.4% FLOPs  70.0% params  79.7%
+[    134s] BN-|gamma| + mask (budget)                    50.0 -> acc 47.79 agr 51.60 | kept  78.1% FLOPs  50.0% params  61.1%
+[    136s] BN-|gamma| + mask (budget)                    70.0 -> acc 22.83 agr 23.87 | kept  55.3% FLOPs  30.0% params  31.8%
+[    138s] Taylor-FO + LSQ (uniform)                     30.0 -> acc 66.24 agr 78.03 | kept  83.6% FLOPs  70.2% params  69.9%
+[    140s] Taylor-FO + LSQ (uniform)                     50.0 -> acc 61.29 agr 70.10 | kept  70.7% FLOPs  49.9% params  50.1%
+[    142s] Taylor-FO + LSQ (uniform)                     70.0 -> acc 49.73 agr 55.27 | kept  54.5% FLOPs  30.0% params  29.8%
+[    144s] Taylor-FO + mask (uniform)                    30.0 -> acc 65.89 agr 77.27 | kept  83.6% FLOPs  70.2% params  69.9%
+[    146s] Taylor-FO + mask (uniform)                    50.0 -> acc 54.29 agr 60.96 | kept  70.7% FLOPs  49.9% params  50.1%
+[    147s] Taylor-FO + mask (uniform)                    70.0 -> acc 24.82 agr 26.71 | kept  54.5% FLOPs  30.0% params  29.8%
+[    149s] Taylor-FO + LSQ (budget)                      30.0 -> acc 66.23 agr 77.72 | kept  88.4% FLOPs  70.0% params  79.7%
+[    151s] Taylor-FO + LSQ (budget)                      50.0 -> acc 62.04 agr 71.02 | kept  78.1% FLOPs  50.0% params  61.1%
+[    153s] Taylor-FO + LSQ (budget)                      70.0 -> acc 51.99 agr 57.68 | kept  55.3% FLOPs  30.0% params  31.8%
+[    155s] Taylor-FO + mask (budget)                     30.0 -> acc 65.70 agr 75.94 | kept  88.4% FLOPs  70.0% params  79.7%
+[    156s] Taylor-FO + mask (budget)                     50.0 -> acc 57.88 agr 64.62 | kept  78.1% FLOPs  50.0% params  61.1%
+[    158s] Taylor-FO + mask (budget)                     70.0 -> acc 29.29 agr 31.51 | kept  55.3% FLOPs  30.0% params  31.8%
+[    161s] HRank + LSQ (uniform)                         30.0 -> acc 62.57 agr 72.49 | kept  83.6% FLOPs  70.2% params  69.9%
+[    163s] HRank + LSQ (uniform)                         50.0 -> acc 54.58 agr 60.39 | kept  70.7% FLOPs  49.9% params  50.1%
+[    165s] HRank + LSQ (uniform)                         70.0 -> acc 39.54 agr 42.33 | kept  54.5% FLOPs  30.0% params  29.8%
+[    166s] HRank + mask (uniform)                        30.0 -> acc 58.61 agr 65.04 | kept  83.6% FLOPs  70.2% params  69.9%
+[    169s] HRank + mask (uniform)                        50.0 -> acc 41.66 agr 44.50 | kept  70.7% FLOPs  49.9% params  50.1%
+[    170s] HRank + mask (uniform)                        70.0 -> acc 18.37 agr 19.19 | kept  54.5% FLOPs  30.0% params  29.8%
+[    172s] HRank + LSQ (budget)                          30.0 -> acc 63.19 agr 72.53 | kept  88.4% FLOPs  70.0% params  79.7%
+[    174s] HRank + LSQ (budget)                          50.0 -> acc 55.96 agr 62.59 | kept  78.1% FLOPs  50.0% params  61.1%
+[    176s] HRank + LSQ (budget)                          70.0 -> acc 42.30 agr 45.43 | kept  55.3% FLOPs  30.0% params  31.8%
+[    178s] HRank + mask (budget)                         30.0 -> acc 57.17 agr 63.51 | kept  88.4% FLOPs  70.0% params  79.7%
+[    179s] HRank + mask (budget)                         50.0 -> acc 45.53 agr 48.88 | kept  78.1% FLOPs  50.0% params  61.1%
+[    181s] HRank + mask (budget)                         70.0 -> acc 19.88 agr 20.79 | kept  55.3% FLOPs  30.0% params  31.8%
+[    412s] CHIP + LSQ (uniform)                          30.0 -> acc 64.20 agr 74.30 | kept  83.6% FLOPs  70.2% params  69.9%
+[    413s] CHIP + LSQ (uniform)                          50.0 -> acc 54.93 agr 61.38 | kept  70.7% FLOPs  49.9% params  50.1%
+[    415s] CHIP + LSQ (uniform)                          70.0 -> acc 40.48 agr 44.10 | kept  54.5% FLOPs  30.0% params  29.8%
+[    417s] CHIP + mask (uniform)                         30.0 -> acc 58.83 agr 66.10 | kept  83.6% FLOPs  70.2% params  69.9%
+[    419s] CHIP + mask (uniform)                         50.0 -> acc 43.17 agr 46.13 | kept  70.7% FLOPs  49.9% params  50.1%
+[    421s] CHIP + mask (uniform)                         70.0 -> acc 21.96 agr 23.56 | kept  54.5% FLOPs  30.0% params  29.8%
+[    423s] CHIP + LSQ (budget)                           30.0 -> acc 64.64 agr 75.51 | kept  88.4% FLOPs  70.0% params  79.7%
+[    424s] CHIP + LSQ (budget)                           50.0 -> acc 57.52 agr 65.54 | kept  78.1% FLOPs  50.0% params  61.1%
+[    426s] CHIP + LSQ (budget)                           70.0 -> acc 43.54 agr 47.17 | kept  55.3% FLOPs  30.0% params  31.8%
+[    428s] CHIP + mask (budget)                          30.0 -> acc 61.09 agr 69.16 | kept  88.4% FLOPs  70.0% params  79.7%
+[    430s] CHIP + mask (budget)                          50.0 -> acc 48.42 agr 52.72 | kept  78.1% FLOPs  50.0% params  61.1%
+[    432s] CHIP + mask (budget)                          70.0 -> acc 24.39 agr 25.29 | kept  55.3% FLOPs  30.0% params  31.8%
+[    434s] FPGM + LSQ (uniform)                          30.0 -> acc 65.20 agr 76.66 | kept  83.6% FLOPs  70.2% params  69.9%
+[    436s] FPGM + LSQ (uniform)                          50.0 -> acc 61.13 agr 68.88 | kept  70.7% FLOPs  49.9% params  50.1%
+[    438s] FPGM + LSQ (uniform)                          70.0 -> acc 48.31 agr 52.31 | kept  54.5% FLOPs  30.0% params  29.8%
+[    440s] FPGM + mask (uniform)                         30.0 -> acc 63.46 agr 71.72 | kept  83.6% FLOPs  70.2% params  69.9%
+[    441s] FPGM + mask (uniform)                         50.0 -> acc 48.76 agr 53.27 | kept  70.7% FLOPs  49.9% params  50.1%
+[    443s] FPGM + mask (uniform)                         70.0 -> acc 21.18 agr 22.37 | kept  54.5% FLOPs  30.0% params  29.8%
+[    445s] FPGM + LSQ (budget)                           30.0 -> acc 66.02 agr 76.68 | kept  88.4% FLOPs  70.0% params  79.7%
+[    447s] FPGM + LSQ (budget)                           50.0 -> acc 61.54 agr 69.73 | kept  78.1% FLOPs  50.0% params  61.1%
+[    449s] FPGM + LSQ (budget)                           70.0 -> acc 51.14 agr 56.12 | kept  55.3% FLOPs  30.0% params  31.8%
+[    450s] FPGM + mask (budget)                          30.0 -> acc 60.82 agr 68.30 | kept  88.4% FLOPs  70.0% params  79.7%
+[    452s] FPGM + mask (budget)                          50.0 -> acc 50.43 agr 55.00 | kept  78.1% FLOPs  50.0% params  61.1%
+[    454s] FPGM + mask (budget)                          70.0 -> acc 25.18 agr 26.81 | kept  55.3% FLOPs  30.0% params  31.8%
+[    456s] Act-variance + LSQ (uniform)                  30.0 -> acc 65.41 agr 77.25 | kept  83.6% FLOPs  70.2% params  69.9%
+[    458s] Act-variance + LSQ (uniform)                  50.0 -> acc 59.63 agr 68.16 | kept  70.7% FLOPs  49.9% params  50.1%
+[    459s] Act-variance + LSQ (uniform)                  70.0 -> acc 47.63 agr 52.75 | kept  54.5% FLOPs  30.0% params  29.8%
+[    461s] Act-variance + mask (uniform)                 30.0 -> acc 58.80 agr 66.93 | kept  83.6% FLOPs  70.2% params  69.9%
+[    463s] Act-variance + mask (uniform)                 50.0 -> acc 45.36 agr 49.71 | kept  70.7% FLOPs  49.9% params  50.1%
+[    465s] Act-variance + mask (uniform)                 70.0 -> acc 23.50 agr 25.13 | kept  54.5% FLOPs  30.0% params  29.8%
+[    467s] Act-variance + LSQ (budget)                   30.0 -> acc 64.43 agr 75.17 | kept  88.4% FLOPs  70.0% params  79.7%
+[    469s] Act-variance + LSQ (budget)                   50.0 -> acc 59.67 agr 67.85 | kept  78.1% FLOPs  50.0% params  61.1%
+[    470s] Act-variance + LSQ (budget)                   70.0 -> acc 48.48 agr 53.89 | kept  55.3% FLOPs  30.0% params  31.8%
+[    472s] Act-variance + mask (budget)                  30.0 -> acc 59.71 agr 67.53 | kept  88.4% FLOPs  70.0% params  79.7%
+[    474s] Act-variance + mask (budget)                  50.0 -> acc 49.77 agr 54.92 | kept  78.1% FLOPs  50.0% params  61.1%
+[    476s] Act-variance + mask (budget)                  70.0 -> acc 26.26 agr 27.68 | kept  55.3% FLOPs  30.0% params  31.8%
+[    478s] Act-energy + LSQ (uniform)                    30.0 -> acc 64.83 agr 75.79 | kept  83.6% FLOPs  70.2% params  69.9%
+[    479s] Act-energy + LSQ (uniform)                    50.0 -> acc 59.05 agr 67.16 | kept  70.7% FLOPs  49.9% params  50.1%
+[    481s] Act-energy + LSQ (uniform)                    70.0 -> acc 47.35 agr 51.99 | kept  54.5% FLOPs  30.0% params  29.8%
+[    483s] Act-energy + mask (uniform)                   30.0 -> acc 58.50 agr 65.78 | kept  83.6% FLOPs  70.2% params  69.9%
+[    485s] Act-energy + mask (uniform)                   50.0 -> acc 44.52 agr 48.59 | kept  70.7% FLOPs  49.9% params  50.1%
+[    487s] Act-energy + mask (uniform)                   70.0 -> acc 23.80 agr 25.40 | kept  54.5% FLOPs  30.0% params  29.8%
+[    489s] Act-energy + LSQ (budget)                     30.0 -> acc 65.28 agr 76.15 | kept  88.4% FLOPs  70.0% params  79.7%
+[    490s] Act-energy + LSQ (budget)                     50.0 -> acc 60.14 agr 68.50 | kept  78.1% FLOPs  50.0% params  61.1%
+[    492s] Act-energy + LSQ (budget)                     70.0 -> acc 47.92 agr 52.78 | kept  55.3% FLOPs  30.0% params  31.8%
+[    494s] Act-energy + mask (budget)                    30.0 -> acc 60.83 agr 68.69 | kept  88.4% FLOPs  70.0% params  79.7%
+[    496s] Act-energy + mask (budget)                    50.0 -> acc 50.23 agr 55.04 | kept  78.1% FLOPs  50.0% params  61.1%
+[    498s] Act-energy + mask (budget)                    70.0 -> acc 26.18 agr 27.67 | kept  55.3% FLOPs  30.0% params  31.8%
+[    499s] Random + LSQ (uniform)                        30.0 -> acc 64.72 agr 75.30 | kept  83.6% FLOPs  70.2% params  69.9%
+[    501s] Random + LSQ (uniform)                        50.0 -> acc 59.21 agr 66.86 | kept  70.7% FLOPs  49.9% params  50.1%
+[    503s] Random + LSQ (uniform)                        70.0 -> acc 45.31 agr 49.13 | kept  54.5% FLOPs  30.0% params  29.8%
+[    505s] Random + mask (uniform)                       30.0 -> acc 58.35 agr 65.22 | kept  83.6% FLOPs  70.2% params  69.9%
+[    507s] Random + mask (uniform)                       50.0 -> acc 46.54 agr 50.40 | kept  70.7% FLOPs  49.9% params  50.1%
+[    509s] Random + mask (uniform)                       70.0 -> acc 15.85 agr 16.87 | kept  54.5% FLOPs  30.0% params  29.8%
+[    511s] Random + LSQ (budget)                         30.0 -> acc 63.34 agr 72.97 | kept  88.4% FLOPs  70.0% params  79.7%
+[    513s] Random + LSQ (budget)                         50.0 -> acc 58.79 agr 65.75 | kept  78.1% FLOPs  50.0% params  61.1%
+[    514s] Random + LSQ (budget)                         70.0 -> acc 47.58 agr 52.01 | kept  55.3% FLOPs  30.0% params  31.8%
+[    516s] Random + mask (budget)                        30.0 -> acc 55.56 agr 61.48 | kept  88.4% FLOPs  70.0% params  79.7%
+[    518s] Random + mask (budget)                        50.0 -> acc 45.91 agr 49.95 | kept  78.1% FLOPs  50.0% params  61.1%
+[    520s] Random + mask (budget)                        70.0 -> acc 16.96 agr 18.01 | kept  55.3% FLOPs  30.0% params  31.8%
+[    524s] ID (QR) + LSQ (uniform)                       30.0 -> acc 65.49 agr 77.26 | kept  83.6% FLOPs  70.2% params  69.9%
+[    526s] ID (QR) + LSQ (uniform)                       50.0 -> acc 61.00 agr 69.84 | kept  70.7% FLOPs  49.9% params  50.1%
+[    527s] ID (QR) + LSQ (uniform)                       70.0 -> acc 49.88 agr 55.14 | kept  54.5% FLOPs  30.0% params  29.8%
+[    529s] ID (QR) + mask (uniform)                      30.0 -> acc 59.22 agr 66.37 | kept  83.6% FLOPs  70.2% params  69.9%
+[    531s] ID (QR) + mask (uniform)                      50.0 -> acc 46.62 agr 50.50 | kept  70.7% FLOPs  49.9% params  50.1%
+[    533s] ID (QR) + mask (uniform)                      70.0 -> acc 24.92 agr 26.38 | kept  54.5% FLOPs  30.0% params  29.8%
+[    535s] ID (QR) + LSQ (budget)                        30.0 -> acc 65.76 agr 77.64 | kept  88.4% FLOPs  70.0% params  79.7%
+[    537s] ID (QR) + LSQ (budget)                        50.0 -> acc 62.03 agr 71.16 | kept  78.1% FLOPs  50.0% params  61.1%
+[    539s] ID (QR) + LSQ (budget)                        70.0 -> acc 50.68 agr 56.37 | kept  55.3% FLOPs  30.0% params  31.8%
+[    540s] ID (QR) + mask (budget)                       30.0 -> acc 60.78 agr 68.42 | kept  88.4% FLOPs  70.0% params  79.7%
+[    542s] ID (QR) + mask (budget)                       50.0 -> acc 50.28 agr 55.13 | kept  78.1% FLOPs  50.0% params  61.1%
+[    544s] ID (QR) + mask (budget)                       70.0 -> acc 27.20 agr 29.14 | kept  55.3% FLOPs  30.0% params  31.8%
+[    546s] ThiNet + LSQ (uniform)                        30.0 -> acc 65.60 agr 77.97 | kept  83.6% FLOPs  70.2% params  69.9%
+[    548s] ThiNet + LSQ (uniform)                        50.0 -> acc 61.32 agr 70.48 | kept  70.7% FLOPs  49.9% params  50.1%
+[    550s] ThiNet + LSQ (uniform)                        70.0 -> acc 51.57 agr 56.78 | kept  54.5% FLOPs  30.0% params  29.8%
+[    552s] ThiNet + mask (uniform)                       30.0 -> acc 61.83 agr 71.09 | kept  83.6% FLOPs  70.2% params  69.9%
+[    554s] ThiNet + mask (uniform)                       50.0 -> acc 51.51 agr 57.14 | kept  70.7% FLOPs  49.9% params  50.1%
+[    555s] ThiNet + mask (uniform)                       70.0 -> acc 32.09 agr 34.15 | kept  54.5% FLOPs  30.0% params  29.8%
+[    557s] ThiNet + LSQ (budget)                         30.0 -> acc 65.24 agr 76.75 | kept  88.4% FLOPs  70.0% params  79.7%
+[    559s] ThiNet + LSQ (budget)                         50.0 -> acc 61.24 agr 69.66 | kept  78.1% FLOPs  50.0% params  61.1%
+[    561s] ThiNet + LSQ (budget)                         70.0 -> acc 50.95 agr 56.61 | kept  55.3% FLOPs  30.0% params  31.8%
+[    563s] ThiNet + mask (budget)                        30.0 -> acc 61.86 agr 70.48 | kept  88.4% FLOPs  70.0% params  79.7%
+[    565s] ThiNet + mask (budget)                        50.0 -> acc 53.07 agr 58.46 | kept  78.1% FLOPs  50.0% params  61.1%
+[    566s] ThiNet + mask (budget)                        70.0 -> acc 32.62 agr 34.54 | kept  55.3% FLOPs  30.0% params  31.8%
+[    568s] Top-score + LSQ (uniform)                     30.0 -> acc 65.72 agr 77.85 | kept  83.6% FLOPs  70.2% params  69.9%
+[    570s] Top-score + LSQ (uniform)                     50.0 -> acc 60.91 agr 69.79 | kept  70.7% FLOPs  49.9% params  50.1%
+[    572s] Top-score + LSQ (uniform)                     70.0 -> acc 49.22 agr 54.84 | kept  54.5% FLOPs  30.0% params  29.8%
+[    574s] Top-score + mask (uniform)                    30.0 -> acc 65.79 agr 77.56 | kept  83.6% FLOPs  70.2% params  69.9%
+[    576s] Top-score + mask (uniform)                    50.0 -> acc 55.28 agr 61.81 | kept  70.7% FLOPs  49.9% params  50.1%
+[    577s] Top-score + mask (uniform)                    70.0 -> acc 29.90 agr 31.92 | kept  54.5% FLOPs  30.0% params  29.8%
+[    579s] Top-score + LSQ (budget)                      30.0 -> acc 66.14 agr 77.69 | kept  88.4% FLOPs  70.0% params  79.7%
+[    581s] Top-score + LSQ (budget)                      50.0 -> acc 61.58 agr 70.61 | kept  78.1% FLOPs  50.0% params  61.1%
+[    583s] Top-score + LSQ (budget)                      70.0 -> acc 51.49 agr 57.81 | kept  55.3% FLOPs  30.0% params  31.8%
+[    585s] Top-score + mask (budget)                     30.0 -> acc 65.39 agr 75.73 | kept  88.4% FLOPs  70.0% params  79.7%
+[    586s] Top-score + mask (budget)                     50.0 -> acc 58.20 agr 65.62 | kept  78.1% FLOPs  50.0% params  61.1%
+[    588s] Top-score + mask (budget)                     70.0 -> acc 32.87 agr 35.48 | kept  55.3% FLOPs  30.0% params  31.8%
+[    597s] k-means + LSQ (uniform)                       30.0 -> acc 65.06 agr 75.70 | kept  83.6% FLOPs  70.2% params  69.9%
+[    605s] k-means + LSQ (uniform)                       50.0 -> acc 58.07 agr 65.78 | kept  70.7% FLOPs  49.9% params  50.1%
+[    611s] k-means + LSQ (uniform)                       70.0 -> acc 45.18 agr 49.55 | kept  54.5% FLOPs  30.0% params  29.8%
+[    620s] k-means + mask (uniform)                      30.0 -> acc 58.82 agr 66.45 | kept  83.6% FLOPs  70.2% params  69.9%
+[    627s] k-means + mask (uniform)                      50.0 -> acc 42.68 agr 45.99 | kept  70.7% FLOPs  49.9% params  50.1%
+[    634s] k-means + mask (uniform)                      70.0 -> acc 20.77 agr 21.83 | kept  54.5% FLOPs  30.0% params  29.8%
+[    638s] k-means + LSQ (budget)                        30.0 -> acc 64.48 agr 75.03 | kept  88.4% FLOPs  70.0% params  79.7%
+[    644s] k-means + LSQ (budget)                        50.0 -> acc 59.71 agr 67.41 | kept  78.1% FLOPs  50.0% params  61.1%
+[    650s] k-means + LSQ (budget)                        70.0 -> acc 45.71 agr 49.76 | kept  55.3% FLOPs  30.0% params  31.8%
+[    654s] k-means + mask (budget)                       30.0 -> acc 60.08 agr 67.75 | kept  88.4% FLOPs  70.0% params  79.7%
+[    660s] k-means + mask (budget)                       50.0 -> acc 48.47 agr 52.97 | kept  78.1% FLOPs  50.0% params  61.1%
+[    667s] k-means + mask (budget)                       70.0 -> acc 21.21 agr 22.35 | kept  55.3% FLOPs  30.0% params  31.8%
+[    667s] done; results in results/vgg16_cifar100_seed2/baselines_flops
+=== 2026-12-01T14:15:46-05:00 exit code 0

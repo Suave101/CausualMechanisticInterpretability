@@ -1,0 +1,59 @@
+=== 2026-12-01T13:51:48-05:00 job 307039_1 (307073) on gpu05 restart=0
+=== git 7e44f100a608b59dc2086255ac4595bc2e703c4a 45 dirty files
+=== plan hpc/plans/main.txt line 1
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --latency
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec  1 13:51:49 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   33C    P0             47W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      4s] resnet56_cifar10_seed0: teacher test acc 93.48% (4a0399b1345d); 125.5M MACs, 0.853M params, 27/55 prunable layers
+[      5s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (2032 units)...
+ablation scores (fast):   0%|          | 0/28 [00:00<?, ?block/s]ablation scores (fast):   7%|▋         | 2/28 [00:00<00:01, 15.71block/s]ablation scores (fast):  14%|█▍        | 4/28 [00:00<00:01, 12.25block/s]ablation scores (fast):  21%|██▏       | 6/28 [00:00<00:01, 12.22block/s]ablation scores (fast):  29%|██▊       | 8/28 [00:00<00:01, 12.94block/s]ablation scores (fast):  36%|███▌      | 10/28 [00:00<00:01, 14.22block/s]ablation scores (fast):  43%|████▎     | 12/28 [00:00<00:01, 12.70block/s]ablation scores (fast):  50%|█████     | 14/28 [00:01<00:01, 12.51block/s]ablation scores (fast):  57%|█████▋    | 16/28 [00:01<00:00, 13.08block/s]ablation scores (fast):  64%|██████▍   | 18/28 [00:01<00:00, 14.28block/s]ablation scores (fast):  71%|███████▏  | 20/28 [00:01<00:00, 14.69block/s]ablation scores (fast):  79%|███████▊  | 22/28 [00:01<00:00, 14.82block/s]ablation scores (fast):  89%|████████▉ | 25/28 [00:01<00:00, 17.21block/s]ablation scores (fast): 100%|██████████| 28/28 [00:01<00:00, 15.70block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_p256_int_causal_cache_fp32.pt
+[    219s] Causal + LSQ + budget (s=1)                   30.0 -> acc 88.99 agr 91.58 | kept  86.7% FLOPs  69.9% params  76.9%
+[    222s] Causal + LSQ + budget (s=1)                   50.0 -> acc 81.70 agr 83.30 | kept  78.0% FLOPs  49.8% params  59.7%
+[    226s] Causal + LSQ + budget (s=1)                   70.0 -> acc 63.89 agr 64.81 | kept  68.3% FLOPs  29.9% params  39.9%
+[    226s] profiling layer sensitivity lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[    450s] Causal + LSQ + budget (s=0.3)                 30.0 -> acc 86.18 agr 88.12 | kept  86.7% FLOPs  69.9% params  77.2%
+[    453s] Causal + LSQ + budget (s=0.3)                 50.0 -> acc 75.05 agr 76.62 | kept  75.3% FLOPs  49.9% params  52.1%
+[    456s] Causal + LSQ + budget (s=0.3)                 70.0 -> acc 55.80 agr 56.65 | kept  68.2% FLOPs  29.8% params  40.9%
+[    460s] Causal + LSQ                                  30.0 -> acc 86.78 agr 89.05 | kept  85.4% FLOPs  70.4% params  70.6%
+[    463s] Causal + LSQ                                  50.0 -> acc 72.86 agr 73.93 | kept  75.2% FLOPs  50.2% params  50.2%
+[    466s] Causal + LSQ                                  70.0 -> acc 44.65 agr 45.46 | kept  65.0% FLOPs  30.0% params  29.7%
+[    466s] profiling layer sensitivity sqrt_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[    691s] Causal + budget                               30.0 -> acc 86.26 agr 88.22 | kept  87.6% FLOPs  69.9% params  78.7%
+[    695s] Causal + budget                               50.0 -> acc 65.32 agr 66.46 | kept  76.2% FLOPs  50.0% params  52.6%
+[    698s] Causal + budget                               70.0 -> acc 41.84 agr 42.71 | kept  65.6% FLOPs  30.0% params  31.9%
+[    701s] Causal (fold)                                 30.0 -> acc 80.79 agr 82.46 | kept  85.4% FLOPs  70.4% params  70.6%
+[    705s] Causal (fold)                                 50.0 -> acc 62.43 agr 63.49 | kept  75.2% FLOPs  50.2% params  50.2%
+[    708s] Causal (fold)                                 70.0 -> acc 35.88 agr 36.35 | kept  65.0% FLOPs  30.0% params  29.7%
+[    711s] Top-score + LSQ (uniform)                     30.0 -> acc 90.19 agr 92.76 | kept  85.4% FLOPs  70.4% params  70.6%
+[    715s] Top-score + LSQ (uniform)                     50.0 -> acc 83.19 agr 85.02 | kept  75.2% FLOPs  50.2% params  50.2%
+[    718s] Top-score + LSQ (uniform)                     70.0 -> acc 58.85 agr 59.54 | kept  65.0% FLOPs  30.0% params  29.7%
+[    722s] k-means + LSQ                                 30.0 -> acc 86.73 agr 88.72 | kept  85.4% FLOPs  70.4% params  70.6%
+[    726s] k-means + LSQ                                 50.0 -> acc 75.71 agr 76.78 | kept  75.2% FLOPs  50.2% params  50.2%
+[    730s] k-means + LSQ                                 70.0 -> acc 46.05 agr 46.47 | kept  65.0% FLOPs  30.0% params  29.7%
+[    733s] Random + LSQ                                  30.0 -> acc 87.56 agr 90.19 | kept  85.4% FLOPs  70.4% params  70.6%
+[    736s] Random + LSQ                                  50.0 -> acc 71.83 agr 72.69 | kept  75.2% FLOPs  50.2% params  50.2%
+[    740s] Random + LSQ                                  70.0 -> acc 34.87 agr 35.51 | kept  65.0% FLOPs  30.0% params  29.7%
+[    740s] done; results in results/resnet56_cifar10_seed0/main_flops
+=== 2026-12-01T14:04:19-05:00 exit code 0

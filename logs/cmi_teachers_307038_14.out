@@ -1,0 +1,49 @@
+=== 2026-12-01T13:33:28-05:00 job 307038_14 (307071) on gpu05 restart=0
+=== git 7e44f100a608b59dc2086255ac4595bc2e703c4a 35 dirty files
+=== plan hpc/plans/teachers.txt line 14
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/train_teacher_cifar.py --model resnet18 --dataset cifar10 --seed 1 --epochs 200 --num_workers 11 --skip_existing
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec  1 13:33:28 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   44C    P0             51W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+Training resnet18/cifar10 seed 1 for 200 epochs -> checkpoints/v2/resnet18_cifar10_seed1.pth (bf16=True)
+  epoch   10/200 | loss 0.4541 | test acc 80.12% | 54s
+  epoch   20/200 | loss 0.3554 | test acc 82.58% | 108s
+  epoch   30/200 | loss 0.3177 | test acc 86.55% | 161s
+  epoch   40/200 | loss 0.2973 | test acc 81.31% | 214s
+  epoch   50/200 | loss 0.2815 | test acc 84.09% | 267s
+  epoch   60/200 | loss 0.2596 | test acc 87.76% | 320s
+  epoch   70/200 | loss 0.2442 | test acc 86.43% | 374s
+  epoch   80/200 | loss 0.2246 | test acc 86.14% | 427s
+  epoch   90/200 | loss 0.2020 | test acc 87.03% | 481s
+  epoch  100/200 | loss 0.1768 | test acc 87.43% | 534s
+  epoch  110/200 | loss 0.1528 | test acc 87.42% | 588s
+  epoch  120/200 | loss 0.1239 | test acc 90.06% | 642s
+  epoch  130/200 | loss 0.0927 | test acc 89.90% | 693s
+  epoch  140/200 | loss 0.0665 | test acc 91.59% | 746s
+  epoch  150/200 | loss 0.0424 | test acc 92.47% | 800s
+  epoch  160/200 | loss 0.0165 | test acc 93.42% | 853s
+  epoch  170/200 | loss 0.0039 | test acc 94.18% | 905s
+  epoch  180/200 | loss 0.0017 | test acc 94.68% | 958s
+  epoch  190/200 | loss 0.0015 | test acc 94.90% | 1011s
+  epoch  200/200 | loss 0.0015 | test acc 94.93% | 1065s
+Saved teacher to checkpoints/v2/resnet18_cifar10_seed1.pth (final test acc 94.93%; log checkpoints/v2/resnet18_cifar10_seed1.pth.log.json)
+=== 2026-12-01T13:51:24-05:00 exit code 0

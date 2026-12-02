@@ -1,0 +1,149 @@
+=== 2026-12-01T13:58:29-05:00 job 307041_1 (307089) on gpu06 restart=0
+=== git 7e44f100a608b59dc2086255ac4595bc2e703c4a 61 dirty files
+=== plan hpc/plans/ablations.txt line 1
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite ablations --budget_metric flops --num_workers 11 --eval_batch_size 256
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec  1 13:58:29 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:41:00.0 Off |                    0 |
+| N/A   39C    P0             52W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] resnet56_cifar10_seed0: teacher test acc 93.48% (4a0399b1345d); 125.5M MACs, 0.853M params, 27/55 prunable layers
+[      3s] profiling layer sensitivity lsq_s0.3_w0.0_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_p256_int_causal_cache_fp32.pt
+[    219s] abl:causal_weight=0.0                         30.0 -> acc 87.35 agr 89.05 | kept  87.7% FLOPs  70.0% params  80.5%
+[    222s] abl:causal_weight=0.0                         50.0 -> acc 78.04 agr 79.68 | kept  76.4% FLOPs  49.9% params  55.0%
+[    225s] abl:causal_weight=0.0                         70.0 -> acc 53.75 agr 54.69 | kept  68.8% FLOPs  30.0% params  42.3%
+[    225s] profiling layer sensitivity lsq_s0.3_w0.25_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[    449s] abl:causal_weight=0.25                        30.0 -> acc 86.02 agr 87.96 | kept  86.8% FLOPs  69.9% params  77.8%
+[    452s] abl:causal_weight=0.25                        50.0 -> acc 75.46 agr 77.00 | kept  75.7% FLOPs  50.0% params  53.5%
+[    455s] abl:causal_weight=0.25                        70.0 -> acc 56.62 agr 57.70 | kept  68.3% FLOPs  30.0% params  41.1%
+[    455s] profiling layer sensitivity lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[    679s] abl:causal_weight=0.5                         30.0 -> acc 88.04 agr 90.20 | kept  87.2% FLOPs  69.9% params  76.1%
+[    682s] abl:causal_weight=0.5                         50.0 -> acc 74.42 agr 75.82 | kept  75.8% FLOPs  49.9% params  52.2%
+[    685s] abl:causal_weight=0.5                         70.0 -> acc 54.25 agr 55.22 | kept  66.8% FLOPs  30.0% params  35.9%
+[    685s] profiling layer sensitivity lsq_s0.3_w0.75_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[    909s] abl:causal_weight=0.75                        30.0 -> acc 87.10 agr 89.17 | kept  86.6% FLOPs  69.9% params  75.8%
+[    912s] abl:causal_weight=0.75                        50.0 -> acc 78.51 agr 79.88 | kept  77.1% FLOPs  50.0% params  57.1%
+[    915s] abl:causal_weight=0.75                        70.0 -> acc 53.61 agr 54.50 | kept  66.8% FLOPs  29.8% params  37.2%
+[    915s] profiling layer sensitivity lsq_s0.3_w1.0_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   1140s] abl:causal_weight=1.0                         30.0 -> acc 88.60 agr 90.72 | kept  88.4% FLOPs  69.9% params  81.2%
+[   1143s] abl:causal_weight=1.0                         50.0 -> acc 75.99 agr 77.83 | kept  78.0% FLOPs  49.9% params  59.0%
+[   1146s] abl:causal_weight=1.0                         70.0 -> acc 60.42 agr 61.27 | kept  68.2% FLOPs  30.0% params  40.4%
+[   1146s] profiling layer sensitivity lsq_s0.0_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   1373s] abl:reserve_share=0.0                         30.0 -> acc 87.39 agr 89.45 | kept  88.5% FLOPs  69.9% params  80.9%
+[   1376s] abl:reserve_share=0.0                         50.0 -> acc 74.71 agr 76.10 | kept  78.3% FLOPs  49.9% params  62.1%
+[   1379s] abl:reserve_share=0.0                         70.0 -> acc 44.17 agr 44.82 | kept  67.1% FLOPs  29.8% params  37.5%
+[   1381s] abl:reserve_share=0.3                         30.0 -> acc 88.04 agr 90.20 | kept  87.2% FLOPs  69.9% params  76.1%
+[   1384s] abl:reserve_share=0.3                         50.0 -> acc 74.42 agr 75.82 | kept  75.8% FLOPs  49.9% params  52.2%
+[   1387s] abl:reserve_share=0.3                         70.0 -> acc 54.25 agr 55.22 | kept  66.8% FLOPs  30.0% params  35.9%
+[   1387s] profiling layer sensitivity lsq_s0.5_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   1614s] abl:reserve_share=0.5                         30.0 -> acc 88.94 agr 91.16 | kept  87.0% FLOPs  69.9% params  77.3%
+[   1617s] abl:reserve_share=0.5                         50.0 -> acc 78.60 agr 79.80 | kept  77.3% FLOPs  50.0% params  57.0%
+[   1620s] abl:reserve_share=0.5                         70.0 -> acc 53.67 agr 54.36 | kept  66.8% FLOPs  29.9% params  35.2%
+[   1620s] profiling layer sensitivity lsq_s0.7_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   1845s] abl:reserve_share=0.7                         30.0 -> acc 89.05 agr 91.36 | kept  87.6% FLOPs  70.0% params  77.0%
+[   1848s] abl:reserve_share=0.7                         50.0 -> acc 82.58 agr 84.19 | kept  77.9% FLOPs  49.9% params  58.6%
+[   1851s] abl:reserve_share=0.7                         70.0 -> acc 58.56 agr 59.04 | kept  66.7% FLOPs  29.8% params  35.3%
+[   1851s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   2078s] abl:reserve_share=1.0                         30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   2081s] abl:reserve_share=1.0                         50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   2084s] abl:reserve_share=1.0                         70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   2084s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p64_c2048 (27 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (2032 units)...
+ablation scores (fast):   0%|          | 0/28 [00:00<?, ?block/s]ablation scores (fast):  18%|█▊        | 5/28 [00:00<00:00, 45.81block/s]ablation scores (fast):  39%|███▉      | 11/28 [00:00<00:00, 50.10block/s]ablation scores (fast):  61%|██████    | 17/28 [00:00<00:00, 50.94block/s]ablation scores (fast):  86%|████████▌ | 24/28 [00:00<00:00, 56.27block/s]ablation scores (fast): 100%|██████████| 28/28 [00:00<00:00, 59.44block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_p64_int_causal_cache_fp32.pt
+[   2316s] abl:profile_samples=64                        30.0 -> acc 89.13 agr 91.29 | kept  89.4% FLOPs  69.9% params  83.5%
+[   2319s] abl:profile_samples=64                        50.0 -> acc 83.28 agr 84.89 | kept  79.0% FLOPs  50.0% params  63.8%
+[   2322s] abl:profile_samples=64                        70.0 -> acc 67.61 agr 68.45 | kept  68.6% FLOPs  30.0% params  42.1%
+[   2324s] abl:profile_samples=256                       30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   2327s] abl:profile_samples=256                       50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   2330s] abl:profile_samples=256                       70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   2330s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p1024_c2048 (27 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (2032 units)...
+ablation scores (fast):   0%|          | 0/28 [00:00<?, ?block/s]ablation scores (fast):   7%|▋         | 2/28 [00:00<00:05,  4.62block/s]ablation scores (fast):  11%|█         | 3/28 [00:00<00:07,  3.46block/s]ablation scores (fast):  14%|█▍        | 4/28 [00:01<00:07,  3.14block/s]ablation scores (fast):  18%|█▊        | 5/28 [00:01<00:07,  3.06block/s]ablation scores (fast):  21%|██▏       | 6/28 [00:01<00:07,  3.09block/s]ablation scores (fast):  25%|██▌       | 7/28 [00:02<00:06,  3.18block/s]ablation scores (fast):  29%|██▊       | 8/28 [00:02<00:06,  3.33block/s]ablation scores (fast):  32%|███▏      | 9/28 [00:02<00:05,  3.53block/s]ablation scores (fast):  36%|███▌      | 10/28 [00:02<00:04,  3.79block/s]ablation scores (fast):  39%|███▉      | 11/28 [00:03<00:05,  3.28block/s]ablation scores (fast):  43%|████▎     | 12/28 [00:03<00:05,  3.09block/s]ablation scores (fast):  46%|████▋     | 13/28 [00:03<00:04,  3.04block/s]ablation scores (fast):  50%|█████     | 14/28 [00:04<00:04,  3.07block/s]ablation scores (fast):  54%|█████▎    | 15/28 [00:04<00:04,  3.17block/s]ablation scores (fast):  57%|█████▋    | 16/28 [00:04<00:03,  3.34block/s]ablation scores (fast):  61%|██████    | 17/28 [00:05<00:03,  3.56block/s]ablation scores (fast):  64%|██████▍   | 18/28 [00:05<00:02,  3.84block/s]ablation scores (fast):  68%|██████▊   | 19/28 [00:05<00:02,  4.19block/s]ablation scores (fast):  71%|███████▏  | 20/28 [00:05<00:02,  3.78block/s]ablation scores (fast):  75%|███████▌  | 21/28 [00:06<00:01,  3.69block/s]ablation scores (fast):  79%|███████▊  | 22/28 [00:06<00:01,  3.79block/s]ablation scores (fast):  82%|████████▏ | 23/28 [00:06<00:01,  4.03block/s]ablation scores (fast):  86%|████████▌ | 24/28 [00:06<00:00,  4.41block/s]ablation scores (fast):  89%|████████▉ | 25/28 [00:06<00:00,  4.99block/s]ablation scores (fast):  93%|█████████▎| 26/28 [00:06<00:00,  5.84block/s]ablation scores (fast): 100%|██████████| 28/28 [00:07<00:00,  3.95block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_p1024_int_causal_cache_fp32.pt
+[   2577s] abl:profile_samples=1024                      30.0 -> acc 90.31 agr 92.64 | kept  89.0% FLOPs  69.9% params  81.4%
+[   2580s] abl:profile_samples=1024                      50.0 -> acc 84.70 agr 86.39 | kept  80.1% FLOPs  49.9% params  66.9%
+[   2582s] abl:profile_samples=1024                      70.0 -> acc 63.27 agr 64.26 | kept  69.7% FLOPs  29.9% params  44.0%
+[   2582s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p4096_c2048 (27 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (2032 units)...
+ablation scores (fast):   0%|          | 0/28 [00:00<?, ?block/s]ablation scores (fast):   7%|▋         | 2/28 [00:01<00:22,  1.16block/s]ablation scores (fast):  11%|█         | 3/28 [00:03<00:28,  1.15s/block]ablation scores (fast):  14%|█▍        | 4/28 [00:04<00:30,  1.26s/block]ablation scores (fast):  18%|█▊        | 5/28 [00:06<00:29,  1.29s/block]ablation scores (fast):  21%|██▏       | 6/28 [00:07<00:28,  1.28s/block]ablation scores (fast):  25%|██▌       | 7/28 [00:08<00:25,  1.24s/block]ablation scores (fast):  29%|██▊       | 8/28 [00:09<00:23,  1.18s/block]ablation scores (fast):  32%|███▏      | 9/28 [00:10<00:21,  1.11s/block]ablation scores (fast):  36%|███▌      | 10/28 [00:11<00:18,  1.04s/block]ablation scores (fast):  39%|███▉      | 11/28 [00:12<00:20,  1.20s/block]ablation scores (fast):  43%|████▎     | 12/28 [00:14<00:20,  1.27s/block]ablation scores (fast):  46%|████▋     | 13/28 [00:15<00:19,  1.29s/block]ablation scores (fast):  50%|█████     | 14/28 [00:16<00:17,  1.28s/block]ablation scores (fast):  54%|█████▎    | 15/28 [00:18<00:16,  1.23s/block]ablation scores (fast):  57%|█████▋    | 16/28 [00:19<00:14,  1.17s/block]ablation scores (fast):  61%|██████    | 17/28 [00:20<00:12,  1.10s/block]ablation scores (fast):  64%|██████▍   | 18/28 [00:20<00:10,  1.02s/block]ablation scores (fast):  68%|██████▊   | 19/28 [00:21<00:08,  1.07block/s]ablation scores (fast):  71%|███████▏  | 20/28 [00:22<00:08,  1.04s/block]ablation scores (fast):  75%|███████▌  | 21/28 [00:23<00:07,  1.06s/block]ablation scores (fast):  79%|███████▊  | 22/28 [00:24<00:06,  1.03s/block]ablation scores (fast):  82%|████████▏ | 23/28 [00:25<00:04,  1.03block/s]ablation scores (fast):  86%|████████▌ | 24/28 [00:26<00:03,  1.13block/s]ablation scores (fast):  89%|████████▉ | 25/28 [00:27<00:02,  1.28block/s]ablation scores (fast):  93%|█████████▎| 26/28 [00:27<00:01,  1.50block/s]ablation scores (fast):  96%|█████████▋| 27/28 [00:27<00:00,  1.84block/s]ablation scores (fast): 100%|██████████| 28/28 [00:27<00:00,  2.42block/s]ablation scores (fast): 100%|██████████| 28/28 [00:27<00:00,  1.01block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_p4096_int_causal_cache_fp32.pt
+[   2848s] abl:profile_samples=4096                      30.0 -> acc 88.66 agr 91.08 | kept  87.9% FLOPs  69.8% params  79.2%
+[   2851s] abl:profile_samples=4096                      50.0 -> acc 83.42 agr 84.91 | kept  78.7% FLOPs  49.9% params  62.5%
+[   2854s] abl:profile_samples=4096                      70.0 -> acc 62.74 agr 63.35 | kept  66.9% FLOPs  30.0% params  36.0%
+[   2854s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c256 (27 layers)...
+[   3094s] abl:calib_samples=256                         30.0 -> acc 89.92 agr 92.49 | kept  87.9% FLOPs  70.0% params  78.7%
+[   3097s] abl:calib_samples=256                         50.0 -> acc 83.32 agr 85.01 | kept  77.9% FLOPs  50.0% params  59.0%
+[   3099s] abl:calib_samples=256                         70.0 -> acc 61.45 agr 62.49 | kept  68.9% FLOPs  30.0% params  41.7%
+[   3102s] abl:calib_samples=2048                        30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   3105s] abl:calib_samples=2048                        50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   3108s] abl:calib_samples=2048                        70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   3108s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c8192 (27 layers)...
+[   3353s] abl:calib_samples=8192                        30.0 -> acc 89.03 agr 91.20 | kept  89.6% FLOPs  69.9% params  85.2%
+[   3356s] abl:calib_samples=8192                        50.0 -> acc 80.76 agr 82.08 | kept  79.6% FLOPs  50.0% params  65.5%
+[   3358s] abl:calib_samples=8192                        70.0 -> acc 63.81 agr 65.01 | kept  67.7% FLOPs  30.0% params  38.0%
+[   3358s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.0001_bnfull_p256_c2048 (27 layers)...
+[   3595s] abl:ridge=0.0001                              30.0 -> acc 89.02 agr 91.16 | kept  89.4% FLOPs  69.9% params  84.2%
+[   3598s] abl:ridge=0.0001                              50.0 -> acc 81.49 agr 83.02 | kept  81.6% FLOPs  49.9% params  71.7%
+[   3601s] abl:ridge=0.0001                              70.0 -> acc 66.09 agr 66.98 | kept  68.8% FLOPs  29.8% params  42.5%
+[   3604s] abl:ridge=0.001                               30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   3607s] abl:ridge=0.001                               50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   3609s] abl:ridge=0.001                               70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   3609s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.01_bnfull_p256_c2048 (27 layers)...
+[   3843s] abl:ridge=0.01                                30.0 -> acc 89.24 agr 91.30 | kept  87.7% FLOPs  69.8% params  78.2%
+[   3846s] abl:ridge=0.01                                50.0 -> acc 80.20 agr 81.45 | kept  79.0% FLOPs  49.9% params  61.8%
+[   3849s] abl:ridge=0.01                                70.0 -> acc 61.77 agr 62.35 | kept  67.9% FLOPs  30.0% params  40.3%
+[   3851s] abl:bn_recal=full                             30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   3854s] abl:bn_recal=full                             50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   3857s] abl:bn_recal=full                             70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   3857s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnmean_p256_c2048 (27 layers)...
+[   4094s] abl:bn_recal=mean                             30.0 -> acc 90.00 agr 92.80 | kept  88.7% FLOPs  69.8% params  82.1%
+[   4096s] abl:bn_recal=mean                             50.0 -> acc 64.29 agr 65.37 | kept  79.6% FLOPs  50.0% params  65.9%
+[   4099s] abl:bn_recal=mean                             70.0 -> acc 19.97 agr 20.18 | kept  69.0% FLOPs  29.9% params  43.1%
+[   4099s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnnone_p256_c2048 (27 layers)...
+[   4116s] abl:bn_recal=none                             30.0 -> acc 89.26 agr 92.49 | kept  89.0% FLOPs  69.9% params  83.8%
+[   4117s] abl:bn_recal=none                             50.0 -> acc 65.05 agr 66.46 | kept  79.0% FLOPs  49.9% params  63.3%
+[   4119s] abl:bn_recal=none                             70.0 -> acc 12.83 agr 12.55 | kept  67.6% FLOPs  29.9% params  38.1%
+[   4121s] abl:fold=lsq                                  30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   4124s] abl:fold=lsq                                  50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   4127s] abl:fold=lsq                                  70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   4127s] profiling layer sensitivity sqrt_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+[   4361s] abl:fold=sqrt                                 30.0 -> acc 89.36 agr 91.35 | kept  88.1% FLOPs  69.9% params  80.2%
+[   4364s] abl:fold=sqrt                                 50.0 -> acc 79.29 agr 80.85 | kept  79.3% FLOPs  49.9% params  62.3%
+[   4367s] abl:fold=sqrt                                 70.0 -> acc 53.54 agr 54.36 | kept  70.7% FLOPs  29.9% params  48.2%
+[   4370s] abl:fold=none                                 30.0 -> acc 88.93 agr 91.02 | kept  85.7% FLOPs  69.9% params  71.2%
+[   4372s] abl:fold=none                                 50.0 -> acc 82.12 agr 83.47 | kept  77.9% FLOPs  49.9% params  59.9%
+[   4375s] abl:fold=none                                 70.0 -> acc 63.51 agr 64.41 | kept  68.2% FLOPs  29.9% params  39.3%
+[   4378s] abl:objective=kl                              30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   4381s] abl:objective=kl                              50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   4383s] abl:objective=kl                              70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   4383s] profiling layer sensitivity lsq_s1.0_w0.5_acc_r0.001_bnfull_p256_c2048 (27 layers)...
+[   4620s] abl:objective=acc                             30.0 -> acc 82.62 agr 84.29 | kept  92.7% FLOPs  70.0% params  94.1%
+[   4623s] abl:objective=acc                             50.0 -> acc 76.79 agr 78.29 | kept  84.3% FLOPs  49.9% params  82.5%
+[   4625s] abl:objective=acc                             70.0 -> acc 61.95 agr 62.59 | kept  67.9% FLOPs  30.0% params  39.6%
+[   4628s] abl:allocator=greedy                          30.0 -> acc 89.44 agr 91.69 | kept  85.7% FLOPs  69.9% params  71.2%
+[   4631s] abl:allocator=greedy                          50.0 -> acc 83.84 agr 85.32 | kept  77.9% FLOPs  49.9% params  59.9%
+[   4634s] abl:allocator=greedy                          70.0 -> acc 67.58 agr 68.50 | kept  68.2% FLOPs  29.9% params  39.3%
+[   4637s] abl:allocator=dp                              30.0 -> acc 89.72 agr 91.94 | kept  87.7% FLOPs  69.9% params  80.1%
+[   4639s] abl:allocator=dp                              50.0 -> acc 85.19 agr 87.00 | kept  81.1% FLOPs  49.8% params  70.9%
+[   4642s] abl:allocator=dp                              70.0 -> acc 66.84 agr 67.72 | kept  68.0% FLOPs  29.5% params  40.0%
+[   4643s] done; results in results/resnet56_cifar10_seed0/ablations_flops
+=== 2026-12-01T15:15:59-05:00 exit code 0

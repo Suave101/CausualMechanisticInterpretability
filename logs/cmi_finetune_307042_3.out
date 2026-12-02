@@ -1,0 +1,46 @@
+=== 2026-12-01T14:04:28-05:00 job 307042_3 (307102) on gpu08 restart=0
+=== git 7e44f100a608b59dc2086255ac4595bc2e703c4a 77 dirty files
+=== plan hpc/plans/finetune.txt line 3
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 2 --suite finetune --budget_metric flops --num_workers 11 --eval_batch_size 256 --finetune_epochs 20
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec  1 14:04:28 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   45C    P0             50W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] resnet56_cifar10_seed2: teacher test acc 93.58% (295fcfdb8047); 125.5M MACs, 0.853M params, 27/55 prunable layers
+[      3s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (27 layers)...
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed2_295fcfdb8047_p256_int_causal_cache_fp32.pt
+[   1879s] Causal + LSQ + budget (s=1) + KD20            30.0 -> acc 89.92 agr 92.37 | kept  88.0% FLOPs  69.9% params  80.7% | ft 93.14
+[   3561s] Causal + LSQ + budget (s=1) + KD20            50.0 -> acc 83.05 agr 84.61 | kept  78.1% FLOPs  49.9% params  59.4% | ft 91.70
+[   5222s] Causal + LSQ + budget (s=1) + KD20            70.0 -> acc 65.35 agr 65.99 | kept  68.0% FLOPs  30.0% params  37.7% | ft 90.14
+[   6876s] Taylor-FO + LSQ (budget) + KD20               30.0 -> acc 89.40 agr 91.90 | kept  88.0% FLOPs  69.9% params  80.7% | ft 93.15
+[   8577s] Taylor-FO + LSQ (budget) + KD20               50.0 -> acc 81.58 agr 83.24 | kept  78.1% FLOPs  49.9% params  59.4% | ft 92.45
+[  10276s] Taylor-FO + LSQ (budget) + KD20               70.0 -> acc 65.43 agr 66.28 | kept  68.0% FLOPs  30.0% params  37.7% | ft 90.86
+[  11953s] CHIP + LSQ (budget) + KD20                    30.0 -> acc 88.56 agr 91.09 | kept  88.0% FLOPs  69.9% params  80.7% | ft 93.18
+[  13629s] CHIP + LSQ (budget) + KD20                    50.0 -> acc 79.75 agr 81.14 | kept  78.1% FLOPs  49.9% params  59.4% | ft 92.03
+[  15326s] CHIP + LSQ (budget) + KD20                    70.0 -> acc 59.83 agr 60.31 | kept  68.0% FLOPs  30.0% params  37.7% | ft 90.77
+[  16990s] L1-norm + LSQ (budget) + KD20                 30.0 -> acc 88.97 agr 91.46 | kept  88.0% FLOPs  69.9% params  80.7% | ft 92.92
+[  18687s] L1-norm + LSQ (budget) + KD20                 50.0 -> acc 82.58 agr 83.85 | kept  78.1% FLOPs  49.9% params  59.4% | ft 92.49
+[  20391s] L1-norm + LSQ (budget) + KD20                 70.0 -> acc 59.57 agr 60.29 | kept  68.0% FLOPs  30.0% params  37.7% | ft 90.58
+[  22094s] ID (QR) + LSQ (budget) + KD20                 30.0 -> acc 86.96 agr 89.17 | kept  88.0% FLOPs  69.9% params  80.7% | ft 93.10
+[  23815s] ID (QR) + LSQ (budget) + KD20                 50.0 -> acc 77.74 agr 79.31 | kept  78.1% FLOPs  49.9% params  59.4% | ft 92.15
+[  25469s] ID (QR) + LSQ (budget) + KD20                 70.0 -> acc 57.85 agr 58.80 | kept  68.0% FLOPs  30.0% params  37.7% | ft 90.82
+[  25470s] done; results in results/resnet56_cifar10_seed2/finetune_flops
+=== 2026-12-01T21:09:04-05:00 exit code 0
