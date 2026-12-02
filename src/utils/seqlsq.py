@@ -1,0 +1,182 @@
+"""
+Sequential (error-propagating) least-squares repair.
+
+The default LSQ repair (CausalRestructuringMethod.apply_lsq_reconstruction) rebuilds each consumer from the
+*teacher's* activation statistics of its own layer, independently of every other layer. Errors introduced
+upstream are never compensated. Here every conv/linear is refit front to back on the inputs it actually
+receives in the *pruned* network (masked forward of the student built so far), regressing onto the
+teacher's output of the same module (OBC / SparseGPT / ThiNet-style layer-wise reconstruction):
+
+    min_W  sum_{n, p} || W x^S_{n,p} + c - y^T_{n,p} ||^2 + lam ||W||^2
+
+x^S are the student's input patches (unfolded conv receptive fields, dropped channels are all-zero so their
+weights are 0), y^T the teacher's pre-BN conv (or classifier) outputs. The intercept c goes into the
+following BatchNorm's running mean (conv) or the bias (linear), so the teacher's BN statistics stay valid
+and no BN recalibration is needed.
+
+scope   "consumers": refit only the consumers of pruned layers (+ the classifier)
+        "all":       refit every producer from the first pruned layer on (+ the classifier)
+target  "local":  y^T is the teacher's output of the same module
+        "stream": (ResNet residual-stream producers) the target additionally absorbs the drift of the block's
+                  shortcut, so that bn2(conv2(a^S)) + shortcut(x^S) ~= bn2(conv2(a^T)) + shortcut(x^T)
+"""
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+from src.utils.structure import get_specs
+
+
+class _Stop(Exception):
+    pass
+
+
+def _patches(mod, x):
+    """Rows = one receptive field (conv) or one sample (linear)."""
+    if isinstance(mod, nn.Conv2d):
+        u = F.unfold(x, mod.kernel_size, dilation=mod.dilation, padding=mod.padding, stride=mod.stride)
+        return u.transpose(1, 2).reshape(-1, u.shape[1])
+    return x.reshape(x.shape[0], -1)
+
+
+def _rows(y):
+    return y.permute(0, 2, 3, 1).reshape(-1, y.shape[1]) if y.dim() == 4 else y
+
+
+def _capture(model, x, mask, mods, kind):
+    """Inputs (kind='in') or outputs (kind='out') of `mods` for one forward; stops after the last one."""
+    got, hooks = {}, []
+    last = mods[-1]
+    for m in mods:
+        if kind == "in":
+            def fn(mod, inp, m=m):
+                got[m] = inp[0]
+                if m is last:
+                    raise _Stop
+            hooks.append(m.register_forward_pre_hook(fn))
+        else:
+            def fn(mod, inp, out, m=m):
+                got[m] = out
+                if m is last:
+                    raise _Stop
+            hooks.append(m.register_forward_hook(fn))
+    try:
+        if mask is None:
+            model(x)
+        else:
+            model.forward_with_mask(x, mask)
+    except _Stop:
+        pass
+    finally:
+        for h in hooks:
+            h.remove()
+    return [got[m] for m in mods]
+
+
+def _block_of(model, conv):
+    """Residual block whose conv2 is `conv` (ResNet-56 BasicBlockA in model.blocks, or the torchvision-style
+    BasicBlock of ResNet-18 in layer1..4); needs conv1 (whose input is the block input) and shortcut()."""
+    for blk in model.modules():
+        if getattr(blk, "conv2", None) is conv and hasattr(blk, "conv1") and callable(getattr(blk, "shortcut", None)):
+            return blk
+    return None
+
+
+def _head(model):
+    """Final linear classifier (ResNet-56/VGG: .classifier, ResNet-18: .linear)."""
+    for name in ("classifier", "linear", "fc"):
+        m = getattr(model, name, None)
+        if isinstance(m, nn.Linear):
+            return m
+    return None
+
+
+@torch.no_grad()
+def sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers", target="local", ridge=1e-3,
+                     batch=128, classifier=True, min_bn_scale=1e-6):
+    """
+    student: deep copy of the teacher (any prior repair applied or not; refit modules are overwritten)
+    mask:    full-length unit mask of the pruned model (student.forward_with_mask)
+    calib_x: calibration images (tensor, on the model's device)
+    kept:    {layer: kept local indices} (only used to decide which modules need refitting)
+    Returns {module index: relative residual of the fit} for diagnostics.
+    """
+    student.eval()
+    teacher.eval()
+    specs_s, specs_t = get_specs(student), get_specs(teacher)
+    sizes = [s["producer"].weight.shape[0] for s in specs_s]
+    pruned = [l for l in range(len(sizes)) if l in kept and len(kept[l]) < sizes[l]]
+    if not pruned:
+        return {}
+    first = min(pruned)
+    bn_of = {id(s["producer"]): s["bn"] for s in specs_s}
+    # (student module, teacher module, residual-stream producer?)
+    todo = []
+    if scope == "all":
+        for l in range(first, len(specs_s)):
+            todo.append((specs_s[l]["producer"], specs_t[l]["producer"], specs_s[l]["coupled"]))
+    elif scope == "consumers":
+        prod_s = [s["producer"] for s in specs_s]
+        prod_t = [s["producer"] for s in specs_t]
+        for l in pruned:
+            for c in specs_s[l]["consumers"]:
+                if c in prod_s:
+                    j = prod_s.index(c)
+                    todo.append((c, prod_t[j], specs_s[j]["coupled"]))
+        todo.sort(key=lambda t: [s["producer"] for s in specs_s].index(t[0]))
+    else:
+        raise ValueError(scope)
+    if classifier and _head(student) is not None:
+        todo.append((_head(student), _head(teacher), False))
+    # de-duplicate, keep order
+    seen, uniq = set(), []
+    for t in todo:
+        if id(t[0]) not in seen:
+            seen.add(id(t[0]))
+            uniq.append(t)
+    todo = uniq
+
+    report = {}
+    for i, (ms, mt, coupled) in enumerate(todo):
+        blk_s = _block_of(student, ms) if (target == "stream" and coupled) else None
+        blk_t = _block_of(teacher, mt) if blk_s is not None else None
+        bn = bn_of.get(id(ms))
+        G = C = None
+        ysq = 0.0
+        for b0 in range(0, calib_x.shape[0], batch):
+            x = calib_x[b0:b0 + batch]
+            if blk_s is not None:
+                xs, xin_s = _capture(student, x, mask, [blk_s.conv1, ms], "in")
+                (xin_t,) = _capture(teacher, x, None, [blk_t.conv1], "in")
+            else:
+                (xin_s,) = _capture(student, x, mask, [ms], "in")
+            (yt,) = _capture(teacher, x, None, [mt], "out")
+            if blk_s is not None:
+                # bn2(z) + s_S = bn2(z_T) + s_T  <=>  z = z_T + (s_T - s_S) * sqrt(var + eps) / gamma
+                scale = (bn.weight / torch.sqrt(bn.running_var + bn.eps))
+                scale = torch.where(scale.abs() < min_bn_scale, torch.full_like(scale, min_bn_scale), scale)
+                drift = blk_t.shortcut(xin_t) - blk_s.shortcut(xs)
+                yt = yt + drift / scale.view(1, -1, 1, 1)
+            X = _patches(ms, xin_s).float()
+            X = torch.cat([X, torch.ones(X.shape[0], 1, device=X.device)], 1)
+            Y = _rows(yt).float()
+            g, c = (X.T @ X).double(), (X.T @ Y).double()
+            G = g if G is None else G + g
+            C = c if C is None else C + c
+            ysq += float((Y.double() ** 2).sum())
+        D = G.shape[0] - 1
+        lam = ridge * torch.trace(G[:D, :D]) / max(1, D) + 1e-12
+        reg = torch.full((D + 1,), float(lam), dtype=G.dtype, device=G.device)
+        reg[D] = 0.0
+        Wb = torch.linalg.solve(G + torch.diag(reg), C)  # (D+1, out)
+        W, c = Wb[:D].T, Wb[D]
+        resid = ysq - 2 * float((Wb * C).sum()) + float((Wb * (G @ Wb)).sum())
+        report[i] = resid / max(ysq, 1e-12)
+        ms.weight.data.copy_(W.reshape(ms.weight.shape).to(ms.weight.dtype))
+        if getattr(ms, "bias", None) is not None:
+            ms.bias.data.copy_(c.to(ms.bias.dtype))
+        elif bn is not None:
+            bn.running_mean.data -= c.to(bn.running_mean.dtype)
+        else:
+            raise RuntimeError("no place for the intercept")
+    return report

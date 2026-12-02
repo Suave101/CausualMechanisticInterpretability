@@ -1,0 +1,36 @@
+{
+ "student": "deepabstract:50",
+ "eps": 0.02,
+ "n_undecided_in_pilot": 3,
+ "timeout_s": 60.0,
+ "device": "cpu",
+ "rows": [
+  {
+   "point": 18,
+   "test_index": 18,
+   "result": "unsat",
+   "verdict": "verified",
+   "wall_s": 6.994385242462158,
+   "returncode": 0,
+   "tail": ""
+  },
+  {
+   "point": 33,
+   "test_index": 33,
+   "result": "unsat",
+   "verdict": "verified",
+   "wall_s": 4.289433717727661,
+   "returncode": 0,
+   "tail": ""
+  },
+  {
+   "point": 81,
+   "test_index": 81,
+   "result": "unsat",
+   "verdict": "verified",
+   "wall_s": 4.778412342071533,
+   "returncode": 0,
+   "tail": ""
+  }
+ ]
+}

@@ -8,6 +8,10 @@ Groups rows by (model, dataset, budget metric, config, target) and reports mean 
 seeds (ImageNet: calibration seeds). A config that appears in several suites of the same run (e.g. the
 main and baselines suites) is counted once per seed.
 
+Rows produced with the sequential LSQ refit (--seq_refit != none; the row carries "seq_refit") are renamed so they
+never merge with the paper rows: "<config> + seq" for the recommended setting (all, stream, ridge 1e-3, 2048
+samples, bn none), otherwise "abl:seq[<differing settings>] <config>" (reported with the ablations).
+
 Statistics: for every (model, dataset, metric) our configuration (--ours) is compared with every other
 config on the pairs (seed, target) where both exist: paired t-test and Wilcoxon signed-rank on the
 accuracy differences, Holm-corrected over the configs compared within the group (scipy.stats).
@@ -30,6 +34,21 @@ DISPLAY = {"resnet18": "ResNet-18", "resnet50": "ResNet-50", "resnet56": "ResNet
            "cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "uci_digits": "UCI digits", "imagenet": "ImageNet"}
 
 
+SEQ_DEFAULT = {"scope": "all", "target": "stream", "ridge": 1e-3, "samples": 2048, "bn": "none"}
+
+
+def seq_config_name(config, seq):
+    """Display name of a row produced with the sequential refit; seq = [scope, target, ridge, samples, bn]."""
+    if not seq:
+        return config
+    vals = dict(zip(("scope", "target", "ridge", "samples", "bn"), seq))
+    diff = [f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in vals.items() if SEQ_DEFAULT[k] != v]
+    if not diff:
+        return f"{config} + seq"
+    base = config[4:] if config.startswith("abl:") else config
+    return f"abl:seq[{','.join(diff)}] {base}"
+
+
 def load_states(roots, include_smoke=False):
     states = []
     for root in roots:
@@ -44,6 +63,10 @@ def load_states(roots, include_smoke=False):
             if st.get("config", {}).get("smoke") and not include_smoke:
                 continue
             st["_path"] = p
+            for r in st.get("results", []):
+                if r.get("seq_refit") and not r.get("_seq_named"):
+                    r["config"] = seq_config_name(r["config"], r["seq_refit"])
+                    r["_seq_named"] = True
             st.setdefault("suite", "main")
             st.setdefault("budget_metric", "units")
             st.setdefault("dataset", "cifar10")
@@ -154,7 +177,7 @@ def cost_table(states):
                 out[g][kk].append(v)
         for r in st["results"]:
             for stage, v in r.get("timings", {}).items():
-                out[g][f"{r.get('method', r['config'])}:{stage}"].append(v)
+                out[g][f"{r.get('method', r['config'])}{'+seq' if r.get('seq_refit') else ''}:{stage}"].append(v)
     return {g: {k: mstd(v) for k, v in d.items()} for g, d in out.items()}
 
 
@@ -258,6 +281,8 @@ def plots(summary, out_dir, ours=OURS):
         main = [c for c in G["configs"] if not c.startswith("abl:") and "+ mask" not in c and "KD" not in c]
         lsq_budget = [c for c in main if c.endswith("(budget)") and "LSQ" in c]
         sel = [ours] + lsq_budget if lsq_budget else main
+        if ours + " + seq" in G["configs"] and ours + " + seq" not in sel:
+            sel = [ours, ours + " + seq"] + [c for c in sel if c != ours]
         xkey, xl = ("flops_pct", "FLOPs kept (%)") if metric == "flops" else ("pct_kept", "Units kept (%)")
         fig, ax = plt.subplots(figsize=(5.5, 3.8))
         ax.axhline(teacher, color="#8a8984", ls="--", lw=1)
@@ -283,41 +308,43 @@ def plots(summary, out_dir, ours=OURS):
         made.append(fn)
 
         # selection control: every criterion under the same LSQ repair and our budget, with and without repair
-        rep = {c[:-len(" + LSQ (budget)")]: c for c in G["configs"] if c.endswith(" + LSQ (budget)")}
-        if rep:
-            targets = sorted({float(t) for c in rep.values() for t in G["configs"][c]})
-            fig, axes = plt.subplots(1, len(targets), figsize=(max(4.5, 3.2 * len(targets)), 3.8), squeeze=False)
-            for ax, t in zip(axes[0], targets):
-                items = []
-                for meth, c in rep.items():
-                    e = G["configs"][c].get(str(t))
-                    m_ = G["configs"].get(f"{meth} + mask (budget)", {}).get(str(t))
-                    if e:
-                        items.append((meth, e["zs_acc"][0], e["zs_acc"][1], m_["zs_acc"][0] if m_ else np.nan))
-                if ours in G["configs"] and str(t) in G["configs"][ours]:
-                    # top-score selection with our budget and LSQ *is* our method: show it once, as "Ours"
-                    items = [r for r in items if r[0] != "Top-score"]
-                    o = G["configs"][ours][str(t)]["zs_acc"]
-                    m_ = G["configs"].get("Top-score + mask (budget)", {}).get(str(t))
-                    items.append(("Ours", o[0], o[1], m_["zs_acc"][0] if m_ else np.nan))
-                items.sort(key=lambda r: r[1])
-                ys = np.arange(len(items))
-                ax.barh(ys, [r[1] for r in items], xerr=[r[2] for r in items],
-                        color=["#2a78d6" if r[0] == "Ours" else "#9db4cf" for r in items], height=0.7, label="LSQ repair")
-                ax.scatter([r[3] for r in items], ys, marker="|", color="#eb6834", s=60, zorder=3, label="no repair (mask)")
-                ax.set_yticks(ys)
-                ax.set_yticklabels([r[0] for r in items], fontsize=7)
-                ax.set_title(f"{'FLOPs↓' if metric == 'flops' else 'kept'} {t:g}%")
-                ax.set_xlabel("accuracy (%)")
-            axes[0][0].legend(fontsize=6, loc="lower right")
-            fig.suptitle(f"Selection control, {DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}\n"
-                         "(same LSQ repair, budget and BN recalibration)", fontsize=9)
-            fig.tight_layout()
-            fn = os.path.join(out_dir, f"selection_{name}_{metric}.png")
-            fig.savefig(fn)
-            fig.savefig(fn[:-4] + ".pdf")
-            plt.close(fig)
-            made.append(fn)
+        # (once for the paper repair and once for the rows with the sequential refit, suffix " + seq")
+        for sfx in ("", " + seq"):
+            rep = {c[:-len(" + LSQ (budget)" + sfx)]: c for c in G["configs"] if c.endswith(" + LSQ (budget)" + sfx)}
+            if rep:
+                targets = sorted({float(t) for c in rep.values() for t in G["configs"][c]})
+                fig, axes = plt.subplots(1, len(targets), figsize=(max(4.5, 3.2 * len(targets)), 3.8), squeeze=False)
+                for ax, t in zip(axes[0], targets):
+                    items = []
+                    for meth, c in rep.items():
+                        e = G["configs"][c].get(str(t))
+                        m_ = G["configs"].get(f"{meth} + mask (budget){sfx}", {}).get(str(t))
+                        if e:
+                            items.append((meth, e["zs_acc"][0], e["zs_acc"][1], m_["zs_acc"][0] if m_ else np.nan))
+                    if ours + sfx in G["configs"] and str(t) in G["configs"][ours + sfx]:
+                        # top-score selection with our budget and LSQ *is* our method: show it once, as "Ours"
+                        items = [r for r in items if r[0] != "Top-score"]
+                        o = G["configs"][ours + sfx][str(t)]["zs_acc"]
+                        m_ = G["configs"].get("Top-score + mask (budget)" + sfx, {}).get(str(t))
+                        items.append(("Ours", o[0], o[1], m_["zs_acc"][0] if m_ else np.nan))
+                    items.sort(key=lambda r: r[1])
+                    ys = np.arange(len(items))
+                    ax.barh(ys, [r[1] for r in items], xerr=[r[2] for r in items],
+                            color=["#2a78d6" if r[0] == "Ours" else "#9db4cf" for r in items], height=0.7, label="LSQ repair")
+                    ax.scatter([r[3] for r in items], ys, marker="|", color="#eb6834", s=60, zorder=3, label="no repair (mask)")
+                    ax.set_yticks(ys)
+                    ax.set_yticklabels([r[0] for r in items], fontsize=7)
+                    ax.set_title(f"{'FLOPs↓' if metric == 'flops' else 'kept'} {t:g}%")
+                    ax.set_xlabel("accuracy (%)")
+                axes[0][0].legend(fontsize=6, loc="lower right")
+                fig.suptitle(f"Selection control, {DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}\n"
+                             + ("(same LSQ repair, budget and BN recalibration)" if not sfx else "(same budget, LSQ + sequential refit)"), fontsize=9)
+                fig.tight_layout()
+                fn = os.path.join(out_dir, f"selection_{name}_{metric}{'_seq' if sfx else ''}.png")
+                fig.savefig(fn)
+                fig.savefig(fn[:-4] + ".pdf")
+                plt.close(fig)
+                made.append(fn)
     return made
 
 
