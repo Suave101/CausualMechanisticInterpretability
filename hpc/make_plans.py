@@ -15,6 +15,19 @@ ALSO_CIFAR10 = ["resnet18"]                     # the paper's existing model (te
 DATASETS = ["cifar10", "cifar100"]
 FT_EPOCHS = 20
 IMAGENET_TARGETS = "44 54 63"                   # ~2.3G / 1.9G / 1.5G MACs of ResNet-50's 4.09G
+# Sequential (error-propagating) LSQ refit, the recommended setting of explore_results/SUMMARY.md
+SEQ_DEFAULT = dict(seq_refit="all", seq_target="stream", seq_bn="none", seq_ridge="1e-3", seq_samples="2048")
+# seqablations: one factor of the refit at a time around SEQ (our config only, ResNet-56 / VGG-16 on CIFAR-10)
+SEQ_ABLATIONS = {"ridge1e-4": dict(seq_ridge="1e-4"), "ridge1e-2": dict(seq_ridge="1e-2"),
+                 "samples512": dict(seq_samples="512"), "samples8192": dict(seq_samples="8192"),
+                 "targetlocal": dict(seq_target="local"), "consumers": dict(seq_refit="consumers")}
+
+
+def seq_flags(**override):
+    return "".join(f" --{k} {v}" for k, v in dict(SEQ_DEFAULT, **override).items())
+
+
+SEQ = seq_flags()
 
 
 def ckpt(model, ds, seed, win=False):
@@ -45,6 +58,21 @@ def plans():
     P["ablations"] = [suite(m, "cifar10", s, "ablations", "flops") for m in CIFAR_MODELS for s in SEEDS]
     P["finetune"] = [suite(m, "cifar10", s, "finetune", "flops", f" --finetune_epochs {FT_EPOCHS}")
                      for m in CIFAR_MODELS for s in SEEDS]
+    # Sequential-refit phases: same runs as main/baselines (FLOPs budget), separate out_dirs, and the paper runs'
+    # sensitivity profiles reused (--sens_from; re-profiled if that suite.json is missing)
+    def seq_line(m, ds, s, suite_name, out_sub, extra, sens_from):
+        tag = f"results/{m}_{ds}_seed{s}"
+        return suite(m, ds, s, suite_name, "flops",
+                     f"{extra} --out_dir {tag}/{out_sub} --sens_from {tag}/{sens_from}/suite.json")
+    P["seqmain"] = [seq_line(m, ds, s, "main", "main_flops_seq", " --latency" + SEQ, "main_flops")
+                    for m, ds, s in cifar_runs()]
+    # --repairs lsq: with --seq_refit all every layer from the first pruned one is re-solved, so "mask + seq"
+    # would duplicate "LSQ + seq"
+    P["seqbaselines"] = [seq_line(m, ds, s, "baselines", "baselines_flops_seq", SEQ + " --repairs lsq",
+                                  "baselines_flops") for m, ds, s in cifar_runs()]
+    P["seqablations"] = [seq_line(m, "cifar10", s, "main", f"seqabl_{k}_flops",
+                                  seq_flags(**v) + " --main_configs ours", "main_flops")
+                         for m in CIFAR_MODELS for s in SEEDS for k, v in SEQ_ABLATIONS.items()]
     im = " --num_workers 5 --batch_size 128 --eval_batch_size 256 --amp"  # root/format/shards from hpc/config.sh env
     P["imagenet"] = [f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
                      f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --latency{im}" for s in SEEDS]

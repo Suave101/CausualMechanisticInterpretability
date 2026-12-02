@@ -121,28 +121,9 @@ def abstract_layer(
     return layer_kept, layer_mask_indices
 
 
-def run_deepabstract_baseline(
-    teacher_model: nn.Module,
-    val_loader: torch.utils.data.DataLoader,
-    test_loader: torch.utils.data.DataLoader,
-    reduction_rate: float = 0.4,
-    accuracy_threshold: float = None,
-    cluster_method: str = "kmeans",
-    device: torch.device = torch.device("cpu"),
-    num_calibration_samples: int = 54000,
-    train_loader: torch.utils.data.DataLoader = None,
-    model_id: str = "default_model",
-    cache_dir: str = "cache",
-    ft_epochs: int = 0,
-    **kwargs
-):
-    """
-    Executes DeepAbstract framework (Ashok et al., 2020) with Activation Caching and PyTorch 2.6 Compatibility.
-    """
-    os.makedirs(cache_dir, exist_ok=True)
-    cache_path = os.path.join(cache_dir, f"{model_id}_deepabstract_activations.pt")
-
-    # --- Activation Fingerprint Disk Caching ---
+def deepabstract_activations(teacher_model, loader, device, num_calibration_samples, cache_path):
+    """Per-layer activation matrices (units x samples; conv maps mean-pooled over space), cached on disk.
+    Shared by run_deepabstract_baseline (units budget) and the suite's FLOPs-budget DeepAbstract selector."""
     if os.path.exists(cache_path):
         print(f"--> [Cache Hit] Loading DeepAbstract activations from {cache_path}")
         layer_activations = torch.load(cache_path, weights_only=False)
@@ -153,7 +134,7 @@ def run_deepabstract_baseline(
         total_samples = 0
 
         with torch.no_grad():
-            for x, _ in val_loader:
+            for x, _ in loader:
                 x = x.to(device)
                 batch_acts = teacher_model.get_layer_activations(x)
                 
@@ -177,6 +158,31 @@ def run_deepabstract_baseline(
         ]
         torch.save(layer_activations, cache_path)
         print(f"--> Saved activation fingerprints to {cache_path}")
+
+    return layer_activations
+
+
+def run_deepabstract_baseline(
+    teacher_model: nn.Module,
+    val_loader: torch.utils.data.DataLoader,
+    test_loader: torch.utils.data.DataLoader,
+    reduction_rate: float = 0.4,
+    accuracy_threshold: float = None,
+    cluster_method: str = "kmeans",
+    device: torch.device = torch.device("cpu"),
+    num_calibration_samples: int = 54000,
+    train_loader: torch.utils.data.DataLoader = None,
+    model_id: str = "default_model",
+    cache_dir: str = "cache",
+    ft_epochs: int = 0,
+    **kwargs
+):
+    """
+    Executes DeepAbstract framework (Ashok et al., 2020) with Activation Caching and PyTorch 2.6 Compatibility.
+    """
+    os.makedirs(cache_dir, exist_ok=True)
+    cache_path = os.path.join(cache_dir, f"{model_id}_deepabstract_activations.pt")
+    layer_activations = deepabstract_activations(teacher_model, val_loader, device, num_calibration_samples, cache_path)
 
     sub_model = copy.deepcopy(teacher_model).to(device)
     linear_layers = get_linear_layers(sub_model)

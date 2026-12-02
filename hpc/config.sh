@@ -69,12 +69,24 @@ TIME_ablations=${TIME_ablations:-16:00:00}; MEM_ablations=${MEM_ablations:-60G};
 TIME_finetune=${TIME_finetune:-10:00:00};   MEM_finetune=${MEM_finetune:-60G};   CPUS_finetune=${CPUS_finetune:-12}
 TIME_imagenet=${TIME_imagenet:-2-00:00:00}; MEM_imagenet=${MEM_imagenet:-60G};   CPUS_imagenet=${CPUS_imagenet:-12}
 TIME_mlp=${TIME_mlp:-02:00:00};             MEM_mlp=${MEM_mlp:-16G};             CPUS_mlp=${CPUS_mlp:-4}
+# Sequential-refit phases. Local A1000: ~45 s refit per pruned ResNet-56 (up to ~100 s VGG-16) at 2048 images; the
+# sensitivity profiles come from the finished main_flops / baselines_flops runs (--sens_from). Expected on an
+# A100: seqmain 24 rows ~0.5 h, seqbaselines 84 rows ~1.5-2.5 h, a seqablations line 3 rows ~5-20 min (8192
+# samples ~4x). The limits leave room for re-profiling (~1.5 h per profile) if a source suite.json is missing;
+# a requeued task resumes from its suite.json.
+TIME_seqmain=${TIME_seqmain:-08:00:00};           MEM_seqmain=${MEM_seqmain:-60G};           CPUS_seqmain=${CPUS_seqmain:-12}
+TIME_seqbaselines=${TIME_seqbaselines:-10:00:00}; MEM_seqbaselines=${MEM_seqbaselines:-60G}; CPUS_seqbaselines=${CPUS_seqbaselines:-12}
+TIME_seqablations=${TIME_seqablations:-04:00:00}; MEM_seqablations=${MEM_seqablations:-60G}; CPUS_seqablations=${CPUS_seqablations:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
+# Opt-in phases (not in PHASES, so a bare submit_all.sh doesn't resubmit them): seqmain seqbaselines seqablations
 DEPENDS_main="teachers"
 DEPENDS_baselines="teachers"
 DEPENDS_ablations="teachers"
 DEPENDS_finetune="teachers"
 DEPENDS_imagenet=""
 DEPENDS_mlp=""
+DEPENDS_seqmain=""        # teachers and the paper runs (for --sens_from) already exist on the cluster
+DEPENDS_seqbaselines=""
+DEPENDS_seqablations=""

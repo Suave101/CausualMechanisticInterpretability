@@ -12,6 +12,7 @@ Suites (--suite):
              x {LSQ repair, no repair (mask only)}; DeepAbstract in units mode
   ablations  one factor at a time around our method: causal weight, reserve share, profile/calibration
              samples, ridge, BN recalibration, fold, budget objective, allocator (greedy vs DP)
+             (FLOPs budget, conv models: DeepAbstract's clustering as one more selector)
   finetune   KD fine-tuning (--finetune_epochs) of the sliced models of our method and the strongest
              baselines; zero-shot and fine-tuned accuracy
 
@@ -71,18 +72,23 @@ CONTROL_NAMES = {"topscore": "Top-score + LSQ (uniform)", "kmeans": "k-means + L
 OURS = "Causal + LSQ + budget (s=1)"
 
 # Generic configs (FLOPs mode main suite): same names as the legacy rows they correspond to
+# (id = short key for --main_configs)
 MAIN_FLOPS = [
-    dict(name="Causal + LSQ + budget (s=1)", sel="causal", share=1.0, fold="lsq", budget="sens"),
-    dict(name="Causal + LSQ + budget (s=0.3)", sel="causal", share=0.3, fold="lsq", budget="sens"),
-    dict(name="Causal + LSQ", sel="causal", share=0.3, fold="lsq", budget="uniform"),
-    dict(name="Causal + budget", sel="causal", share=0.3, fold="sqrt", budget="sens"),
-    dict(name="Causal (fold)", sel="causal", share=0.3, fold="sqrt", budget="uniform"),
-    dict(name="Top-score + LSQ (uniform)", sel="causal", share=1.0, fold="lsq", budget="uniform"),
-    dict(name="k-means + LSQ", sel="kmeans", fold="lsq", budget="uniform"),
-    dict(name="Random + LSQ", sel="random", fold="lsq", budget="uniform"),
+    dict(id="ours", name="Causal + LSQ + budget (s=1)", sel="causal", share=1.0, fold="lsq", budget="sens"),
+    dict(id="s03", name="Causal + LSQ + budget (s=0.3)", sel="causal", share=0.3, fold="lsq", budget="sens"),
+    dict(id="lsq", name="Causal + LSQ", sel="causal", share=0.3, fold="lsq", budget="uniform"),
+    dict(id="budget", name="Causal + budget", sel="causal", share=0.3, fold="sqrt", budget="sens"),
+    dict(id="fold", name="Causal (fold)", sel="causal", share=0.3, fold="sqrt", budget="uniform"),
+    dict(id="topscore", name="Top-score + LSQ (uniform)", sel="causal", share=1.0, fold="lsq", budget="uniform"),
+    dict(id="kmeans", name="k-means + LSQ", sel="kmeans", fold="lsq", budget="uniform"),
+    dict(id="random", name="Random + LSQ", sel="random", fold="lsq", budget="uniform"),
 ]
 BASELINE_METHODS = ["l1", "bn", "taylor", "hrank", "chip", "fpgm", "actvar", "actenergy", "random", "id", "thinet",
                     "causal", "kmeans"]
+# FLOPs budget, conv models: DeepAbstract (Ashok et al. 2020) as a selector -- k-means on its pooled activations,
+# representative nearest each centroid -- under the same per-layer counts, repairs and budgets as the others.
+# (Units mode keeps the paper's standalone DeepAbstract rows.)
+DA_FLOPS_METHOD = "deepabstract"
 FT_METHODS = ["causal", "taylor", "chip", "l1", "id"]
 ABLATION_GRID = {
     "causal_weight": [0.0, 0.25, 0.5, 0.75, 1.0],
@@ -148,10 +154,18 @@ def build_parser():
     p.add_argument("--seq_bn", default="none", choices=["full", "mean", "none"],
                    help="BN recalibration of the final model when --seq_refit is used (the refit already keeps "
                         "the teacher's BN statistics valid); the sensitivity profile still uses --bn_recal")
+    p.add_argument("--sens_from", nargs="+", default=None,
+                   help="suite.json file(s) of earlier runs on the same teacher (e.g. the paper's main_flops run) "
+                        "whose layer-sensitivity profiles are reused instead of re-profiled; entries are only "
+                        "taken when the checkpoint hash and smoke/synthetic settings match. Missing files are skipped")
     p.add_argument("--taylor_samples", type=int, default=1024)
     p.add_argument("--hrank_samples", type=int, default=256)
     p.add_argument("--chip_samples", type=int, default=64)
-    p.add_argument("--methods", nargs="+", default=None, help=f"baselines subset (default {' '.join(BASELINE_METHODS)})")
+    p.add_argument("--methods", nargs="+", default=None,
+                   help=f"baselines subset (default {' '.join(BASELINE_METHODS)}, plus {DA_FLOPS_METHOD} with a FLOPs "
+                        "budget on conv models)")
+    p.add_argument("--main_configs", nargs="+", default=None, choices=[c["id"] for c in MAIN_FLOPS],
+                   help="FLOPs main suite: run only these configs (default all)")
     p.add_argument("--budgets", nargs="+", default=["uniform", "sens"], choices=["uniform", "sens"])
     p.add_argument("--repairs", nargs="+", default=["lsq", "none"], choices=["lsq", "none"])
     p.add_argument("--ablations", nargs="+", default=None, help=f"subset of {' '.join(ABLATION_GRID)}")
@@ -312,6 +326,28 @@ def run_suite(args):
             state[k] = prev.get(k, state[k])
         log(f"resuming: {len(state['results'])} results already in {json_path}")
     done = {(r["config"], r["target"]) for r in state["results"]}
+    for src in args.sens_from or []:
+        # The profile keys encode fold/share/weight/objective/ridge/BN/sample counts; the sequential refit never
+        # enters the profile, so a paper run's profile is exactly what this run would compute.
+        if not os.path.exists(src):
+            log(f"--sens_from {src}: not found, profiling as usual")
+            continue
+        other = json.load(open(src)).get("config", {})
+        same = all(other.get(k) == run_config[k] for k in ("checkpoint_sha", "smoke", "synthetic_data", "model",
+                                                           "dataset", "seed", "budget_metric"))
+        if not same:
+            log(f"--sens_from {src}: different teacher/settings, ignored")
+            continue
+        n_new = 0
+        for key, prof in json.load(open(src)).get("sensitivity", {}).items():
+            have = state["sensitivity"].setdefault(key, {})
+            for l, v in prof.items():
+                if l not in have:
+                    have[l] = v
+                    n_new += 1
+        if os.path.abspath(src) not in state.setdefault("sens_from", []):
+            state["sens_from"].append(os.path.abspath(src))
+        log(f"--sens_from {src}: reused {n_new} layer profiles")
     if args.latency and "teacher_latency_ms" not in state:
         state["teacher_latency_ms"] = {str(b): measure_latency(model, input_shape, b, device) for b in (1, 64)}
 
@@ -446,6 +482,22 @@ def run_suite(args):
         sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
                          ridge=args.seq_ridge)
 
+    da_acts = {}
+
+    def get_da_acts():
+        """DeepAbstract activations stacked to (total units, samples), same cache file as the units-mode baseline."""
+        if "a" not in da_acts:
+            from src.utils.DeepAbstractBaseline import deepabstract_activations
+            seed_all(0)
+            t = time.time()
+            with quiet():
+                acts = deepabstract_activations(model, val_loader, device, da_samples,
+                                                os.path.join(cache_dir, f"{cache_id}_n{da_samples}_deepabstract_activations.pt"))
+            state["timings"].setdefault("score_deepabstract", time.time() - t)
+            da_acts["a"] = np.concatenate([np.asarray(a, dtype=np.float64) for a in acts], axis=0)
+            assert da_acts["a"].shape[0] == sum(sizes), (da_acts["a"].shape, sum(sizes))
+        return da_acts["a"]
+
     # ---- pipeline pieces --------------------------------------------------------------------------------
     def plan_counts(budget, target, sens=None, allocator=None):
         allocator = allocator or args.allocator
@@ -486,6 +538,12 @@ def run_suite(args):
         if sel == "kmeans":
             kept = SEL.kmeans_per_layer(fps, sizes, counts)
             kept = fill_to_counts(kept, counts, scores)
+        elif sel == DA_FLOPS_METHOD:
+            # DeepAbstract's clustering (KMeans, random_state 42, n_init 5, keep the member nearest each centroid)
+            # on its cached mean-pooled validation activations; empty clusters are topped up by activation energy
+            acts = get_da_acts()
+            kept = SEL.kmeans_per_layer(acts, sizes, counts)
+            kept = fill_to_counts(kept, counts, (acts ** 2).mean(axis=1))
         elif sel == "random":
             rs = SEL.random_scores(sum(sizes), (args.seed, int(round(10 * (target or 0)))))
             kept = SEL.topk_per_layer(rs, sizes, counts)
@@ -625,12 +683,16 @@ def run_suite(args):
 
     elif args.suite == "main":
         get_fingerprint_time()
-        for cfg in MAIN_FLOPS:
+        for cfg in [c for c in MAIN_FLOPS if args.main_configs is None or c["id"] in args.main_configs]:
             for target in args.targets:
                 run_generic(cfg["name"], target, cfg["sel"], cfg["fold"], cfg["budget"], share=cfg.get("share", 1.0))
 
     elif args.suite == "baselines":
-        methods = [m for m in (args.methods or BASELINE_METHODS) if SEL.applicable(m, is_conv)]
+        # FLOPs-budget DeepAbstract joins the default list only for sequential-refit runs, so the paper's
+        # baselines (default --seq_refit none) are unchanged; --methods deepabstract adds it explicitly
+        default = BASELINE_METHODS + ([DA_FLOPS_METHOD] if flops and is_conv and args.seq_refit != "none" else [])
+        methods = [m for m in (args.methods or default) if SEL.applicable(m, is_conv)
+                   and (m != DA_FLOPS_METHOD or (flops and is_conv))]
         if not flops and (args.methods is None or "deepabstract" in args.methods):
             for target in args.targets:
                 if ("DeepAbstract", target) in done:

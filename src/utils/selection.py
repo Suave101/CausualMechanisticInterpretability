@@ -38,7 +38,8 @@ SCORE_METHODS = ["l1", "bn", "taylor", "hrank", "chip", "fpgm", "actvar", "acten
 CONV_ONLY = {"bn", "hrank", "chip"}
 DISPLAY = {"l1": "L1-norm", "bn": "BN-|gamma|", "taylor": "Taylor-FO", "hrank": "HRank", "chip": "CHIP",
            "fpgm": "FPGM", "actvar": "Act-variance", "actenergy": "Act-energy", "random": "Random", "id": "ID (QR)",
-           "thinet": "ThiNet", "causal": "Top-score", "kmeans": "k-means"}
+           "thinet": "ThiNet", "causal": "Top-score", "kmeans": "k-means",
+           "deepabstract": "DeepAbstract"}
 
 
 def applicable(method, is_conv):
