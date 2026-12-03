@@ -162,3 +162,37 @@ def test_missing_val_labels_fails_loudly(tmp_path, capsys):
     rc = R.main(["--src_root", src, "--out", str(tmp_path / "o"), "--split", "val", "--val", "ILSVRC2012_img_val.tar",
                  "--train", "ILSVRC2012_img_train.tar"])
     assert rc == 1 and "without a label" in capsys.readouterr().err
+
+
+def _fake_aip_shards(root):
+    """AI.Panther layout: imagenet-1k/{archives (original ILSVRC tars), shards (wds: train-*.tar, val-*.tar,
+    <key>.jpg + <key>.cls), devkit/}. The ready-made shards must win over repacking."""
+    _fake_ilsvrc(os.path.join(root, "archives"))
+    sd = os.path.join(root, "shards")
+    os.makedirs(sd, exist_ok=True)
+    rng = np.random.default_rng(0)
+    for split, n_shards, per in (("train", 2, 15), ("val", 1, 10)):
+        for s in range(n_shards):
+            with tarfile.open(os.path.join(sd, f"{split}-{s:06d}.tar"), "w") as tf:
+                for k in range(per):
+                    key = f"{split}{s}_{k:05d}"
+                    _add(tf, key + ".jpg", _jpeg(7000 + 100 * s + k))
+                    _add(tf, key + ".cls", str(int(rng.integers(0, 5))).encode())
+    with open(os.path.join(sd, "classes.txt"), "w") as f:
+        f.write("".join(f"{i} {w}\n" for i, w in enumerate(SORTED)))
+
+
+def test_probe_prefers_ready_made_shards(tmp_path):
+    root = str(tmp_path / "imagenet-1k")
+    _fake_aip_shards(root)
+    r = LAY.probe(root)
+    assert r["kind"] == "wds", (r["kind"], r["notes"])
+    assert r["root"] == os.path.join(root, "shards")
+    assert r["train_pattern"] and r["val_pattern"]
+    env = str(tmp_path / "layout.env")
+    assert LAY.main(["--root", root, "--write", env, "--no_tree"]) == 0
+    text = open(env).read()
+    assert os.path.join(root, "shards") in text and "wds" in text
+    calib, val, info = ID.wds_datasets(r["root"], None, calib_samples=10 ** 6, seed=0,
+                                       train_patterns=[r["train_pattern"]], val_patterns=[r["val_pattern"]])
+    assert len(val) == 10

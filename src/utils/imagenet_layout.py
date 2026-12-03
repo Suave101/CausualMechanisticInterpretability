@@ -124,8 +124,10 @@ def pattern_for(root, files):
     cands = [f"{d}/*{ext}" if d else "*" + ext]
     names = [os.path.basename(f) for f in files]
     pre = os.path.commonprefix(names)
-    if pre:
-        cands.append(f"{d}/{pre}*{ext}" if d else f"{pre}*{ext}")
+    stem = re.match(r"[A-Za-z]+[-_.]?", names[0])  # e.g. "train-" / "val-" (also right for a single shard)
+    for q in ([pre[:-len(ext)] if pre.endswith(ext) else pre] if pre else []) + ([stem.group(0)] if stem else []):
+        if q:
+            cands.append(f"{d}/{q}*{ext}" if d else f"{q}*{ext}")
     for c in cands:
         hits = sorted(os.path.relpath(h, root).replace(os.sep, "/") for h in glob.glob(os.path.join(root, c)))
         if hits == sorted(files):
@@ -182,6 +184,9 @@ def inspect_tar(path, n=20, scan=400):
     return info
 
 
+SHARD_SUBDIRS = ("shards", "wds", "webdataset")
+
+
 def probe(root, inspect=True):
     r = {"root": root, "kind": "unknown", "format": None, "train_pattern": None, "val_pattern": None,
          "notes": [], "train": [], "val": [], "label_files": [], "synset_files": [], "inspect": {}}
@@ -202,6 +207,19 @@ def probe(root, inspect=True):
         if tsub and not vsub and glob.glob(os.path.join(vv, "*.JPEG"))[:1]:
             r["notes"].append("train/ has class folders but val/ is flat: ImageFolder needs val/<wnid>/ "
                               "(not supported; would require extraction/relabelling)")
+    # A ready-made WebDataset shard directory next to the original archives (e.g. AI.Panther's
+    # imagenet-1k/{archives,shards}) wins over repacking: probe it on its own and use it if readable.
+    for sub in SHARD_SUBDIRS:
+        sd = os.path.join(root, sub)
+        if (os.path.isdir(sd) and glob.glob(os.path.join(sd, "train*.tar"))
+                and glob.glob(os.path.join(sd, "val*.tar"))):
+            rs = probe(sd, inspect=inspect)
+            if rs["kind"] in ("wds", "folder"):
+                rs["notes"].append(f"using the ready-made shards in {sub}/ (ignoring the original archives "
+                                   f"elsewhere under {root})")
+                return rs
+            r["notes"].append(f"{sub}/ holds train/val tars but probes as '{rs['kind']}': "
+                              + "; ".join(rs["notes"]))
     files = find_files(root)
     archives = [f for f in files if _ext(f) in ARCHIVE_EXT]
     r["label_files"] = [f for f in files if re.search(r"devkit|LOC_val_solution|ground_truth|val.*label|^val\.txt$",
@@ -319,6 +337,9 @@ def main(argv=None):
         print("== tree (depth 3; counts per directory)")
         print("\n".join(tree(root)))
     r = probe(root)
+    if r["root"] != root:
+        print(f"== using shard root {r['root']}")
+        root = r["root"]
     for split in ("train", "val"):
         if split in r["inspect"]:
             path, i = r["inspect"][split]
