@@ -1,0 +1,55 @@
+=== 2026-12-02T21:56:45-05:00 job 307956_9 (307984) on gpu05 restart=0
+=== git 9ce39dffb6da2138ab9312eac6e18a42b09e9435 28 dirty files
+=== plan hpc/plans/seqmain.txt line 9
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --latency --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --out_dir results/vgg16_cifar10_seed2/main_flops_seq --sens_from results/vgg16_cifar10_seed2/main_flops/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Wed Dec  2 21:56:46 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:41:00.0 Off |                    0 |
+| N/A   41C    P0             49W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] vgg16_cifar10_seed2: teacher test acc 93.15% (d8a3011ebd47); 313.2M MACs, 14.724M params, 13/13 prunable layers
+[      3s] --sens_from results/vgg16_cifar10_seed2/main_flops/suite.json: reused 39 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/vgg16_cifar10_seed2_d8a3011ebd47_p256_int_causal_cache_fp32.pt
+[      9s] Causal + LSQ + budget (s=1)                   30.0 -> acc 92.89 agr 98.21 | kept  81.6% FLOPs  70.0% params  57.5%
+[     12s] Causal + LSQ + budget (s=1)                   50.0 -> acc 92.46 agr 96.86 | kept  68.9% FLOPs  50.0% params  34.9%
+[     16s] Causal + LSQ + budget (s=1)                   70.0 -> acc 90.60 agr 93.96 | kept  42.2% FLOPs  30.0% params  12.1%
+[     19s] Causal + LSQ + budget (s=0.3)                 30.0 -> acc 92.66 agr 97.26 | kept  78.6% FLOPs  69.9% params  53.4%
+[     22s] Causal + LSQ + budget (s=0.3)                 50.0 -> acc 91.37 agr 95.15 | kept  69.8% FLOPs  50.0% params  42.2%
+[     26s] Causal + LSQ + budget (s=0.3)                 70.0 -> acc 89.91 agr 93.24 | kept  50.3% FLOPs  30.0% params  13.6%
+[     29s] Causal + LSQ                                  30.0 -> acc 92.40 agr 96.79 | kept  83.6% FLOPs  70.2% params  69.9%
+[     33s] Causal + LSQ                                  50.0 -> acc 90.78 agr 94.33 | kept  70.7% FLOPs  49.9% params  50.0%
+[     36s] Causal + LSQ                                  70.0 -> acc 86.24 agr 88.82 | kept  54.5% FLOPs  30.0% params  29.8%
+[     40s] Causal + budget                               30.0 -> acc 92.84 agr 98.04 | kept  88.1% FLOPs  70.0% params  72.2%
+[     43s] Causal + budget                               50.0 -> acc 92.13 agr 96.58 | kept  66.4% FLOPs  49.8% params  29.9%
+[     47s] Causal + budget                               70.0 -> acc 89.54 agr 92.58 | kept  53.9% FLOPs  30.0% params  16.5%
+[     51s] Causal (fold)                                 30.0 -> acc 92.36 agr 96.79 | kept  83.6% FLOPs  70.2% params  69.9%
+[     55s] Causal (fold)                                 50.0 -> acc 90.88 agr 94.42 | kept  70.7% FLOPs  49.9% params  50.0%
+[     59s] Causal (fold)                                 70.0 -> acc 86.03 agr 88.51 | kept  54.5% FLOPs  30.0% params  29.8%
+[     62s] Top-score + LSQ (uniform)                     30.0 -> acc 92.49 agr 96.85 | kept  83.6% FLOPs  70.2% params  69.9%
+[     65s] Top-score + LSQ (uniform)                     50.0 -> acc 90.69 agr 94.16 | kept  70.7% FLOPs  49.9% params  50.0%
+[     69s] Top-score + LSQ (uniform)                     70.0 -> acc 86.31 agr 88.80 | kept  54.5% FLOPs  30.0% params  29.8%
+[     80s] k-means + LSQ                                 30.0 -> acc 92.11 agr 96.41 | kept  83.6% FLOPs  70.2% params  69.9%
+[     90s] k-means + LSQ                                 50.0 -> acc 90.42 agr 93.68 | kept  70.7% FLOPs  49.9% params  50.0%
+[     98s] k-means + LSQ                                 70.0 -> acc 85.44 agr 87.62 | kept  54.5% FLOPs  30.0% params  29.8%
+[    102s] Random + LSQ                                  30.0 -> acc 91.90 agr 96.26 | kept  83.6% FLOPs  70.2% params  69.9%
+[    105s] Random + LSQ                                  50.0 -> acc 90.51 agr 94.10 | kept  70.7% FLOPs  49.9% params  50.0%
+[    108s] Random + LSQ                                  70.0 -> acc 85.66 agr 87.79 | kept  54.5% FLOPs  30.0% params  29.8%
+[    109s] done; results in results/vgg16_cifar10_seed2/main_flops_seq
+=== 2026-12-02T21:58:41-05:00 exit code 0
