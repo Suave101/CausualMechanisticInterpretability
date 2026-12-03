@@ -81,6 +81,16 @@ def plans():
                       for s in SEEDS]
     P["imagenet"] += ["experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 "
                       f"--suite main --budget_metric flops --targets 30 50 70 --latency{im}"]
+    # seqimagenet: the imagenet runs with the sequential refit (src/utils/seqlsq.py handles the torchvision
+    # BasicBlock/Bottleneck blocks and the fc head); own out_dirs, profiles reused from the imagenet suite.json
+    def seq_in(m, s, suite_name, targets, extra):
+        tag = f"results/{m}_imagenet_seed{s}"
+        return (f"experiments/experiment_restructuring_suite.py --model {m} --dataset imagenet --seed {s} "
+                f"--suite {suite_name} --budget_metric flops --targets {targets}{extra}{SEQ}{im} "
+                f"--out_dir {tag}/{suite_name}_flops_seq --sens_from {tag}/{suite_name}_flops/suite.json")
+    P["seqimagenet"] = [seq_in("tv_resnet50", s, "main", IMAGENET_TARGETS, " --latency") for s in SEEDS]
+    P["seqimagenet"] += [seq_in("tv_resnet50", s, "baselines", IMAGENET_TARGETS, " --repairs lsq") for s in SEEDS]
+    P["seqimagenet"] += [seq_in("tv_resnet18", 0, "main", "30 50 70", " --latency")]
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P

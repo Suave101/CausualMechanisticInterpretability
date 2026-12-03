@@ -19,6 +19,9 @@ scope   "consumers": refit only the consumers of pruned layers (+ the classifier
 target  "local":  y^T is the teacher's output of the same module
         "stream": (ResNet residual-stream producers) the target additionally absorbs the drift of the block's
                   shortcut, so that bn2(conv2(a^S)) + shortcut(x^S) ~= bn2(conv2(a^T)) + shortcut(x^T)
+                  (torchvision Bottleneck, tv_resnet50: the same with conv3/bn3 and shortcut = downsample or
+                  identity; the downsample conv is not a unit layer and is never refit)
+Models: ResNet-56, VGG-16, CIFAR ResNet-18 and the torchvision tv_resnet18 / tv_resnet50 (fc head).
 """
 import torch
 import torch.nn as nn
@@ -73,18 +76,39 @@ def _capture(model, x, mask, mods, kind):
     return [got[m] for m in mods]
 
 
+class _Res:
+    """Residual block view for the 'stream' target: conv1 (its input is the block input) and shortcut(x)."""
+
+    def __init__(self, conv1, shortcut):
+        self.conv1 = conv1
+        self.shortcut = shortcut
+
+
+def _tv_shortcut(blk):
+    return (lambda x: blk.downsample(x)) if blk.downsample is not None else (lambda x: x)
+
+
 def _block_of(model, conv):
-    """Residual block whose conv2 is `conv` (ResNet-56 BasicBlockA in model.blocks, or the torchvision-style
-    BasicBlock of ResNet-18 in layer1..4); needs conv1 (whose input is the block input) and shortcut()."""
+    """Residual block whose last (residual-stream) conv is `conv`:
+      * ResNet-56 BasicBlockA / CIFAR ResNet-18 BasicBlock: conv2 + a callable .shortcut
+      * torchvision BasicBlock (conv2) / Bottleneck (conv3) of tv_resnet18/50: shortcut = .downsample or identity
+    Returns an object with .conv1 and .shortcut(x), or None (e.g. the stem conv)."""
     for blk in model.modules():
-        if getattr(blk, "conv2", None) is conv and hasattr(blk, "conv1") and callable(getattr(blk, "shortcut", None)):
-            return blk
+        if not hasattr(blk, "conv1") or not hasattr(blk, "conv2"):
+            continue
+        if callable(getattr(blk, "shortcut", None)):
+            if blk.conv2 is conv:
+                return blk
+        elif hasattr(blk, "downsample"):
+            last = blk.conv3 if hasattr(blk, "conv3") else blk.conv2
+            if last is conv:
+                return _Res(blk.conv1, _tv_shortcut(blk))
     return None
 
 
 def _head(model):
-    """Final linear classifier (ResNet-56/VGG: .classifier, ResNet-18: .linear)."""
-    for name in ("classifier", "linear", "fc"):
+    """Final linear classifier (ResNet-56/VGG: .classifier, ResNet-18: .linear, FC_MLP: .fc_out)."""
+    for name in ("classifier", "linear", "fc", "fc_out"):
         m = getattr(model, name, None)
         if isinstance(m, nn.Linear):
             return m
@@ -157,9 +181,10 @@ def sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers", t
                 scale = torch.where(scale.abs() < min_bn_scale, torch.full_like(scale, min_bn_scale), scale)
                 drift = blk_t.shortcut(xin_t) - blk_s.shortcut(xs)
                 yt = yt + drift / scale.view(1, -1, 1, 1)
-            X = _patches(ms, xin_s).float()
-            X = torch.cat([X, torch.ones(X.shape[0], 1, device=X.device)], 1)
-            Y = _rows(yt).float()
+            X = _patches(ms, xin_s)
+            X = X if X.dtype == torch.float64 else X.float()  # float64 models (tests) stay exact
+            X = torch.cat([X, torch.ones(X.shape[0], 1, device=X.device, dtype=X.dtype)], 1)
+            Y = _rows(yt).to(X.dtype)
             g, c = (X.T @ X).double(), (X.T @ Y).double()
             G = g if G is None else G + g
             C = c if C is None else C + c

@@ -30,9 +30,11 @@ fi
 # dataset modules only set path variables ($CIFAR10_ROOT, ...); a missing module is not fatal
 MODS="$DATASET_MODULES $MODULES"
 case "$LINE" in *"--dataset imagenet"*) MODS="$MODS $IMAGENET_MODULES" ;; esac
+_IMAGENET_ROOT=$IMAGENET_ROOT   # keep the configured root even if the module exports its own IMAGENET_ROOT
 for m in $MODS; do
   module load "$m" 2>&1 || echo "=== warning: module load $m failed"
 done
+export IMAGENET_ROOT=$_IMAGENET_ROOT
 export PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TORCH_HOME" "$CMI_CACHE_DIR" 2>/dev/null || true
 case "$IMAGENET_STAGE" in
