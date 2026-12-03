@@ -261,6 +261,38 @@ def write_tables(summary, out_dir):
         "% requires \\usepackage{booktabs}\n" + "\n".join(tex) + "\n")
 
 
+# Plot style per selection criterion: a distinct colour and marker each; ours is black and thicker.
+# Colours avoid the teacher line's grey (#8a8984) and the black of ours.
+CRITERION_STYLE = {
+    "L1-norm": ("#1f77b4", "s"), "BN-|gamma|": ("#17becf", "v"), "Taylor-FO": ("#2ca02c", "^"),
+    "HRank": ("#bcbd22", "<"), "CHIP": ("#d62728", "D"), "FPGM": ("#9467bd", ">"),
+    "Act-variance": ("#8c564b", "p"), "Act-energy": ("#e377c2", "h"), "ID (QR)": ("#ff7f0e", "P"),
+    "ThiNet": ("#005f73", "X"), "k-means": ("#e6ab02", "*"), "Random": ("#b0b0b0", "x"),
+    "Top-score": ("#6b6b6b", "d"),
+}
+OURS_STYLE = dict(color="black", marker="o", lw=2.6, ms=4.5, zorder=5)
+_EXTRA_COLOURS = ["#7f3b08", "#542788", "#1b7837", "#c51b7d"]
+
+
+def criterion_of(cfg):
+    """Criterion name of a config label, e.g. 'L1-norm + LSQ (budget)' -> 'L1-norm'."""
+    return cfg.split(" + ")[0]
+
+
+def style_of(cfg, ours=OURS):
+    """(colour, marker, linewidth, markersize, zorder, linestyle, legend label) for a line-plot config."""
+    if cfg == ours:
+        return OURS_STYLE["color"], OURS_STYLE["marker"], OURS_STYLE["lw"], OURS_STYLE["ms"], OURS_STYLE["zorder"], "-", "Ours"
+    if cfg == ours + " + seq":
+        return "black", "o", 2.0, 4.0, 4, "--", "Ours + seq. refit"
+    crit = criterion_of(cfg)
+    if crit in CRITERION_STYLE:
+        col, mk = CRITERION_STYLE[crit]
+    else:
+        col, mk = _EXTRA_COLOURS[sum(map(ord, crit)) % len(_EXTRA_COLOURS)], "o"
+    return col, mk, 1.2, 3.5, 2, "-", crit if cfg.endswith(" + LSQ (budget)") else cfg
+
+
 def plots(summary, out_dir, ours=OURS):
     import matplotlib
     matplotlib.use("Agg")
@@ -280,26 +312,30 @@ def plots(summary, out_dir, ours=OURS):
 
         main = [c for c in G["configs"] if not c.startswith("abl:") and "+ mask" not in c and "KD" not in c]
         lsq_budget = [c for c in main if c.endswith("(budget)") and "LSQ" in c]
+        if ours in G["configs"]:
+            # top-score selection with our budget and LSQ *is* our method: plot it once, as ours
+            lsq_budget = [c for c in lsq_budget if criterion_of(c) != "Top-score"]
         sel = [ours] + lsq_budget if lsq_budget else main
         if ours + " + seq" in G["configs"] and ours + " + seq" not in sel:
             sel = [ours, ours + " + seq"] + [c for c in sel if c != ours]
         xkey, xl = ("flops_pct", "FLOPs kept (%)") if metric == "flops" else ("pct_kept", "Units kept (%)")
         fig, ax = plt.subplots(figsize=(5.5, 3.8))
         ax.axhline(teacher, color="#8a8984", ls="--", lw=1)
-        for c in sel[:12]:
+        for c in sel:
             if c not in G["configs"]:
                 continue
             cv = curve(c, xkey)
             if cv is None:
                 continue
             x, y, s = cv
-            lw = 2.4 if c == ours else 1.2
-            ax.plot(x, y, marker="o", ms=3, lw=lw, label=c, zorder=3 if c == ours else 2)
-            ax.fill_between(x, y - s, y + s, alpha=0.15)
+            col, mk, lw, ms, z, ls, lab = style_of(c, ours)
+            ax.plot(x, y, color=col, marker=mk, ms=ms, lw=lw, ls=ls, label=lab, zorder=z)
+            ax.fill_between(x, y - s, y + s, color=col, alpha=0.12 if c == ours else 0.08, lw=0, zorder=z - 1)
         ax.set_xlabel(xl)
         ax.set_ylabel("Zero-shot top-1 accuracy (%)")
-        ax.set_title(f"{DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}")
-        ax.legend(fontsize=6, loc="lower right")
+        ax.set_title(f"{DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}"
+                     + (" (LSQ repair, sensitivity budget)" if lsq_budget else ""))
+        ax.legend(fontsize=6, loc="lower right", ncol=2, handlelength=2.2, columnspacing=1.0)
         fig.tight_layout()
         fn = os.path.join(out_dir, f"acc_vs_{'flops' if metric == 'flops' else 'units'}_{name}.png")
         fig.savefig(fn)
@@ -329,17 +365,27 @@ def plots(summary, out_dir, ours=OURS):
                         items.append(("Ours", o[0], o[1], m_["zs_acc"][0] if m_ else np.nan))
                     items.sort(key=lambda r: r[1])
                     ys = np.arange(len(items))
-                    ax.barh(ys, [r[1] for r in items], xerr=[r[2] for r in items],
-                            color=["#2a78d6" if r[0] == "Ours" else "#9db4cf" for r in items], height=0.7, label="LSQ repair")
-                    ax.scatter([r[3] for r in items], ys, marker="|", color="#eb6834", s=60, zorder=3, label="no repair (mask)")
+                    bar_cols = ["black" if r[0] == "Ours" else CRITERION_STYLE.get(r[0], ("#9db4cf", "o"))[0] for r in items]
+                    ax.barh(ys, [r[1] for r in items], xerr=[r[2] for r in items], color=bar_cols, height=0.7,
+                            error_kw=dict(ecolor="#444444", lw=0.8), label="LSQ repair")
+                    ax.scatter([r[3] for r in items], ys, marker="D", s=18, facecolor="white", edgecolor="black",
+                               linewidth=0.8, zorder=3, label="no repair (mask)")
                     ax.set_yticks(ys)
                     ax.set_yticklabels([r[0] for r in items], fontsize=7)
+                    for lbl in ax.get_yticklabels():
+                        if lbl.get_text() == "Ours":
+                            lbl.set_fontweight("bold")
                     ax.set_title(f"{'FLOPs↓' if metric == 'flops' else 'kept'} {t:g}%")
                     ax.set_xlabel("accuracy (%)")
-                axes[0][0].legend(fontsize=6, loc="lower right")
+                # neutral proxy handles (bars are coloured per criterion), placed below the panels so no bar is covered
+                from matplotlib.lines import Line2D
+                from matplotlib.patches import Patch
+                handles = [Patch(facecolor="#9a9a9a", label="LSQ repair (bar; ours in black)"),
+                           Line2D([], [], ls="none", marker="D", ms=5, mfc="white", mec="black", label="no repair (mask)")]
+                fig.legend(handles=handles, fontsize=7, loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0))
                 fig.suptitle(f"Selection control, {DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}\n"
                              + ("(same LSQ repair, budget and BN recalibration)" if not sfx else "(same budget, LSQ + sequential refit)"), fontsize=9)
-                fig.tight_layout()
+                fig.tight_layout(rect=(0, 0.06, 1, 1))
                 fn = os.path.join(out_dir, f"selection_{name}_{metric}{'_seq' if sfx else ''}.png")
                 fig.savefig(fn)
                 fig.savefig(fn[:-4] + ".pdf")

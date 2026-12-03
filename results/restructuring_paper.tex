@@ -287,7 +287,13 @@ We state Corollary~\ref{cor:margin} for completeness. It is not evaluated in thi
 On CIFAR-10 we train VGG-16-BN, ResNet-56 (option-A shortcuts) and a CIFAR-style ResNet-18. On CIFAR-100 we train
 VGG-16-BN and ResNet-56. Each model uses three seeds and is trained on the AI.Panther cluster for 200 epochs. The optimiser is SGD with Nesterov
 momentum $0.9$, learning rate $0.1$, weight decay $5\times10^{-4}$ and batch size $128$, with a linear warm-up over the first $5\%$ of steps
-followed by cosine decay, plus crop/flip augmentation. % recipe details other than 200 epochs carried over from the previous draft (same script, experiments/train_teacher_cifar.py)
+followed by per-step cosine decay to zero, plus random-crop (padding 4) and horizontal-flip augmentation, with plain cross-entropy loss and
+bf16 autocast.
+% [code] experiments/train_teacher_cifar.py: epochs 200, batch 128, lr 0.1, wd 5e-4 defaults :77-80 (hpc/plans/teachers.txt passes only --epochs 200);
+%        SGD momentum 0.9 nesterov :116; 5% linear warm-up then cosine :118-124, stepped per batch :164; drop_last=True :111;
+%        CrossEntropyLoss :126; bf16 when supported :127
+% [code] src/utils/DataLoader.py: RandomCrop(32, padding=4) + RandomHorizontalFlip :160-161; stratified 40k/10k split
+%        (StratifiedShuffleSplit test_size=0.2, random_state=42) :176
 Training uses a 40k split of the training set, so the 10k held-out validation split used for causal scores stays
 unseen. The UCI-digits MLPs (3 and 5 hidden layers) are trained with Adam (learning rate $10^{-3}$, 30 epochs) on five
 seeds. Table~\ref{tab:teachers} lists test accuracies.
@@ -322,7 +328,11 @@ metric of the earlier draft and of DeepAbstract.
 
 \paragraph{Calibration.}
 Causal scores and activation profiles use 256 validation images. LSQ statistics and the sequential refit use 2048
-training images. Sensitivity profiles use training images (512 in the previous draft's configuration). % TODO verify the sensitivity-profile sample count for the cluster suites
+training images. Sensitivity profiles use 512 training images, with BatchNorm re-estimation over 10 batches of 32 images.
+% [code] profile_samples=256, calib_samples=2048: experiments/experiment_restructuring_suite.py:139-140; no hpc/plans/*.txt line overrides them
+% [code] sensitivity: num_samples=512, recal_batches=10 (src/utils/CausalRestructuringMethod.py:434-435), drawn from train_loader
+%        (experiment_restructuring_suite.py:452); sens_kwargs={} outside --smoke (suite.py:250), confirmed by "sens_kwargs": {} and
+%        sensitivity key ..._p256_c2048 in results/resnet56_cifar10_seed0/main_flops/suite.json; CIFAR batch size 32 (suite.py:256, plans pass no --batch_size)
 Criteria that need extra data use the following numbers of images: Taylor-FO 1024, HRank 256, CHIP 64. No test image is used for any fitting, selection or
 budgeting.
 
@@ -338,7 +348,14 @@ under unit budgets (Appendix~\ref{app:units}).
 
 \paragraph{Fine-tuning.}
 For ours and four strong criteria (Taylor-FO, CHIP, L1-norm, ID) on ResNet-56 and VGG-16 we additionally fine-tune the
-sliced network for 20 epochs with knowledge distillation from the teacher (SGD, learning rate $0.01$; ``KD20''). % TODO add KD temperature / loss weights from the suite code
+sliced network for 20 epochs with knowledge distillation from the teacher (``KD20''). The loss is
+$0.85\,\tau^2\,\mathrm{KL}\bigl(\sigma(z_T/\tau)\,\Vert\,\sigma(z_S/\tau)\bigr) + 0.15\,\mathrm{CE}(z_S,y)$, with teacher and student logits $z_T,z_S$, softmax $\sigma$ and temperature $\tau=2$. The optimiser is SGD with Nesterov momentum $0.9$,
+learning rate $0.01$ with per-step cosine decay to zero, weight decay $5\times10^{-4}$ and batch size $32$, on the augmented 40k training split.
+We evaluate an exponential moving average of the weights and BatchNorm statistics (decay $0.98$).
+% [code] T=2.0, alpha=0.85 (alpha weights the KL term): src/utils/FineTuningMethod.py:48-54; EMA decay beta=0.98: FineTuningMethod.py:65,86,120
+% [code] SGD momentum 0.9 nesterov: FineTuningMethod.py:81; CosineAnnealingLR over all steps: FineTuningMethod.py:84-85
+% [code] lr 0.01 / sgd / sens budget: experiments/experiment_restructuring_suite.py:174-176; wd 5e-4 for sgd, cosine=True: suite.py:627-629
+% [code] epochs: --finetune_epochs 20 in all 6 lines of hpc/plans/finetune.txt (ResNet-56 and VGG-16, CIFAR-10, seeds 0-2); methods FT_METHODS suite.py:92
 
 \paragraph{Metrics and statistics.}
 We report zero-shot top-1 accuracy on the 10k test set. Where reported, \emph{agreement} is
@@ -411,8 +428,8 @@ Random & 86.2{\scriptsize$\pm$1.1} & 73.4{\scriptsize$\pm$3.4} & 43.9{\scriptsiz
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_resnet56_cifar10.png}\hfill
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_vgg16_cifar10.png}
   \caption{Zero-shot accuracy against FLOPs kept for all criteria under LSQ repair and the sensitivity budget
-  (ResNet-56 left, VGG-16-BN right; mean $\pm1$ std over 3 seeds; dashed line: teacher). Ours is the thick line.
-  ID (QR) shares its hue, and ThiNet shares L1-norm's hue. k-means is omitted from these plots (see Table~\ref{tab:main}).
+  (ResNet-56 left, VGG-16-BN right; mean $\pm1$ std over 3 seeds, shaded; dashed line: teacher). Ours is the thick black line.
+  Every criterion, including k-means, has its own colour and marker. Top-score selection under the sensitivity budget is ours and is not drawn separately.
   ResNet-18 and CIFAR-100 are in Figure~\ref{fig:acc-extra} (Appendix~\ref{app:figs}).}
   \label{fig:acc}
 \end{figure}
@@ -420,8 +437,8 @@ Random & 86.2{\scriptsize$\pm$1.1} & 73.4{\scriptsize$\pm$3.4} & 43.9{\scriptsiz
 \begin{figure}[t]
   \centering
   \includegraphics[width=\textwidth]{fig_selection_resnet56_cifar10.png}
-  \caption{ResNet-56/CIFAR-10 selection control. Bars show accuracy with LSQ repair; orange ticks show the same selection
-  without repair (``mask''); error bars are $\pm1$ std over 3 seeds. All rows use the same sensitivity budget and BatchNorm
+  \caption{ResNet-56/CIFAR-10 selection control. Bars show accuracy with LSQ repair (one colour per criterion, as in
+  Figure~\ref{fig:acc}; ours in black); white diamonds show the same selection without repair (``mask''); error bars are $\pm1$ std over 3 seeds. All rows use the same sensitivity budget and BatchNorm
   re-estimation. Panels are FLOPs-reduction targets.}
   \label{fig:selection}
 \end{figure}
@@ -898,162 +915,165 @@ Random + LSQ (uniform) & 13.8 {\scriptsize[11]} & 16.0 {\scriptsize[21]} & 26.5 
   \label{fig:selection-vgg}
 \end{figure}
 
-% Bibliography. Venue, year and arXiv ID for each entry are from the coordinator briefs (verified there).
-% Author lists and exact titles marked "% [R]" were filled in from memory and must be checked before submission.
+% Bibliography. Every entry was checked on 2026-12-02 against its arXiv record (export.arxiv.org API: authors, title,
+% comment/journal-ref) and, where arXiv gives no venue, the proceedings page; "% [V] <url>" gives the source.
 \begin{thebibliography}{40}
-\bibitem{ashok2020deepabstract}
+\bibitem{ashok2020deepabstract} % [V] https://arxiv.org/abs/2006.13735 (authors, title; comment: ATVA 2020)
 P.~Ashok, V.~Hashemi, J.~K\v{r}et\'{\i}nsk\'{y}, and S.~Mohr.
 \newblock DeepAbstract: Neural network abstraction for accelerating verification.
 \newblock In \emph{ATVA}, 2020. arXiv:2006.13735.
 
-\bibitem{chau2023linna} % [R] title and author initials
+\bibitem{chau2023linna} % [V] https://arxiv.org/abs/2307.10891 (comment: ATVA 2023)
 C.~Chau, J.~K\v{r}et\'{\i}nsk\'{y}, and S.~Mohr.
 \newblock Syntactic vs.\ semantic linear abstraction and refinement of neural networks.
 \newblock In \emph{ATVA}, 2023. arXiv:2307.10891.
 
-\bibitem{chee2022model} % [R] author list
+\bibitem{chee2022model} % [V] https://arxiv.org/abs/2108.00065 (comment: NeurIPS 35 = 2022)
 J.~Chee, M.~Renz, A.~Damle, and C.~De~Sa.
 \newblock Model preserving compression for neural networks.
 \newblock In \emph{NeurIPS}, 2022. arXiv:2108.00065.
 
-\bibitem{snp2024} % TODO authors not in the briefs
-Subspace node pruning.
-\newblock arXiv:2405.17506, 2024.
+\bibitem{snp2024} % [V] https://arxiv.org/abs/2405.17506 (authors/title from arXiv v4; no venue listed on arXiv, so cited as preprint)
+J.~Offergeld, J.~Chidiac, M.~van~Gerven, and N.~Ahmad.
+\newblock Subspace node pruning.
+\newblock arXiv preprint arXiv:2405.17506, 2024.
 
-\bibitem{luo2017thinet} % [R] title and authors
+\bibitem{luo2017thinet} % [V] https://arxiv.org/abs/1707.06342 (comment: ICCV 2017)
 J.-H.~Luo, J.~Wu, and W.~Lin.
 \newblock ThiNet: A filter level pruning method for deep neural network compression.
 \newblock In \emph{ICCV}, 2017. arXiv:1707.06342.
 
-\bibitem{he2017channel} % [R] authors
+\bibitem{he2017channel} % [V] https://arxiv.org/abs/1707.06168 (comment: ICCV 2017)
 Y.~He, X.~Zhang, and J.~Sun.
 \newblock Channel pruning for accelerating very deep neural networks.
 \newblock In \emph{ICCV}, 2017. arXiv:1707.06168.
 
-\bibitem{dvbp2026} % TODO full title and authors not in the briefs
-DVBP and OB$^2$C: training-free pruning with covariance-based compensation.
+\bibitem{dvbp2026} % [V] https://arxiv.org/abs/2608.17657 (comment: Accepted to ECCV 2026)
+G.~T.~Lee, J.~Choo, and K.~E.~Jeon.
+\newblock Denoised variance-based pruning with optimal brain bias compensation.
 \newblock In \emph{ECCV}, 2026. arXiv:2608.17657.
 
-\bibitem{berisha2025vbp} % [R] title; first author from the brief
-U.~Berisha et~al.
+\bibitem{berisha2025vbp} % [V] https://arxiv.org/abs/2507.12988 (comment: ICCV'25 oral)
+U.~Berisha, J.~Mehnert, and A.~P.~Condurache.
 \newblock Variance-based pruning for accelerating and compressing trained networks.
 \newblock In \emph{ICCV}, 2025. arXiv:2507.12988.
 
-\bibitem{cswap2025} % TODO authors not in the briefs
-C-SWAP: Explainability-aware structured pruning.
+\bibitem{cswap2025} % [V] https://arxiv.org/abs/2510.18636 (comment: BMVC2025)
+B.~Bauvin, L.~Baret, and O.~Ahmad.
+\newblock C-SWAP: Explainability-aware structured pruning for efficient neural networks compression.
 \newblock In \emph{BMVC}, 2025. arXiv:2510.18636.
 
-\bibitem{sui2021chip} % [R] title and authors
+\bibitem{sui2021chip} % [V] https://arxiv.org/abs/2110.13981 (comment: NeurIPS 2021)
 Y.~Sui, M.~Yin, Y.~Xie, H.~Phan, S.~Zonouz, and B.~Yuan.
 \newblock CHIP: CHannel independence-based pruning for compact neural networks.
 \newblock In \emph{NeurIPS}, 2021. arXiv:2110.13981.
 
-\bibitem{lin2020hrank} % [R] title and authors
+\bibitem{lin2020hrank} % [V] https://arxiv.org/abs/2002.10179 ; https://openaccess.thecvf.com/content_CVPR_2020/html/Lin_HRank_Filter_Pruning_Using_High-Rank_Feature_Map_CVPR_2020_paper.html
 M.~Lin, R.~Ji, Y.~Wang, Y.~Zhang, B.~Zhang, Y.~Tian, and L.~Shao.
 \newblock HRank: Filter pruning using high-rank feature map.
 \newblock In \emph{CVPR}, 2020. arXiv:2002.10179.
 
-\bibitem{fang2023depgraph} % [R] title and authors
+\bibitem{fang2023depgraph} % [V] https://arxiv.org/abs/2301.12900 ; https://openaccess.thecvf.com/content/CVPR2023/html/Fang_DepGraph_Towards_Any_Structural_Pruning_CVPR_2023_paper.html
 G.~Fang, X.~Ma, M.~Song, M.~B.~Mi, and X.~Wang.
 \newblock DepGraph: Towards any structural pruning.
 \newblock In \emph{CVPR}, 2023. arXiv:2301.12900.
 
-\bibitem{li2020eagleeye} % [R] title and authors
-B.~Li, B.~Wu, J.~Su, and G.~Wang.
+\bibitem{li2020eagleeye} % [V] https://arxiv.org/abs/2007.02491 (comment: ECCV 2020 oral)
+B.~Li, B.~Wu, J.~Su, G.~Wang, and L.~Lin.
 \newblock EagleEye: Fast sub-net evaluation for efficient neural network pruning.
 \newblock In \emph{ECCV}, 2020. arXiv:2007.02491.
 
-\bibitem{frantar2022spdy} % [R] title
+\bibitem{frantar2022spdy} % [V] https://arxiv.org/abs/2201.13096 (comment: ICML 2022)
 E.~Frantar and D.~Alistarh.
 \newblock SPDY: Accurate pruning with speedup guarantees.
 \newblock In \emph{ICML}, 2022. arXiv:2201.13096.
 
-\bibitem{frantar2022obc} % [R] title and authors
+\bibitem{frantar2022obc} % [V] https://arxiv.org/abs/2208.11580 (comment: NeurIPS 2022)
 E.~Frantar, S.~P.~Singh, and D.~Alistarh.
 \newblock Optimal brain compression: A framework for accurate post-training quantization and pruning.
 \newblock In \emph{NeurIPS}, 2022. arXiv:2208.11580.
 
-\bibitem{frantar2023sparsegpt} % [R] title and venue
+\bibitem{frantar2023sparsegpt} % [V] https://arxiv.org/abs/2301.00774 ; https://proceedings.mlr.press/v202/frantar23a.html (ICML 2023, PMLR 202)
 E.~Frantar and D.~Alistarh.
 \newblock SparseGPT: Massive language models can be accurately pruned in one-shot.
 \newblock In \emph{ICML}, 2023. arXiv:2301.00774.
 
-\bibitem{kim2020merging} % [R] authors
+\bibitem{kim2020merging} % [V] https://arxiv.org/abs/2010.13160 (comment: NeurIPS 2020)
 W.~Kim, S.~Kim, M.~Park, and G.~Jeon.
 \newblock Neuron merging: Compensating for pruned neurons.
 \newblock In \emph{NeurIPS}, 2020. arXiv:2010.13160.
 
-\bibitem{li2017pruning} % [R] authors
+\bibitem{li2017pruning} % [V] https://arxiv.org/abs/1608.08710 (comment: ICLR 2017)
 H.~Li, A.~Kadav, I.~Durdanovic, H.~Samet, and H.~P.~Graf.
 \newblock Pruning filters for efficient ConvNets.
 \newblock In \emph{ICLR}, 2017. arXiv:1608.08710.
 
-\bibitem{liu2017slimming} % [R] authors
+\bibitem{liu2017slimming} % [V] https://arxiv.org/abs/1708.06519 (comment: ICCV 2017)
 Z.~Liu, J.~Li, Z.~Shen, G.~Huang, S.~Yan, and C.~Zhang.
 \newblock Learning efficient convolutional networks through network slimming.
 \newblock In \emph{ICCV}, 2017. arXiv:1708.06519.
 
-\bibitem{molchanov2019importance} % [R] authors
+\bibitem{molchanov2019importance} % [V] https://arxiv.org/abs/1906.10771 ; https://openaccess.thecvf.com/content_CVPR_2019/html/Molchanov_Importance_Estimation_for_Neural_Network_Pruning_CVPR_2019_paper.html
 P.~Molchanov, A.~Mallya, S.~Tyree, I.~Frosio, and J.~Kautz.
 \newblock Importance estimation for neural network pruning.
 \newblock In \emph{CVPR}, 2019. arXiv:1906.10771.
 
-\bibitem{he2019fpgm} % [R] authors
+\bibitem{he2019fpgm} % [V] https://arxiv.org/abs/1811.00250 (comment: CVPR 2019 oral)
 Y.~He, P.~Liu, Z.~Wang, Z.~Hu, and Y.~Yang.
 \newblock Filter pruning via geometric median for deep convolutional neural networks acceleration.
 \newblock In \emph{CVPR}, 2019. arXiv:1811.00250.
 
-\bibitem{ding2021resrep} % [R] title, authors, venue (brief gives arXiv only)
+\bibitem{ding2021resrep} % [V] https://arxiv.org/abs/2007.03260 (comment: ICCV 2021)
 X.~Ding, T.~Hao, J.~Tan, J.~Liu, J.~Han, Y.~Guo, and G.~Ding.
 \newblock ResRep: Lossless CNN pruning via decoupling remembering and forgetting.
 \newblock In \emph{ICCV}, 2021. arXiv:2007.03260.
 
-\bibitem{xu2020autolirpa} % [R] title and authors
+\bibitem{xu2020autolirpa} % [V] https://arxiv.org/abs/2002.12920 ; https://proceedings.neurips.cc/paper/2020/hash/0cbc5671ae26f67871cb914d81ef8fc1-Abstract.html
 K.~Xu, Z.~Shi, H.~Zhang, Y.~Wang, K.-W.~Chang, M.~Huang, B.~Kailkhura, X.~Lin, and C.-J.~Hsieh.
 \newblock Automatic perturbation analysis for scalable certified robustness and beyond.
 \newblock In \emph{NeurIPS}, 2020. arXiv:2002.12920.
 
-\bibitem{wang2021betacrown} % [R] title and authors
+\bibitem{wang2021betacrown} % [V] https://arxiv.org/abs/2103.06624 (comment: NeurIPS 2021)
 S.~Wang, H.~Zhang, K.~Xu, X.~Lin, S.~Jana, C.-J.~Hsieh, and J.~Z.~Kolter.
-\newblock Beta-CROWN: Efficient bound propagation with per-neuron split constraints for neural network robustness verification.
+\newblock Beta-CROWN: Efficient bound propagation with per-neuron split constraints for complete and incomplete neural network robustness verification.
 \newblock In \emph{NeurIPS}, 2021. arXiv:2103.06624.
 
-\bibitem{zhang2022gcpcrown} % [R] title and authors
+\bibitem{zhang2022gcpcrown} % [V] https://arxiv.org/abs/2208.05740 (comment: NeurIPS 2022)
 H.~Zhang, S.~Wang, K.~Xu, L.~Li, B.~Li, S.~Jana, C.-J.~Hsieh, and J.~Z.~Kolter.
 \newblock General cutting planes for bound-propagation-based neural network verification.
 \newblock In \emph{NeurIPS}, 2022. arXiv:2208.05740.
 
-\bibitem{teuber2025verydiff} % [R] title and co-authors
+\bibitem{teuber2025verydiff} % [V] https://arxiv.org/abs/2410.20207 (journal-ref: TACAS 2025, pp. 257-278)
 S.~Teuber, P.~Kern, M.~Janzen, and B.~Beckert.
 \newblock Revisiting differential verification: Equivalence verification with confidence.
 \newblock In \emph{TACAS}, 2025. arXiv:2410.20207.
 
-\bibitem{paulsen2020reludiff} % [R] authors
+\bibitem{paulsen2020reludiff} % [V] https://arxiv.org/abs/2001.03662 (comment: extended version of ICSE 2020 paper)
 B.~Paulsen, J.~Wang, and C.~Wang.
 \newblock ReluDiff: Differential verification of deep neural networks.
 \newblock In \emph{ICSE}, 2020. arXiv:2001.03662.
 
-\bibitem{paulsen2020neurodiff} % [R] title and authors
+\bibitem{paulsen2020neurodiff} % [V] https://arxiv.org/abs/2009.09943 (comment: ASE 2020)
 B.~Paulsen, J.~Wang, J.~Wang, and C.~Wang.
 \newblock NeuroDiff: Scalable differential verification of neural networks using fine-grained approximation.
 \newblock In \emph{ASE}, 2020. arXiv:2009.09943.
 
-\bibitem{prabhakar2019abstraction} % [R] title
-P.~Prabhakar and Z.~R.~Afzal.
+\bibitem{prabhakar2019abstraction} % [V] https://arxiv.org/abs/2007.09527 (comment: NeurIPS 2019; second author listed as Zahra Rahimi Afzal)
+P.~Prabhakar and Z.~Rahimi~Afzal.
 \newblock Abstraction based output range analysis for neural networks.
 \newblock In \emph{NeurIPS}, 2019. arXiv:2007.09527.
 
-\bibitem{prabhakar2022bisimulation}
+\bibitem{prabhakar2022bisimulation} % [V] https://arxiv.org/abs/2110.03726 ; https://doi.org/10.1007/978-3-030-94583-1_14 (Crossref: VMCAI 2022, LNCS 13182, pp. 285-300)
 P.~Prabhakar.
 \newblock Bisimulations for neural network reduction.
 \newblock In \emph{VMCAI}, 2022. arXiv:2110.03726.
 
-\bibitem{elboher2020abstraction} % [R] title and initials
+\bibitem{elboher2020abstraction} % [V] https://arxiv.org/abs/1910.14574 (comment: CAV 2020)
 Y.~Y.~Elboher, J.~Gottschlich, and G.~Katz.
 \newblock An abstraction-based framework for neural network verification.
 \newblock In \emph{CAV}, 2020. arXiv:1910.14574.
 
-\bibitem{lahav2021pruning} % [R] initials
+\bibitem{lahav2021pruning} % [V] https://arxiv.org/abs/2105.13649 ; https://repositum.tuwien.at/handle/20.500.12708/18635 (FMCAD 2021, pp. 183-192)
 O.~Lahav and G.~Katz.
 \newblock Pruning and slicing neural networks using formal verification.
 \newblock In \emph{FMCAD}, 2021. arXiv:2105.13649.
