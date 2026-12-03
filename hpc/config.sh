@@ -22,6 +22,11 @@ DATASET_MODULES=${DATASET_MODULES:-"datasets/cifar-10 datasets/cifar-100"}
 # ImageNet-1k: gated (group ad-idm-ai-panther-datasets-imagenet; ticket required), stored as archives/tar
 # shards that must NOT be extracted onto /shared. Layout UNCONFIRMED until access: read
 # /shared/datasets/imagenet-1k/README, then set the format and shard globs (relative to IMAGENET_ROOT).
+# hpc/imagenet_probe.sh (or hpc/imagenet_repack.sbatch) writes them to hpc/imagenet_layout.env, sourced here
+# when present (it only fills variables that are still unset, so an explicit export still wins). Absent = no change.
+_CFG_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)
+# shellcheck source=/dev/null
+[ -n "$_CFG_DIR" ] && [ -f "$_CFG_DIR/imagenet_layout.env" ] && source "$_CFG_DIR/imagenet_layout.env"
 export IMAGENET_ROOT=${IMAGENET_ROOT:-$AIP_DATASETS/imagenet-1k}
 export IMAGENET_FORMAT=${IMAGENET_FORMAT:-auto}             # auto | folder (train/ val/ class dirs) | wds (tar shards)
 export IMAGENET_TRAIN_PATTERN=${IMAGENET_TRAIN_PATTERN:-}   # e.g. "train/*.tar"; empty = try common names
@@ -77,10 +82,17 @@ TIME_mlp=${TIME_mlp:-02:00:00};             MEM_mlp=${MEM_mlp:-16G};            
 TIME_seqmain=${TIME_seqmain:-08:00:00};           MEM_seqmain=${MEM_seqmain:-60G};           CPUS_seqmain=${CPUS_seqmain:-12}
 TIME_seqbaselines=${TIME_seqbaselines:-10:00:00}; MEM_seqbaselines=${MEM_seqbaselines:-60G}; CPUS_seqbaselines=${CPUS_seqbaselines:-12}
 TIME_seqablations=${TIME_seqablations:-04:00:00}; MEM_seqablations=${MEM_seqablations:-60G}; CPUS_seqablations=${CPUS_seqablations:-12}
+# seqimagenet: the imagenet runs with the sequential refit. Cost is dominated by evaluating each pruned model on
+# the 50k val images (estimate ~2-4 min each on an A100 with 11 decode workers reading tar shards from /shared)
+# plus the refit (~53 layers x 2048 images, est. 1-3 min per row); sensitivity profiles come from the imagenet
+# suite.json (--sens_from), else are recomputed (the bulk of the 2-day imagenet limit). UNMEASURED estimates:
+# main ~10-15 rows / baselines ~25 rows x ~5 min = 1-3 h; 1-12:00:00 leaves room for re-profiling.
+TIME_seqimagenet=${TIME_seqimagenet:-1-12:00:00}; MEM_seqimagenet=${MEM_seqimagenet:-60G}; CPUS_seqimagenet=${CPUS_seqimagenet:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
 # Opt-in phases (not in PHASES, so a bare submit_all.sh doesn't resubmit them): seqmain seqbaselines seqablations
+# seqimagenet
 DEPENDS_main="teachers"
 DEPENDS_baselines="teachers"
 DEPENDS_ablations="teachers"
@@ -90,3 +102,6 @@ DEPENDS_mlp=""
 DEPENDS_seqmain=""        # teachers and the paper runs (for --sens_from) already exist on the cluster
 DEPENDS_seqbaselines=""
 DEPENDS_seqablations=""
+# submitted together with imagenet (hpc/imagenet_run.sh --submit) the seq runs wait for it, so --sens_from finds
+# the profiles; afterok means a failed imagenet task holds them (scancel or resubmit with --phase seqimagenet)
+DEPENDS_seqimagenet="imagenet"

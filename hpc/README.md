@@ -13,6 +13,7 @@ this repository talks to the cluster by itself. Cluster facts come from FIT's KB
 | `ablations` | `plans/ablations.txt` | 6 | one-factor ablations (w, s, samples, ridge, BN, fold, objective, DP allocator) | 2-4 h |
 | `finetune` | `plans/finetune.txt` | 6 | 20-epoch KD fine-tune of ours + Taylor/CHIP/L1/ID | 1-2 h |
 | `imagenet` | `plans/imagenet.txt` | 7 | torchvision ResNet-50 (3 calibration seeds; main + baselines with LSQ) and ResNet-18, zero-shot, 50k val | 4-12 h (I/O-bound on shards) |
+| `seqimagenet` | `plans/seqimagenet.txt` | 7 | opt-in: the `imagenet` runs with the sequential LSQ refit (profiles reused via `--sens_from`; waits for `imagenet`) | 2-12 h (UNMEASURED; 50k-image eval per pruned model) |
 | `mlp` | `plans/mlp.txt` | 2 | UCI-digits MLP-3/MLP-5, 5 seeds each, all suites | < 15 min |
 
 These times are estimates from CPU smoke runs and published model costs; they were not measured on the
@@ -56,7 +57,7 @@ Then edit **`hpc/config.sh`**. Every setting is a variable at the top:
 Teacher checkpoints (`checkpoints/v2/`, about 1-100 MB each) and `results/` are small and stay in the project
 directory in home.
 
-## ImageNet-1k: confirm layout first
+## ImageNet-1k: probe, (repack), smoke, submit
 
 The dataset is at `/shared/datasets/imagenet-1k` (`module load datasets/imagenet-1k`). Access is gated:
 
@@ -64,36 +65,88 @@ The dataset is at `/shared/datasets/imagenet-1k` (`module load datasets/imagenet
 2. Submit the FIT ticket agreeing to the terms (template in KB-24244). The user has to do this.
 
 The data is staged as **archives / tar shards** and must **not** be extracted onto `/shared`. Its exact layout
-is unknown until access is granted. Once you have access:
+was unknown when these scripts were written, so the scripts detect it and stop with instructions instead of
+guessing. The exact sequence, all from the login node in the project directory:
 
 ```bash
-cat /shared/datasets/imagenet-1k/README
-find /shared/datasets/imagenet-1k -maxdepth 2 | head -30
-tar tf "$(ls /shared/datasets/imagenet-1k/**/*.tar 2>/dev/null | head -1)" | head -10   # member names
+git pull                                   # this branch
+hpc/prefetch_weights.sh                    # torchvision ResNet-18/50 weights -> $TORCH_HOME (once)
+hpc/imagenet_run.sh                        # 1. probe the layout, 2. print the smoke command; stops with
+                                           #    instructions if the layout needs a repack or is unsupported
+# only if it says "repack" (original ILSVRC tars, .tar.gz archives, class-sorted or unlabeled shards):
+sbatch hpc/imagenet_repack.sbatch <the exact arguments the probe printed>   # CPU job on `long`, minutes
+tail -f logs/cmi_inrepack_<jobid>.out      # train/val counts; on success it writes hpc/imagenet_layout.env
+hpc/imagenet_run.sh                        # again: now "layout: wds"
+hpc/imagenet_smoke.sh                      # srun on one gpu2 GPU (< 1 h): val count, labels, pretrained top-1,
+                                           # and the suite on real data (tv_resnet18 --smoke --imagenet_calib 64)
+hpc/imagenet_run.sh --submit --dry-run     # inspect the two sbatch lines
+hpc/imagenet_run.sh --submit               # submits --phase imagenet --phase seqimagenet
 ```
 
-The loader (`src/utils/imagenet_data.py`) reads two layouts without extracting anything:
+What each piece does:
+
+* **`hpc/imagenet_probe.sh [--write] [--root DIR] [--count_val]`** (read-only; `src/utils/imagenet_layout.py`,
+  standard library only): loads the module and prints the variables it sets and `module help`, the README,
+  the tree to depth 3 with per-directory file counts/sizes, the first 20 members of the first train and val
+  archive (and of the first per-class tar inside an original ILSVRC train tar), whether label members
+  (`.cls/.txt/.json`) or wnid paths exist, label/devkit and synset files, and the verdict. Exit code 0 means the
+  layout is usable as is: it prints `IMAGENET_FORMAT` / `IMAGENET_TRAIN_PATTERN` / `IMAGENET_VAL_PATTERN`, and
+  `--write` stores them in `hpc/imagenet_layout.env`. Exit code 3 means a repack is needed: it prints the exact
+  `sbatch hpc/imagenet_repack.sbatch ...` line. Exit code 4 means unsupported (for example parquet), and 2 means
+  no access or a missing root.
+* **`hpc/imagenet_layout.env`** (git-ignored): `hpc/config.sh` sources it when present. It only fills
+  variables that are still unset, so an explicit `export IMAGENET_FORMAT=...` still wins. When the file is
+  absent, nothing changes. Delete it to reconfigure. `run_array.sbatch` keeps this `IMAGENET_ROOT` even if
+  the dataset module exports its own.
+* **`hpc/imagenet_repack.sbatch`** (`src/utils/imagenet_repack.py`): streams the original ILSVRC tars into
+  WebDataset shards (`<key>.jpg` with the original bytes, plus `<key>.cls` with the torchvision class index =
+  the position of the wnid in the sorted 1000 wnids) under `/shared/scratch/$USER/imagenet_wds/{train,val}`.
+  It extracts nothing. It handles three sources:
+  * `ILSVRC2012_img_train.tar`, a tar of per-class tars, read by offset.
+  * A flat val tar, labelled from the devkit `ILSVRC2012_devkit_t12.tar.gz`, `LOC_val_solution.csv`, or an
+    `<image> <wnid|index>` text file.
+  * Compressed / HF-style `train_images_*.tar.gz`, streamed once through a staging tar that is deleted afterwards.
+
+  `--train_subset 16384 --seed 0` repacks only a seeded subset: the images with the smallest
+  `sha1("seed:name")`, which is the same subset for any source format. The suite only needs this,
+  because its calibration subset (4096 images per suite seed) is drawn by `wds_datasets` from a pool of
+  4 x 4096 images taken from train shards in seeded order. The repacker mixes classes across shards for
+  that reason. `--train_subset 0` repacks all 1,281,167 images (hours, ~140 GB of scratch).
+
+  The job is resumable: resubmit the same command. It prints the counts (val must be 50,000 = 1000 x 50) and
+  writes `hpc/imagenet_layout.env` only when val is right. Scratch is purged 60 days after last
+  modification, so rerun it if the shards disappear.
+* **`hpc/imagenet_smoke.sh [--print]`**: one `srun -p gpu2 --gres=gpu:1 --cpus-per-task=12 --mem=60G -t 01:00:00`.
+  It runs two things:
+  * `experiments/imagenet_check.py` checks 50,000 val images, labels 0..999 with 50 per class, a
+    class-diverse calibration subset, and pretrained top-1 within ±0.5 of 69.758% (ResNet-18) and 76.130%
+    (ResNet-50). Near-chance accuracy means a wrong class order. The result goes to `results/imagenet_check.json`.
+  * The suite smoke: `tv_resnet18 --smoke --imagenet_calib 64`, output on scratch.
+* **`hpc/imagenet_run.sh [--submit [--dry-run] [--force]]`**: probe, then smoke status, then submit. It
+  refuses `--submit` unless `results/imagenet_check.json` is a passing full-val check of the configured root.
+
+Layouts the loader (`src/utils/imagenet_data.py`) reads directly:
 
 * **`IMAGENET_FORMAT=folder`**: an ImageFolder tree `<root>/train/<wnid>/*.JPEG` and `<root>/val/<wnid>/*.JPEG`.
-* **`IMAGENET_FORMAT=wds`**: WebDataset-style tar shards. Each sample is `<key>.jpg` plus a label in `<key>.cls`, `<key>.txt` or `<key>.json` (`"label"`). If there is no label member, a WordNet id (`nXXXXXXXX`) in the member path is mapped through `LOC_synset_mapping.txt` (sorted wnids = torchvision class order). Set `IMAGENET_TRAIN_PATTERN` / `IMAGENET_VAL_PATTERN` to the shard globs relative to `IMAGENET_ROOT`, e.g. `train/*.tar` and `val/*.tar`.
-* **Default `auto`:** picks `folder` when `train/` and `val/` contain class directories, otherwise `wds`.
-* **Original ILSVRC tars** (a train tar of per-class tars, and a flat val tar with a separate label file) are **not** supported directly. Repack them into shards on scratch first, or extend `index_shard`.
+* **`IMAGENET_FORMAT=wds`**: WebDataset-style tar shards. Each sample is `<key>.jpg` plus a label in `<key>.cls`, `<key>.txt` or `<key>.json` (`"label"`). If there is no label member, a WordNet id (`nXXXXXXXX`) in the member path is mapped through `LOC_synset_mapping.txt` (sorted wnids = torchvision class order). Shard globs are relative to `IMAGENET_ROOT`.
 
-Only the train shards needed for the seeded calibration subset (4096 images by default) are indexed. The
-index reads only tar headers and is cached in `$CMI_CACHE_DIR/imagenet_index`. Validation uses all shards and
-the job warns unless it finds 50,000 images. Optionally, `IMAGENET_STAGE=tmpdir` or `localscratch` copies the
-shards a job reads to node-local storage first. `/localscratch` exists only on the h200/h200_mig nodes; on
-gpu2, leave it empty to read from `/shared`.
+Only the train shards needed for the seeded calibration subset are indexed (headers only, cached in
+`$CMI_CACHE_DIR/imagenet_index`); validation uses all shards and warns unless it finds 50,000 images.
+`IMAGENET_STAGE` stays empty on gpu2 (no node-local disk; `/localscratch` exists only on h200/h200_mig).
 
-ImageNet smoke test on a GPU node before submitting (random weights, fake 224x224 data; no access needed):
+`seqimagenet` (opt-in, 7 tasks) repeats the `imagenet` runs with the sequential LSQ refit (`--seq_refit all
+--seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048`). Its out_dirs are `*_flops_seq`, and
+`--sens_from` points at the matching `imagenet` suite.json. `DEPENDS_seqimagenet="imagenet"` makes it
+wait (`afterok`) when the two are submitted together. `src/utils/seqlsq.py` handles the torchvision Bottleneck
+(conv1/conv2/conv3; the stream target uses the downsample or identity shortcut) and the `fc` head. This is
+unit-tested on a random tv_resnet50 (`tests/test_seqlsq_tv.py`).
+
+Synthetic ImageNet smoke on a GPU node (random weights, fake 224x224 data; no access needed):
 
 ```bash
 srun -p gpu2 --gres=gpu:1 --cpus-per-task=12 --mem=32G -t 00:30:00 --pty bash -l
 .venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --random_teacher \
     --synthetic_data --smoke --budget_metric flops --targets 50 --out_dir /tmp/$USER/smoke_in
-# with access: check the real reader on 64 images
-.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --smoke \
-    --budget_metric flops --targets 50 --imagenet_calib 64 --out_dir /tmp/$USER/smoke_in_real
 ```
 
 ## 1. Submit
@@ -107,7 +160,7 @@ Order and dependencies:
 
 * `teachers` runs first.
 * `main`, `baselines`, `ablations` and `finetune` wait for the whole `teachers` array (`afterok`).
-* `imagenet` and `mlp` need no teachers and start immediately. Submit `imagenet` only after the layout is configured.
+* `imagenet` and `mlp` need no teachers and start immediately. Submit `imagenet` only after the layout is configured (use `hpc/imagenet_run.sh`, see the ImageNet section).
 
 With `MAX_PARALLEL=8`, at most 8 tasks of each phase run at once. Arrays must stay under `MaxArraySize=1001`; `submit_all.sh` checks this.
 

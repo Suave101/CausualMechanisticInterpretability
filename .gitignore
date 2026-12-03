@@ -11,3 +11,5 @@ explore_cache/
 explore_results/*
 !explore_results/SUMMARY.md
 !explore_results/*.json
+# per-cluster ImageNet layout (hpc/imagenet_probe.sh --write / hpc/imagenet_repack.sbatch)
+hpc/imagenet_layout.env
