@@ -28,7 +28,7 @@ LAYOUT="$HERE/imagenet_layout.env"
 echo "##### 1. layout"
 if [ -f "$LAYOUT" ]; then
   echo "using $LAYOUT:"; sed 's/^/   /' "$LAYOUT"
-  "$HERE/imagenet_probe.sh" --root "$IMAGENET_ROOT" > /tmp/cmi_probe_$$.log 2>&1
+  bash "$HERE/imagenet_probe.sh" --root "$IMAGENET_ROOT" > /tmp/cmi_probe_$$.log 2>&1
   rc=$?
   tail -n 12 /tmp/cmi_probe_$$.log; rm -f /tmp/cmi_probe_$$.log
   if [ "$rc" != 0 ]; then
@@ -38,7 +38,7 @@ if [ -f "$LAYOUT" ]; then
 elif [ "$IMAGENET_FORMAT" = folder ] || { [ "$IMAGENET_FORMAT" = wds ] && [ -n "$IMAGENET_VAL_PATTERN" ]; }; then
   echo "using hpc/config.sh: IMAGENET_ROOT=$IMAGENET_ROOT FORMAT=$IMAGENET_FORMAT TRAIN=$IMAGENET_TRAIN_PATTERN VAL=$IMAGENET_VAL_PATTERN"
 else
-  "$HERE/imagenet_probe.sh" --write
+  bash "$HERE/imagenet_probe.sh" --write
   rc=$?
   case "$rc" in
     0) echo "layout written to $LAYOUT"
@@ -51,13 +51,14 @@ else
        echo "     hpc/imagenet_run.sh                  # again"
        exit 3 ;;
     2) echo "!! STOP: no access to the dataset (or wrong root). See hpc/README.md, ImageNet section."; exit 2 ;;
+    126|127) echo "!! STOP: could not run hpc/imagenet_probe.sh (exit $rc: not executable or missing). Run: chmod +x hpc/*.sh hpc/*.sbatch"; exit 4 ;;
     *) echo "!! STOP: unsupported layout. Send the probe output above to the maintainer."; exit 4 ;;
   esac
 fi
 
 echo
 echo "##### 2. weights and smoke test"
-"$HERE/prefetch_weights.sh" --check || echo "!! run hpc/prefetch_weights.sh first"
+bash "$HERE/prefetch_weights.sh" --check || echo "!! run hpc/prefetch_weights.sh first"
 CHECK=results/imagenet_check.json
 passed=0
 if [ -f "$CHECK" ]; then
@@ -75,7 +76,7 @@ else
 fi
 echo "smoke command (login node, waits for one gpu2 GPU, < 1 h):"
 echo "   hpc/imagenet_smoke.sh"
-echo "   = $("$HERE/imagenet_smoke.sh" --print | cut -c1-160)..."
+echo "   = $(bash "$HERE/imagenet_smoke.sh" --print | cut -c1-160)..."
 
 echo
 echo "##### 3. submit"
@@ -87,4 +88,4 @@ if [ "$passed" = 0 ] && [ "$FORCE" = 0 ] && [ ${#DRY[@]} -eq 0 ]; then
   echo "!! refusing to submit: run hpc/imagenet_smoke.sh until $CHECK passes (or add --force)"
   exit 1
 fi
-"$HERE/submit_all.sh" "${DRY[@]}" --phase imagenet --phase seqimagenet
+bash "$HERE/submit_all.sh" "${DRY[@]}" --phase imagenet --phase seqimagenet
