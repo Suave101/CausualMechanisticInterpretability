@@ -1,0 +1,47 @@
+{
+ "pass": true,
+ "fails": [],
+ "checks": {
+  "val_count": {
+   "ok": true,
+   "detail": "50000 val images (expected 50000)"
+  },
+  "val_labels": {
+   "ok": true,
+   "detail": "labels 0..999, per class 50..50 (expected 0..999, 50 each)"
+  },
+  "calib_diversity": {
+   "ok": true,
+   "detail": "calibration subset: 4096 images from 982 classes (class-sorted shards give very few)"
+  },
+  "tv_resnet18_top1": {
+   "ok": true,
+   "detail": "69.756% vs reference 69.758% (+-0.5)"
+  },
+  "tv_resnet50_top1": {
+   "ok": true,
+   "detail": "76.146% vs reference 76.13% (+-0.5)"
+  }
+ },
+ "accuracy": {
+  "tv_resnet18": {
+   "top1": 69.756,
+   "top5": 89.082,
+   "n": 50000,
+   "seconds": 36.6178719997406
+  },
+  "tv_resnet50": {
+   "top1": 76.146,
+   "top5": 92.876,
+   "n": 50000,
+   "seconds": 35.79534864425659
+  }
+ },
+ "root": "/shared/datasets/imagenet-1k/shards",
+ "format": "wds",
+ "train_pattern": "train-000*.tar",
+ "val_pattern": "val-00000*.tar",
+ "limit": 0,
+ "synthetic": false,
+ "seconds": 77.78578567504883
+}
