@@ -605,6 +605,114 @@ Random + LSQ & 8.9\,$\pm$\,2.4 & 12.2\,$\pm$\,2.1 & 11.6\,$\pm$\,1.9 & 26.3\,$\p
 \begin{table}[t]
 \centering
 \small
+\caption{ResNet-18 / ImageNet -- FLOPs reduction (\%): zero-shot top-1 accuracy (\%), mean $\pm$ std over seeds.}
+\begin{tabular}{lcccc}
+\toprule
+Method & 30 & 50 & 70 & $p_{\mathrm{Holm}}$ \\
+\midrule
+Causal + LSQ + budget (s=1) & 59.7 & 35.6 & 6.4 & ours \\
+Causal + LSQ + budget (s=0.3) & 53.3 & 23.3 & 2.5 & 1 \\
+Causal + LSQ & 53.7 & 24.5 & 1.9 & 1 \\
+Causal + budget & 25.5 & 2.3 & 0.4 & 1 \\
+Causal (fold) & 26.0 & 1.8 & 0.3 & 1 \\
+Top-score + LSQ (uniform) & 56.7 & 34.5 & 5.7 & 1 \\
+k-means + LSQ & 53.4 & 26.7 & 3.7 & 1 \\
+Random + LSQ & 55.0 & 31.1 & 3.6 & 1 \\
+Causal + LSQ + budget (s=1) + seq & \textbf{64.5} & \textbf{47.7} & \textbf{16.3} & 1 \\
+Causal + LSQ + budget (s=0.3) + seq & 62.9 & 41.8 & 10.2 & 1 \\
+Causal + LSQ + seq & 59.3 & 36.6 & 7.6 & 1 \\
+Causal + budget + seq & 62.4 & 40.1 & 10.9 & 1 \\
+Causal (fold) + seq & 59.2 & 35.2 & 6.9 & 1 \\
+Top-score + LSQ (uniform) + seq & 59.4 & 41.2 & 12.1 & 1 \\
+k-means + LSQ + seq & 57.9 & 37.4 & 8.9 & 1 \\
+Random + LSQ + seq & 58.7 & 38.4 & 7.2 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{ResNet-50 / ImageNet -- FLOPs reduction (\%): zero-shot top-1 accuracy (\%), mean $\pm$ std over seeds.}
+\begin{tabular}{lcccc}
+\toprule
+Method & 44 & 54 & 63 & $p_{\mathrm{Holm}}$ \\
+\midrule
+Causal + LSQ + budget (s=1) & 48.5\,$\pm$\,0.3 & 25.8\,$\pm$\,3.1 & 6.9\,$\pm$\,1.0 & ours \\
+Causal + LSQ + budget (s=0.3) & 38.2\,$\pm$\,3.9 & 14.6\,$\pm$\,1.4 & 4.1\,$\pm$\,0.2 & 0.262 \\
+Causal + LSQ & 55.1\,$\pm$\,0.3 & 37.3\,$\pm$\,0.5 & 16.3\,$\pm$\,0.4 & 0.262 \\
+Causal + budget & 11.6\,$\pm$\,1.7 & 2.5\,$\pm$\,0.2 & 0.9\,$\pm$\,0.3 & 0.262 \\
+Causal (fold) & 11.7\,$\pm$\,0.5 & 3.1\,$\pm$\,0.2 & 1.1\,$\pm$\,0.1 & 0.262 \\
+Top-score + LSQ (uniform) & 57.1\,$\pm$\,0.3 & 42.1\,$\pm$\,0.3 & 23.2\,$\pm$\,0.2 & 0.262 \\
+k-means + LSQ & 51.0\,$\pm$\,0.6 & 33.6\,$\pm$\,0.4 & 15.5\,$\pm$\,0.4 & 0.262 \\
+Random + LSQ & 54.6\,$\pm$\,0.6 & 38.6\,$\pm$\,0.4 & 16.7\,$\pm$\,0.4 & 0.262 \\
+Causal + LSQ + budget (s=1) + seq & 50.7\,$\pm$\,2.9 & 30.5\,$\pm$\,1.3 & 14.0\,$\pm$\,0.9 & 0.262 \\
+Causal + LSQ + budget (s=0.3) + seq & 37.6\,$\pm$\,2.9 & 21.2\,$\pm$\,1.3 & 10.7\,$\pm$\,0.2 & 1 \\
+Causal + LSQ + seq & 52.6\,$\pm$\,0.2 & 35.7\,$\pm$\,0.3 & 21.5\,$\pm$\,0.0 & 0.262 \\
+Causal + budget + seq & 41.9\,$\pm$\,2.2 & 18.8\,$\pm$\,1.0 & 10.3\,$\pm$\,0.5 & 1 \\
+Causal (fold) + seq & 51.4\,$\pm$\,0.2 & 34.2\,$\pm$\,0.3 & 20.2\,$\pm$\,0.1 & 0.262 \\
+Top-score + LSQ (uniform) + seq & 55.4\,$\pm$\,0.2 & 41.3\,$\pm$\,0.4 & 27.4\,$\pm$\,0.3 & 0.262 \\
+k-means + LSQ + seq & 48.4\,$\pm$\,0.3 & 32.6\,$\pm$\,0.3 & 20.6\,$\pm$\,0.5 & 0.43 \\
+Random + LSQ + seq & 50.7\,$\pm$\,0.8 & 33.2\,$\pm$\,0.4 & 19.4\,$\pm$\,0.4 & 0.262 \\
+L1-norm + LSQ (uniform) & 57.9\,$\pm$\,0.2 & 42.1\,$\pm$\,0.1 & 19.3\,$\pm$\,0.1 & 0.262 \\
+L1-norm + LSQ (budget) & 40.0\,$\pm$\,3.5 & 15.2\,$\pm$\,3.2 & 2.4\,$\pm$\,0.4 & 0.262 \\
+BN-$|$gamma$|$ + LSQ (uniform) & 49.3\,$\pm$\,0.1 & 27.0\,$\pm$\,0.2 & 5.8\,$\pm$\,0.1 & 1 \\
+BN-$|$gamma$|$ + LSQ (budget) & 21.5\,$\pm$\,1.5 & 6.5\,$\pm$\,0.7 & 1.5\,$\pm$\,0.3 & 0.262 \\
+Taylor-FO + LSQ (uniform) & 57.7\,$\pm$\,0.5 & 42.2\,$\pm$\,1.3 & 22.3\,$\pm$\,1.3 & 0.262 \\
+Taylor-FO + LSQ (budget) & 48.4\,$\pm$\,1.0 & 23.8\,$\pm$\,0.2 & 6.0\,$\pm$\,0.8 & 1 \\
+HRank + LSQ (uniform) & 48.4\,$\pm$\,0.4 & 32.2\,$\pm$\,0.3 & 14.6\,$\pm$\,0.2 & 0.492 \\
+HRank + LSQ (budget) & 39.0\,$\pm$\,0.1 & 16.5\,$\pm$\,2.6 & 4.2\,$\pm$\,0.9 & 0.262 \\
+CHIP + LSQ (uniform) & 54.3\,$\pm$\,0.3 & 38.2\,$\pm$\,0.6 & 17.1\,$\pm$\,0.4 & 0.262 \\
+CHIP + LSQ (budget) & 41.0\,$\pm$\,0.9 & 16.2\,$\pm$\,1.9 & 4.1\,$\pm$\,0.8 & 0.262 \\
+FPGM + LSQ (uniform) & \textbf{59.3\,$\pm$\,0.2} & \textbf{44.5\,$\pm$\,0.1} & 21.4\,$\pm$\,0.1 & 0.262 \\
+FPGM + LSQ (budget) & 47.5\,$\pm$\,2.2 & 22.3\,$\pm$\,1.3 & 3.9\,$\pm$\,0.5 & 0.43 \\
+Act-variance + LSQ (uniform) & 56.2\,$\pm$\,0.1 & 40.4\,$\pm$\,0.3 & 20.1\,$\pm$\,0.4 & 0.262 \\
+Act-variance + LSQ (budget) & 43.7\,$\pm$\,0.1 & 20.4\,$\pm$\,1.5 & 5.9\,$\pm$\,0.8 & 0.262 \\
+Act-energy + LSQ (uniform) & 54.7\,$\pm$\,0.1 & 39.2\,$\pm$\,0.3 & 20.6\,$\pm$\,0.5 & 0.262 \\
+Act-energy + LSQ (budget) & 45.8\,$\pm$\,0.4 & 22.8\,$\pm$\,1.3 & 6.6\,$\pm$\,1.4 & 0.262 \\
+Random + LSQ (uniform) & 54.6\,$\pm$\,0.6 & 38.6\,$\pm$\,0.4 & 16.7\,$\pm$\,0.4 & 0.262 \\
+Random + LSQ (budget) & 40.0\,$\pm$\,0.7 & 17.2\,$\pm$\,2.9 & 3.0\,$\pm$\,0.8 & 0.262 \\
+ID (QR) + LSQ (uniform) & 57.4\,$\pm$\,0.1 & 40.7\,$\pm$\,0.1 & 18.7\,$\pm$\,0.5 & 0.262 \\
+ID (QR) + LSQ (budget) & 46.1\,$\pm$\,0.7 & 21.5\,$\pm$\,2.2 & 5.9\,$\pm$\,1.1 & 0.262 \\
+ThiNet + LSQ (uniform) & 57.9\,$\pm$\,0.2 & 43.9\,$\pm$\,0.3 & 24.7\,$\pm$\,0.2 & 0.262 \\
+ThiNet + LSQ (budget) & 49.2\,$\pm$\,0.1 & 27.5\,$\pm$\,2.7 & 8.0\,$\pm$\,1.1 & 0.262 \\
+Top-score + LSQ (budget) & 48.5\,$\pm$\,0.3 & 25.8\,$\pm$\,3.1 & 6.9\,$\pm$\,1.0 & 1 \\
+k-means + LSQ (uniform) & 51.0\,$\pm$\,0.6 & 33.6\,$\pm$\,0.4 & 15.5\,$\pm$\,0.4 & 0.262 \\
+k-means + LSQ (budget) & 42.1\,$\pm$\,0.8 & 19.6\,$\pm$\,4.1 & 4.6\,$\pm$\,1.8 & 0.262 \\
+L1-norm + LSQ (uniform) + seq & 55.9\,$\pm$\,0.2 & 40.3\,$\pm$\,0.2 & 24.7\,$\pm$\,0.1 & 0.262 \\
+L1-norm + LSQ (budget) + seq & 41.0\,$\pm$\,4.0 & 22.2\,$\pm$\,0.4 & 9.8\,$\pm$\,0.8 & 1 \\
+BN-$|$gamma$|$ + LSQ (uniform) + seq & 37.4\,$\pm$\,0.2 & 20.0\,$\pm$\,0.2 & 10.9\,$\pm$\,0.2 & 1 \\
+BN-$|$gamma$|$ + LSQ (budget) + seq & 22.7\,$\pm$\,1.2 & 10.7\,$\pm$\,0.8 & 4.9\,$\pm$\,0.6 & 0.262 \\
+Taylor-FO + LSQ (uniform) + seq & 55.2\,$\pm$\,1.0 & 40.4\,$\pm$\,1.5 & 26.2\,$\pm$\,0.8 & 0.262 \\
+Taylor-FO + LSQ (budget) + seq & 49.3\,$\pm$\,2.4 & 29.2\,$\pm$\,1.6 & 13.4\,$\pm$\,1.2 & 0.43 \\
+HRank + LSQ (uniform) + seq & 44.6\,$\pm$\,0.3 & 30.4\,$\pm$\,0.2 & 19.6\,$\pm$\,0.2 & 1 \\
+HRank + LSQ (budget) + seq & 45.1\,$\pm$\,3.7 & 25.8\,$\pm$\,1.3 & 12.8\,$\pm$\,1.2 & 1 \\
+CHIP + LSQ (uniform) + seq & 50.8\,$\pm$\,0.5 & 35.5\,$\pm$\,0.2 & 22.4\,$\pm$\,0.2 & 0.262 \\
+CHIP + LSQ (budget) + seq & 43.5\,$\pm$\,2.1 & 24.2\,$\pm$\,1.3 & 11.0\,$\pm$\,0.8 & 1 \\
+FPGM + LSQ (uniform) + seq & 57.5\,$\pm$\,0.1 & 42.5\,$\pm$\,0.1 & 26.4\,$\pm$\,0.2 & 0.262 \\
+FPGM + LSQ (budget) + seq & 46.2\,$\pm$\,3.7 & 26.3\,$\pm$\,0.3 & 11.8\,$\pm$\,1.2 & 1 \\
+Act-variance + LSQ (uniform) + seq & 53.9\,$\pm$\,0.2 & 38.7\,$\pm$\,0.1 & 24.9\,$\pm$\,0.3 & 0.262 \\
+Act-variance + LSQ (budget) + seq & 45.5\,$\pm$\,2.8 & 26.2\,$\pm$\,1.0 & 12.6\,$\pm$\,1.3 & 1 \\
+Act-energy + LSQ (uniform) + seq & 52.9\,$\pm$\,0.1 & 37.8\,$\pm$\,0.1 & 24.6\,$\pm$\,0.1 & 0.262 \\
+Act-energy + LSQ (budget) + seq & 50.3\,$\pm$\,3.0 & 30.0\,$\pm$\,1.1 & 13.8\,$\pm$\,1.5 & 0.262 \\
+Random + LSQ (uniform) + seq & 50.7\,$\pm$\,0.8 & 33.2\,$\pm$\,0.4 & 19.4\,$\pm$\,0.4 & 0.262 \\
+Random + LSQ (budget) + seq & 37.5\,$\pm$\,2.4 & 19.3\,$\pm$\,2.0 & 8.4\,$\pm$\,0.8 & 0.93 \\
+ID (QR) + LSQ (uniform) + seq & 54.5\,$\pm$\,0.3 & 39.1\,$\pm$\,0.3 & 24.6\,$\pm$\,0.3 & 0.262 \\
+ID (QR) + LSQ (budget) + seq & 46.7\,$\pm$\,2.6 & 27.4\,$\pm$\,1.2 & 13.1\,$\pm$\,1.3 & 1 \\
+ThiNet + LSQ (uniform) + seq & 56.3\,$\pm$\,0.5 & 42.6\,$\pm$\,0.4 & \textbf{28.0\,$\pm$\,0.1} & 0.262 \\
+ThiNet + LSQ (budget) + seq & 53.8\,$\pm$\,2.2 & 33.8\,$\pm$\,1.6 & 15.8\,$\pm$\,1.2 & 0.262 \\
+Top-score + LSQ (budget) + seq & 50.7\,$\pm$\,2.9 & 30.5\,$\pm$\,1.3 & 14.0\,$\pm$\,0.9 & 0.262 \\
+k-means + LSQ (uniform) + seq & 48.4\,$\pm$\,0.3 & 32.6\,$\pm$\,0.3 & 20.6\,$\pm$\,0.5 & 0.43 \\
+k-means + LSQ (budget) + seq & 44.7\,$\pm$\,3.6 & 24.4\,$\pm$\,1.7 & 11.1\,$\pm$\,1.5 & 1 \\
+DeepAbstract + LSQ (uniform) + seq & 48.0\,$\pm$\,0.1 & 32.4\,$\pm$\,0.1 & 20.6\,$\pm$\,0.4 & 0.93 \\
+DeepAbstract + LSQ (budget) + seq & 44.3\,$\pm$\,2.8 & 23.8\,$\pm$\,1.5 & 11.1\,$\pm$\,1.6 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
 \caption{VGG-16-BN / CIFAR-100 -- FLOPs reduction (\%): zero-shot top-1 accuracy (\%), mean $\pm$ std over seeds.}
 \begin{tabular}{lcccc}
 \toprule
@@ -1435,6 +1543,186 @@ resnet56 / cifar100 & thinet:eval & 1.14 \\
 resnet56 / cifar100 & thinet:recal & 1.22 \\
 resnet56 / cifar100 & thinet:repair & 0.06 \\
 resnet56 / cifar100 & thinet:select & 0.00 \\
+tv\_resnet18 / imagenet & act\_stats\_c2048 & 4.13 \\
+tv\_resnet18 / imagenet & causal+seq:budget & 0.00 \\
+tv\_resnet18 / imagenet & causal+seq:eval & 34.18 \\
+tv\_resnet18 / imagenet & causal+seq:recal & 0.00 \\
+tv\_resnet18 / imagenet & causal+seq:repair & 14.67 \\
+tv\_resnet18 / imagenet & causal+seq:select & 0.05 \\
+tv\_resnet18 / imagenet & causal:budget & 116.30 \\
+tv\_resnet18 / imagenet & causal:eval & 37.31 \\
+tv\_resnet18 / imagenet & causal:recal & 3.72 \\
+tv\_resnet18 / imagenet & causal:repair & 0.09 \\
+tv\_resnet18 / imagenet & causal:select & 0.04 \\
+tv\_resnet18 / imagenet & fingerprints & 2.67 \\
+tv\_resnet18 / imagenet & kmeans+seq:eval & 34.25 \\
+tv\_resnet18 / imagenet & kmeans+seq:recal & 0.00 \\
+tv\_resnet18 / imagenet & kmeans+seq:repair & 14.13 \\
+tv\_resnet18 / imagenet & kmeans+seq:select & 1.94 \\
+tv\_resnet18 / imagenet & kmeans:eval & 36.88 \\
+tv\_resnet18 / imagenet & kmeans:recal & 3.39 \\
+tv\_resnet18 / imagenet & kmeans:repair & 0.09 \\
+tv\_resnet18 / imagenet & kmeans:select & 1.65 \\
+tv\_resnet18 / imagenet & random+seq:eval & 34.15 \\
+tv\_resnet18 / imagenet & random+seq:recal & 0.00 \\
+tv\_resnet18 / imagenet & random+seq:repair & 14.10 \\
+tv\_resnet18 / imagenet & random+seq:select & 0.00 \\
+tv\_resnet18 / imagenet & random:eval & 36.88 \\
+tv\_resnet18 / imagenet & random:recal & 3.44 \\
+tv\_resnet18 / imagenet & random:repair & 0.03 \\
+tv\_resnet18 / imagenet & random:select & 0.00 \\
+tv\_resnet18 / imagenet & scores\_causal & 10.17 \\
+tv\_resnet18 / imagenet & sensitivity\_profile & 344.23 \\
+tv\_resnet50 / imagenet & act\_stats\_c2048 & 6.16 \\
+tv\_resnet50 / imagenet & actenergy+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & actenergy+seq:eval & 35.41 \\
+tv\_resnet50 / imagenet & actenergy+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & actenergy+seq:repair & 72.66 \\
+tv\_resnet50 / imagenet & actenergy+seq:select & 0.00 \\
+tv\_resnet50 / imagenet & actenergy:budget & 0.00 \\
+tv\_resnet50 / imagenet & actenergy:eval & 35.97 \\
+tv\_resnet50 / imagenet & actenergy:recal & 3.67 \\
+tv\_resnet50 / imagenet & actenergy:repair & 0.10 \\
+tv\_resnet50 / imagenet & actenergy:select & 0.00 \\
+tv\_resnet50 / imagenet & actvar+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & actvar+seq:eval & 35.29 \\
+tv\_resnet50 / imagenet & actvar+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & actvar+seq:repair & 72.67 \\
+tv\_resnet50 / imagenet & actvar+seq:select & 0.01 \\
+tv\_resnet50 / imagenet & actvar:budget & 0.00 \\
+tv\_resnet50 / imagenet & actvar:eval & 35.60 \\
+tv\_resnet50 / imagenet & actvar:recal & 3.64 \\
+tv\_resnet50 / imagenet & actvar:repair & 0.08 \\
+tv\_resnet50 / imagenet & actvar:select & 0.01 \\
+tv\_resnet50 / imagenet & bn+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & bn+seq:eval & 35.28 \\
+tv\_resnet50 / imagenet & bn+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & bn+seq:repair & 72.65 \\
+tv\_resnet50 / imagenet & bn+seq:select & 0.00 \\
+tv\_resnet50 / imagenet & bn:budget & 0.00 \\
+tv\_resnet50 / imagenet & bn:eval & 37.81 \\
+tv\_resnet50 / imagenet & bn:recal & 3.89 \\
+tv\_resnet50 / imagenet & bn:repair & 0.10 \\
+tv\_resnet50 / imagenet & bn:select & 0.01 \\
+tv\_resnet50 / imagenet & causal+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & causal+seq:eval & 35.70 \\
+tv\_resnet50 / imagenet & causal+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & causal+seq:repair & 73.33 \\
+tv\_resnet50 / imagenet & causal+seq:select & 0.17 \\
+tv\_resnet50 / imagenet & causal:budget & 322.55 \\
+tv\_resnet50 / imagenet & causal:eval & 36.28 \\
+tv\_resnet50 / imagenet & causal:recal & 3.74 \\
+tv\_resnet50 / imagenet & causal:repair & 0.27 \\
+tv\_resnet50 / imagenet & causal:select & 0.18 \\
+tv\_resnet50 / imagenet & chip+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & chip+seq:eval & 35.05 \\
+tv\_resnet50 / imagenet & chip+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & chip+seq:repair & 72.68 \\
+tv\_resnet50 / imagenet & chip+seq:select & 0.00 \\
+tv\_resnet50 / imagenet & chip:budget & 0.00 \\
+tv\_resnet50 / imagenet & chip:eval & 35.93 \\
+tv\_resnet50 / imagenet & chip:recal & 3.67 \\
+tv\_resnet50 / imagenet & chip:repair & 0.08 \\
+tv\_resnet50 / imagenet & chip:select & 438.10 \\
+tv\_resnet50 / imagenet & deepabstract+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & deepabstract+seq:eval & 35.01 \\
+tv\_resnet50 / imagenet & deepabstract+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & deepabstract+seq:repair & 72.49 \\
+tv\_resnet50 / imagenet & deepabstract+seq:select & 59.29 \\
+tv\_resnet50 / imagenet & fingerprints & 3.99 \\
+tv\_resnet50 / imagenet & fpgm+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & fpgm+seq:eval & 35.15 \\
+tv\_resnet50 / imagenet & fpgm+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & fpgm+seq:repair & 72.67 \\
+tv\_resnet50 / imagenet & fpgm+seq:select & 0.01 \\
+tv\_resnet50 / imagenet & fpgm:budget & 0.00 \\
+tv\_resnet50 / imagenet & fpgm:eval & 35.56 \\
+tv\_resnet50 / imagenet & fpgm:recal & 3.65 \\
+tv\_resnet50 / imagenet & fpgm:repair & 0.08 \\
+tv\_resnet50 / imagenet & fpgm:select & 0.02 \\
+tv\_resnet50 / imagenet & hrank+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & hrank+seq:eval & 35.38 \\
+tv\_resnet50 / imagenet & hrank+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & hrank+seq:repair & 72.71 \\
+tv\_resnet50 / imagenet & hrank+seq:select & 0.00 \\
+tv\_resnet50 / imagenet & hrank:budget & 0.00 \\
+tv\_resnet50 / imagenet & hrank:eval & 35.52 \\
+tv\_resnet50 / imagenet & hrank:recal & 3.61 \\
+tv\_resnet50 / imagenet & hrank:repair & 0.08 \\
+tv\_resnet50 / imagenet & hrank:select & 30.60 \\
+tv\_resnet50 / imagenet & id+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & id+seq:eval & 35.41 \\
+tv\_resnet50 / imagenet & id+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & id+seq:repair & 72.65 \\
+tv\_resnet50 / imagenet & id+seq:select & 0.01 \\
+tv\_resnet50 / imagenet & id:budget & 0.00 \\
+tv\_resnet50 / imagenet & id:eval & 35.96 \\
+tv\_resnet50 / imagenet & id:recal & 3.68 \\
+tv\_resnet50 / imagenet & id:repair & 0.09 \\
+tv\_resnet50 / imagenet & id:select & 0.49 \\
+tv\_resnet50 / imagenet & kmeans+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & kmeans+seq:eval & 35.85 \\
+tv\_resnet50 / imagenet & kmeans+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & kmeans+seq:repair & 72.74 \\
+tv\_resnet50 / imagenet & kmeans+seq:select & 5.73 \\
+tv\_resnet50 / imagenet & kmeans:budget & 0.00 \\
+tv\_resnet50 / imagenet & kmeans:eval & 36.10 \\
+tv\_resnet50 / imagenet & kmeans:recal & 3.67 \\
+tv\_resnet50 / imagenet & kmeans:repair & 0.11 \\
+tv\_resnet50 / imagenet & kmeans:select & 5.42 \\
+tv\_resnet50 / imagenet & l1+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & l1+seq:eval & 35.99 \\
+tv\_resnet50 / imagenet & l1+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & l1+seq:repair & 74.35 \\
+tv\_resnet50 / imagenet & l1+seq:select & 0.16 \\
+tv\_resnet50 / imagenet & l1:budget & 455.12 \\
+tv\_resnet50 / imagenet & l1:eval & 37.99 \\
+tv\_resnet50 / imagenet & l1:recal & 4.21 \\
+tv\_resnet50 / imagenet & l1:repair & 1.23 \\
+tv\_resnet50 / imagenet & l1:select & 0.01 \\
+tv\_resnet50 / imagenet & random+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & random+seq:eval & 35.19 \\
+tv\_resnet50 / imagenet & random+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & random+seq:repair & 72.73 \\
+tv\_resnet50 / imagenet & random+seq:select & 0.01 \\
+tv\_resnet50 / imagenet & random:budget & 0.00 \\
+tv\_resnet50 / imagenet & random:eval & 35.82 \\
+tv\_resnet50 / imagenet & random:recal & 3.65 \\
+tv\_resnet50 / imagenet & random:repair & 0.10 \\
+tv\_resnet50 / imagenet & random:select & 0.00 \\
+tv\_resnet50 / imagenet & score\_actenergy & 0.00 \\
+tv\_resnet50 / imagenet & score\_actvar & 0.00 \\
+tv\_resnet50 / imagenet & score\_bn & 0.00 \\
+tv\_resnet50 / imagenet & score\_chip & 2628.50 \\
+tv\_resnet50 / imagenet & score\_deepabstract & 12.96 \\
+tv\_resnet50 / imagenet & score\_fpgm & 0.02 \\
+tv\_resnet50 / imagenet & score\_hrank & 183.56 \\
+tv\_resnet50 / imagenet & score\_id & 2.81 \\
+tv\_resnet50 / imagenet & score\_l1 & 0.02 \\
+tv\_resnet50 / imagenet & score\_taylor & 4.43 \\
+tv\_resnet50 / imagenet & score\_thinet & 0.64 \\
+tv\_resnet50 / imagenet & scores\_causal & 105.50 \\
+tv\_resnet50 / imagenet & sensitivity\_profile & 1281.09 \\
+tv\_resnet50 / imagenet & taylor+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & taylor+seq:eval & 36.05 \\
+tv\_resnet50 / imagenet & taylor+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & taylor+seq:repair & 72.71 \\
+tv\_resnet50 / imagenet & taylor+seq:select & 0.01 \\
+tv\_resnet50 / imagenet & taylor:budget & 0.00 \\
+tv\_resnet50 / imagenet & taylor:eval & 37.18 \\
+tv\_resnet50 / imagenet & taylor:recal & 3.79 \\
+tv\_resnet50 / imagenet & taylor:repair & 0.08 \\
+tv\_resnet50 / imagenet & taylor:select & 0.74 \\
+tv\_resnet50 / imagenet & thinet+seq:budget & 0.00 \\
+tv\_resnet50 / imagenet & thinet+seq:eval & 35.74 \\
+tv\_resnet50 / imagenet & thinet+seq:recal & 0.00 \\
+tv\_resnet50 / imagenet & thinet+seq:repair & 72.66 \\
+tv\_resnet50 / imagenet & thinet+seq:select & 0.00 \\
+tv\_resnet50 / imagenet & thinet:budget & 0.00 \\
+tv\_resnet50 / imagenet & thinet:eval & 35.67 \\
+tv\_resnet50 / imagenet & thinet:recal & 3.61 \\
+tv\_resnet50 / imagenet & thinet:repair & 0.08 \\
+tv\_resnet50 / imagenet & thinet:select & 0.12 \\
 vgg16 / cifar10 & act\_stats\_c2048 & 0.96 \\
 vgg16 / cifar10 & act\_stats\_c256 & 0.67 \\
 vgg16 / cifar10 & act\_stats\_c8192 & 2.37 \\
