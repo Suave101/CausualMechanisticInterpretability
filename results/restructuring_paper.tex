@@ -1,30 +1,40 @@
-% Causal Restructuring: paper draft (rewritten 2026-12-01 with the multi-seed AI.Panther results,
-% the sequential LSQ refit and the FM-1 formal-methods pilot). DRAFT, not approved for submission.
+% Restructuring paper draft (rewritten 2026-12-03 around framing (a): LSQ repair + per-layer sensitivity budget +
+% sequential LSQ refit is the method; the causal score is one competitive selection rule). Cluster results with the
+% sequential refit (3 seeds, 5 CIFAR settings), ImageNet ResNet-50 (3 calibration seeds) and ResNet-18 (1 seed), and
+% the FM-1 five-seed certification study. DRAFT, not approved for submission.
 %
-% Overleaf: upload this file together with the following figures (all in CMI-dev/results/) into the
-% same project folder, then compile with pdfLaTeX:
-%   fig_acc_vs_flops_resnet56_cifar10.png    (copy of aggregate/acc_vs_flops_resnet56_cifar10.png)
-%   fig_acc_vs_flops_vgg16_cifar10.png       (copy of aggregate/acc_vs_flops_vgg16_cifar10.png)
-%   fig_selection_resnet56_cifar10.png       (copy of aggregate/selection_resnet56_cifar10_flops.png)
-%   fig_acc_vs_flops_resnet18_cifar10.png    (copy of aggregate/acc_vs_flops_resnet18_cifar10.png)
-%   fig_acc_vs_flops_resnet56_cifar100.png   (copy of aggregate/acc_vs_flops_resnet56_cifar100.png)
-%   fig_acc_vs_flops_vgg16_cifar100.png      (copy of aggregate/acc_vs_flops_vgg16_cifar100.png)
-%   fig_selection_vgg16_cifar10.png          (copy of aggregate/selection_vgg16_cifar10_flops.png)
+% Overleaf: upload this file together with the following figures (all in CMI-dev/results/) into the same project
+% folder, then compile with pdfLaTeX:
+%   fig_acc_vs_flops_resnet56_cifar10.png        (copy of aggregate/acc_vs_flops_resnet56_cifar10.png)
+%   fig_acc_vs_flops_vgg16_cifar10.png           (copy of aggregate/acc_vs_flops_vgg16_cifar10.png)
+%   fig_acc_vs_flops_resnet18_cifar10.png        (copy of aggregate/acc_vs_flops_resnet18_cifar10.png)
+%   fig_acc_vs_flops_resnet56_cifar100.png       (copy of aggregate/acc_vs_flops_resnet56_cifar100.png)
+%   fig_acc_vs_flops_vgg16_cifar100.png          (copy of aggregate/acc_vs_flops_vgg16_cifar100.png)
+%   fig_acc_vs_flops_tv_resnet50_imagenet.png    (copy of aggregate/acc_vs_flops_tv_resnet50_imagenet.png)
+%   fig_selection_seq_resnet56_cifar10.png       (copy of aggregate/selection_resnet56_cifar10_flops_seq.png)
+%   fig_selection_seq_vgg16_cifar10.png          (copy of aggregate/selection_vgg16_cifar10_flops_seq.png)
+%   fig_selection_seq_resnet18_cifar10.png       (copy of aggregate/selection_resnet18_cifar10_flops_seq.png)
+%   fig_selection_seq_resnet56_cifar100.png      (copy of aggregate/selection_resnet56_cifar100_flops_seq.png)
+%   fig_selection_seq_vgg16_cifar100.png         (copy of aggregate/selection_vgg16_cifar100_flops_seq.png)
+%   fig_selection_seq_tv_resnet50_imagenet.png   (copy of aggregate/selection_tv_resnet50_imagenet_flops_seq.png)
+%   fig_selection_resnet56_cifar10.png           (copy of aggregate/selection_resnet56_cifar10_flops.png; no refit)
+%   fig_selection_vgg16_cifar10.png              (copy of aggregate/selection_vgg16_cifar10_flops.png; no refit)
+% Not used: aggregate/acc_vs_flops_tv_resnet18_imagenet.png (legend overlaps the curves; numbers are in Table tab:imagenet).
 % The older figures (restructuring_accuracy.png, restructuring_agreement.png, resnet18_selection_controls.png,
 % resnet56_cifar10_flops_preliminary.png) are no longer used.
 %
 % Number provenance (every number in this file comes from one of these; nothing is extrapolated):
-%   [HPC]   CMI-dev/results/aggregate/summary.json (sha256 prefix 0b07759b0c1f, written 2026-12-01 21:40),
-%           built from CMI-dev/results/<model>_<dataset>_seed<N>/{main,baselines,ablations,finetune}_flops/suite.json
-%           and .../suite.json (units suites). Teacher accuracies: summary.json "teacher" (cluster logs
-%           CMI-dev/logs/cmi_teachers_307038_*.out agree to within 0.02 points).
-%   [LOCAL] CMI-explore/explore_results/{r56_s0_screen1,r56_s0_screen2,confirm_resnet56_s1,confirm_resnet56_s2,
-%           confirm_vgg16_s0,confirm_resnet18_s0}.json (sequential refit; local teachers, see SUMMARY.md).
-%   [FM]    CMI-explore/fm/results/pilot_table.md, lemma_check.json, verydiff_*_eps0.02.json,
-%           abcrown_da50_eps0.02.json; narrative in CMI-explore/fm/PILOT.md.
-%   [LIT]   Published numbers quoted from coordinator/cmi/sota_and_formal_methods_brief.md and
-%           research_brief.md (only items marked verified there).
-%   [D]     Derived by arithmetic from the above (ratios, differences).
+%   [HPC]   CMI-dev/results/aggregate/summary.json (135 suites; written 2026-12-03 13:43, branch exp-dev @ 6ce0909),
+%           built from CMI-dev/results/<model>_<dataset>_seed<N>/{main,baselines,ablations,finetune}_flops[_seq]/suite.json
+%           and .../suite.json (units suites). Sequential-refit configurations end in " + seq". Teacher accuracies:
+%           summary.json "teacher". ImageNet teacher sanity check: CMI-dev/results/imagenet_check.json.
+%           "Top-score + LSQ (budget) [+ seq]" is the same configuration as ours and is not reported separately.
+%   [FM]    CMI-dev/fm/FM1.md, fm/results/fm1_table.md, fm/results/fm1_multiseed.json (five-seed study);
+%           single-seed pilot items: fm/PILOT.md, fm/results/pilot_table.md, lemma_check.json, abcrown_da50_eps0.02.json.
+%   [LOCAL] CMI-explore/explore_results/*.json (earlier local sequential-refit runs; only the stream-target ablation is quoted).
+%   [LIT]   Published numbers quoted from coordinator/cmi/sota_and_formal_methods_brief.md and research_brief.md
+%           (only items marked verified there).
+%   [D]     Derived by arithmetic from the above (ratios, differences of means).
 \documentclass[10pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -44,7 +54,7 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{corollary}{Corollary}
 
-\title{\textbf{Causal Restructuring of Neural Networks:\\Sensitivity-Aware Budgets, Sequential Least-Squares Repair,\\and Certified Teacher--Student Deviation}}
+\title{\textbf{Restructuring Trained Networks without Retraining:\\Sensitivity Budgets, Sequential Least-Squares Refit,\\and Certified Teacher--Student Deviation}}
 
 \author{
 Alexander Doyle$^{1}$ \quad Khan Mohammad Al Farabi$^{1}$\\
@@ -58,24 +68,24 @@ $^{1}$Florida Institute of Technology, USA\\
 \maketitle
 
 \begin{abstract}
-We study \emph{restructuring}: removing a large share of a trained network's units so that the smaller network
-still reproduces the original's behaviour without retraining. The pipeline ranks units by a causal
-ablation score, allocates a FLOPs budget across layers from measured per-layer sensitivity curves, and repairs
-the remaining weights by least squares (LSQ). We compare 13 unit-selection criteria under one shared LSQ repair, sensitivity
-budget and BatchNorm re-estimation. The networks are physically sliced to matched FLOPs, and each result is the mean over three teacher
-seeds. On ResNet-56/CIFAR-10 (teacher $93.6\%$), causal selection retains $89.0\pm0.9$, $82.5\pm0.7$ and
-$63.3\pm2.5\%$ zero-shot accuracy at $30$, $50$ and $70\%$ FLOPs reduction. At $70\%$ the next-best criterion
-(CHIP) reaches $59.3\pm2.3\%$ and random selection $43.9\pm10.8\%$. Causal selection is also best or tied on
-ResNet-18/CIFAR-10 and VGG-16/CIFAR-100. On VGG-16/CIFAR-10 it is within $0.5$ points of the best
-criteria (L1-norm, FPGM). On ResNet-56/CIFAR-100 every criterion collapses at $\ge 50\%$ reduction. The
-sensitivity budget matters most at high compression: at $70\%$ reduction it adds $2.1$--$4.4$ points over a
-uniform per-layer ratio. After 20 epochs of distillation fine-tuning, the differences between criteria shrink
-to below one point. We then add a \emph{sequential, error-propagating LSQ refit}, which refits every layer on the inputs it actually
-receives in the pruned network. In preliminary local runs (ResNet-56, three locally trained teachers) it raises zero-shot accuracy from
-$89.1/81.7/62.8\%$ to $92.8/90.8/84.1\%$. Finally, we show that the LSQ repair admits an exact residual identity for the
-teacher--student difference, and we certify region-wise deviation bounds with bound propagation. In a pilot on a
-UCI-digits MLP, the certified deviation of our restructured networks is $1.8$--$2.8\times$ smaller than for
-LiNNA and $2.4$--$5.1\times$ smaller than for DeepAbstract at equal size.
+We study \emph{restructuring}: removing a large share of a trained network's units so that the smaller network still
+reproduces the original's behaviour, without retraining. Our pipeline has three parts. A least-squares (LSQ) repair
+re-expresses each removed unit through the kept ones. A per-layer FLOPs budget is allocated from measured KL-sensitivity
+curves. A \emph{sequential, error-propagating LSQ refit} then refits every layer, front to back, on the inputs it actually
+receives in the pruned network. Which units to keep is a pluggable selection rule. We use a causal ablation score and compare it with 13
+other rules inside the identical pipeline. On five CIFAR settings (three teacher seeds each, networks physically sliced to
+matched FLOPs), the pipeline keeps $92.3/90.1/84.7\%$ zero-shot accuracy on ResNet-56/CIFAR-10 (teacher $93.6\%$) at
+$30/50/70\%$ FLOPs reduction. It keeps $92.9/92.5/90.5\%$ on VGG-16 and $94.6/93.5/91.6\%$ on ResNet-18. The sequential refit
+contributes most. Over per-layer LSQ it adds $3.3/7.6/21.4$ points on ResNet-56/CIFAR-10 and $10.6/22.3/29.8$ points on
+ResNet-56/CIFAR-100. Under the refit, the sensitivity budget adds $1.5$--$5.7$ points over a uniform per-layer ratio at
+$70\%$ reduction. The selection rule matters much less. The causal score is in the top group on CIFAR-10 but within $0.4$
+points of L1-norm, ThiNet, Taylor-FO, FPGM and ID, and ThiNet is the strongest rule on CIFAR-100. On ImageNet ResNet-18 (one
+seed) the pipeline is the best configuration we ran ($64.5/47.7/16.3\%$ at $30/50/70\%$ reduction, teacher $69.8\%$). On
+ResNet-50, however, the sensitivity budget \emph{hurts}. At $44/54/63\%$ reduction the pipeline reaches $50.7/30.5/14.0\%$,
+below uniform-ratio selection with the same refit (FPGM $57.5/42.5/26.4\%$, ThiNet $56.3/42.6/28.0\%$). Finally, we prove an exact
+residual identity for the teacher--student difference of an LSQ-repaired layer, and we certify region-wise deviation bounds
+by bound propagation. On a UCI-digits MLP (five teacher seeds, 0 soundness violations in 60{,}000 checks), our students'
+certified deviation is $1.6$--$2.3\times$ smaller than LiNNA's and $2.2$--$5.8\times$ smaller than DeepAbstract's at equal size.
 \end{abstract}
 
 \section{Introduction}
@@ -83,35 +93,41 @@ Abstraction-based compression replaces a trained network by a smaller one that b
 proposed to make formal verification tractable~\cite{ashok2020deepabstract}, and it is closely related to
 post-training structured pruning~\cite{he2017channel,luo2017thinet,chee2022model}. The quality of such a
 reduction depends on three choices. The first is \emph{which} units survive in each layer. The second is
-\emph{how many} survive in each layer. The third is \emph{how} the weights are repaired to compensate for the removed units.
+\emph{how many} survive in each layer. The third is \emph{how} the remaining weights are repaired to compensate for the removed units.
 DeepAbstract selects representatives by k-means on activation vectors and repairs weights by summing outgoing
 columns~\cite{ashok2020deepabstract}. Its successor LiNNA replaces removed neurons by least-squares linear
 combinations of kept ones~\cite{chau2023linna}. In the pruning literature the same least-squares repair appears in
 He et al.~\cite{he2017channel}, ThiNet~\cite{luo2017thinet}, Chee et al.~\cite{chee2022model},
 SNP~\cite{snp2024} and the covariance-based updates of DVBP/OB$^2$C~\cite{dvbp2026}. We therefore do \emph{not}
-claim LSQ repair as a contribution. We take it as the common repair and ask what else matters.
+claim per-layer LSQ repair as a contribution. We take it as the starting point and ask what else matters.
+
+Our answer, on CIFAR, is: mostly the repair and the per-layer budget, and much less the selection rule. A per-layer LSQ
+repair fits each layer to the teacher's statistics of its own input, so errors made upstream are never compensated.
+Refitting the layers in order, each on the student's own inputs, removes most of that accumulated error. A
+sensitivity-aware budget then decides how many units each layer can lose. Once both are in place, the six strongest of the
+14 selection rules we test lie within $0.8$ points of each other in every CIFAR-10 setting [D]. The method also has a clear failure: on ImageNet
+ResNet-50 the sensitivity budget allocates worse than a uniform ratio.
 
 \paragraph{Contributions.}
 \begin{enumerate}
-  \item \textbf{A controlled selection study.} We evaluate 13 selection criteria under an identical LSQ repair,
-        KL-sensitivity budget and BatchNorm re-estimation. These are a causal ablation score, L1-norm, BN-$|\gamma|$,
-        Taylor-FO, HRank, CHIP, FPGM, activation variance, activation energy, ID (pivoted QR), ThiNet, k-means
-        and random. The networks are physically sliced to matched FLOPs, on five CIFAR settings with three teacher seeds each. The causal score is
-        best or within $0.5$ points of the best everywhere except ResNet-56/CIFAR-100. There it is within $1.2$
-        points, but every method has collapsed (Section~\ref{sec:results-main}).
-  \item \textbf{Evidence that the per-layer budget matters at high compression.} A greedy allocation over measured
-        KL-sensitivity curves beats a uniform per-layer ratio by $2.1$--$4.4$ points at $70\%$ FLOPs reduction. It matches a
-        dynamic-programming allocator within noise (Sections~\ref{sec:results-main} and~\ref{sec:ablations}).
-  \item \textbf{A sequential, error-propagating LSQ refit.} It refits every layer, front to back, on the student's own inputs.
-        Residual-stream outputs get a dedicated target. It needs no labels and no BatchNorm re-estimation. Preliminary local results show
-        large zero-shot gains (Section~\ref{sec:results-seq}).
-  \item \textbf{A formal guarantee for LSQ repair.} We prove an exact residual identity for the teacher--student difference
-        of an LSQ-repaired layer. We also report a pilot that certifies region-wise teacher--student deviation bounds
-        with CROWN/$\alpha$-CROWN, VeryDiff and $\alpha,\beta$-CROWN (Sections~\ref{sec:method-fm} and~\ref{sec:results-fm}).
+  \item \textbf{A training-free restructuring pipeline} that combines LSQ repair, a per-layer KL-sensitivity budget and a
+        sequential, error-propagating LSQ refit with a residual-stream target (Section~\ref{sec:method}). It needs no labels and no BatchNorm
+        re-estimation after the refit. On five CIFAR settings it keeps $84.7$--$91.6\%$ zero-shot accuracy at $70\%$ FLOPs reduction on CIFAR-10
+        and improves on per-layer LSQ by up to $29.8$ points (Section~\ref{sec:results-main}).
+  \item \textbf{A formal guarantee for LSQ repair and a multi-seed certification study.} We prove an exact residual identity for the
+        teacher--student difference of an LSQ-repaired layer. We certify region-wise teacher--student deviation with CROWN/$\alpha$-CROWN and
+        cross-check with VeryDiff on five teacher seeds. The LSQ-based students certify $1.6$--$5.8\times$ tighter than LiNNA and DeepAbstract
+        (Sections~\ref{sec:method-fm} and~\ref{sec:results-fm}).
+  \item \textbf{A controlled selection study.} We compare 14 selection rules under one shared repair, budget and refit. These are a causal
+        ablation score, L1-norm, BN-$|\gamma|$, Taylor-FO, HRank, CHIP, FPGM, activation variance, activation energy, ID (pivoted QR), ThiNet,
+        k-means, DeepAbstract's clustering and random. Under the refit the selection rule is second-order (Section~\ref{sec:results-sel}).
+  \item \textbf{ImageNet results and negative results.} We report ResNet-50 (three calibration seeds) and ResNet-18 (one seed), including the
+        ResNet-50 setting in which our budget loses to a uniform ratio (Section~\ref{sec:results-imagenet}).
 \end{enumerate}
-We report negative and neutral results with the same prominence. Under the sequential refit, ID selection is roughly as good as causal
-selection. After 20 epochs of distillation, the selection criteria are within one point of each other. On small MLPs
-under FLOPs budgets, every LSQ variant saturates.
+We report negative and neutral results with the same prominence as positive ones. Without the refit, the causal score was the most reliable criterion on ResNets
+(Appendix~\ref{app:noseq}). Under the refit that advantage disappears. In the certification study, ID selection certifies slightly
+tighter than causal selection. After 20 epochs of distillation (without the refit), all criteria are within one point of each other.
+On small MLPs under FLOPs budgets, every LSQ variant saturates.
 
 \section{Related work}
 \label{sec:related}
@@ -166,27 +182,18 @@ and $z(x)$ denotes the logits. Restructuring keeps a set $K_\ell$ of units in ea
 ($R_\ell$). Budgets are expressed as a FLOPs (multiply--accumulate) reduction target, measured on the
 physically sliced network.
 
-\subsection{Causal scores and activation profiles}
-For each unit $i$ we compute a \emph{causal ablation score}
-\begin{equation}
-  S_i = 1-\frac{1}{N}\sum_{n=1}^N \cos\!\big(z(x_n),\,z^{(i)}(x_n)\big),
-\end{equation}
-where $z^{(i)}$ denotes the logits with unit $i$ set to zero. $S_i$ measures the effect of removing the unit on the
-direction of the output. It does not measure the unit's activation size, and it needs neither labels nor gradients. We also compute an
-\emph{activation profile} $\phi_i=(\bar h_i(x_1),\dots,\bar h_i(x_N))$ ($\bar h$ is the spatial mean for channels). The profile is
-used only by the optional clustering step.
-
-\subsection{Selection}
-The original framework reserves the top units by $S_i$. It clusters the remaining units by average-linkage
-agglomerative clustering under $d(i,j)=1-\cos(\phi_i,\phi_j)$ and keeps one medoid per cluster, chosen by
-\begin{equation}
-  m_C=\argmin_{i\in C}\;(1-w)\big(1-\cos(\phi_i,\mu_C)\big)+w\Big(1-\tfrac{S_i}{\max_{j\in C}S_j}\Big),
-\end{equation}
-with $w=0.5$. The \emph{reserve share} $s$ is the fraction of kept units taken from the reserve. With $s=1$ the method
-reduces to keeping the top-$S_i$ units of each layer. This is the configuration we call \emph{ours}; the experiments show that
-clustering does not help (Section~\ref{sec:ablations}).
+\paragraph{Pipeline.} Given a teacher and a FLOPs-reduction target $\rho$, the pipeline runs five steps.
+\begin{enumerate}
+  \item \emph{Score} every unit with a selection rule (Section~\ref{sec:method-sel}). The rule is pluggable; our default is the causal ablation score.
+  \item \emph{Allocate} a per-layer keep ratio $q_\ell$ from measured sensitivity curves so that the sliced network meets $\rho$ (Section~\ref{sec:method-budget}).
+  \item \emph{Select and slice}: keep the $q_\ell n_\ell$ highest-scoring units of each layer (rounded to whole units) and physically remove the rest.
+  \item \emph{Repair} each consuming layer by LSQ (Section~\ref{sec:method-lsq}) and re-estimate BatchNorm statistics.
+  \item \emph{Refit} all layers sequentially on the student's own inputs (Section~\ref{sec:method-seq}). This step replaces the BatchNorm re-estimation of step 4.
+\end{enumerate}
+Steps 2, 4 and 5 are the method. Section~\ref{sec:results} evaluates each of them separately, and step 1 with 14 rules.
 
 \subsection{Least-squares repair}
+\label{sec:method-lsq}
 We seek $W',b'$ minimising $\mathbb{E}_x\lVert W h+b-(W'h_K+b')\rVert^2$. With layer mean $\mu$ and covariance
 $\Sigma$ estimated on calibration data, this is the ridge regression of every unit onto the kept units:
 \begin{equation}
@@ -198,17 +205,16 @@ positions, and $A$ is applied at every kernel offset. Kept units retain their in
 running statistics are re-estimated as a cumulative average over calibration batches~\cite{li2020eagleeye}. The
 original framework's alternative repair folds each removed column into its medoid with weight $|C|^{-1/2}$. We keep it
 only as an ablation.
-
 \subsection{Sensitivity-aware budget}
+\label{sec:method-budget}
 For each layer $\ell$ and keep ratio $q$ on a grid, we restructure that layer alone and record
 $D_\ell(q)=\mathbb{E}_x\,\KL\big(p_T(x)\,\|\,p_{\ell,q}(x)\big)$. After enforcing monotonicity, we solve
 \begin{equation}
   \min_{\{q_\ell\}}\sum_\ell D_\ell(q_\ell)\quad\text{s.t.}\quad \mathrm{FLOPs}(\{q_\ell\})=(1-\rho)\,\mathrm{FLOPs}_T
 \end{equation}
-for a reduction target $\rho$. We solve it greedily: at each step we lower the keep ratio of the layer with the smallest increase in KL per FLOP removed.
+for a reduction target $\rho$. The profiles are measured once per teacher, with causal top-score selection and LSQ repair, and the resulting per-layer keep ratios are shared by every selection rule run ``with budget''. We solve it greedily: at each step we lower the keep ratio of the layer with the smallest increase in KL per FLOP removed.
 Section~\ref{sec:ablations} compares this greedy allocator with a dynamic program (as in SPDY~\cite{frantar2022spdy}) and the KL
 objective with an accuracy objective.
-
 \subsection{Sequential, error-propagating LSQ refit}
 \label{sec:method-seq}
 The repair in~\eqref{eq:lsq} fits each consumer layer to the \emph{teacher's} statistics of its own input,
@@ -232,7 +238,29 @@ drift of the shortcut input, $y^T + (s^T - s^S)/g$, where $s^{T}$ and $s^{S}$ ar
 and $g=\gamma/\sqrt{\sigma^2+\epsilon}$ is the per-channel BatchNorm gain. With this target the block output, rather than only the
 convolution output, matches the teacher's. The refit reuses the same 2048 unlabelled training images as the LSQ
 statistics. Its only extra cost is one pass over them per refit layer. Selection and budget are unchanged.
+\subsection{Selection rules}
+\label{sec:method-sel}
+Any rule that scores units, or picks a subset per layer, can be used in step~1; Section~\ref{sec:setup} lists the 13 alternatives we compare. Our default is the causal ablation score below. It is one competitive rule, not the source of the pipeline's accuracy (Section~\ref{sec:results-sel}).
 
+\paragraph{Causal ablation score.}
+For each unit $i$ we compute a \emph{causal ablation score}
+\begin{equation}
+  S_i = 1-\frac{1}{N}\sum_{n=1}^N \cos\!\big(z(x_n),\,z^{(i)}(x_n)\big),
+\end{equation}
+where $z^{(i)}$ denotes the logits with unit $i$ set to zero. $S_i$ measures the effect of removing the unit on the
+direction of the output. It does not measure the unit's activation size, and it needs neither labels nor gradients. We also compute an
+\emph{activation profile} $\phi_i=(\bar h_i(x_1),\dots,\bar h_i(x_N))$ ($\bar h$ is the spatial mean for channels). The profile is
+used only by the optional clustering step.
+
+\paragraph{Reserve and clustering (original framework).}
+The original framework reserves the top units by $S_i$. It clusters the remaining units by average-linkage
+agglomerative clustering under $d(i,j)=1-\cos(\phi_i,\phi_j)$ and keeps one medoid per cluster, chosen by
+\begin{equation}
+  m_C=\argmin_{i\in C}\;(1-w)\big(1-\cos(\phi_i,\mu_C)\big)+w\Big(1-\tfrac{S_i}{\max_{j\in C}S_j}\Big),
+\end{equation}
+with $w=0.5$. The \emph{reserve share} $s$ is the fraction of kept units taken from the reserve. With $s=1$ the method
+reduces to keeping the top-$S_i$ units of each layer. This is the selection used in \emph{ours}; the experiments show that
+clustering does not help (Sections~\ref{sec:results-main} and~\ref{sec:ablations}).
 \subsection{Formal guarantee for LSQ repair}
 \label{sec:method-fm}
 Let $f_T$ and $f_S$ be the teacher and restructured networks, and let
@@ -280,7 +308,6 @@ the teacher's margin is at least $\gamma-2\bar\delta$ on $B$. So the teacher is 
 For every $x\in B$ and every $j$, $|z^T_j-z^S_j|\le\bar\delta$. Hence $z^T_c-z^T_j\ge z^S_c-z^S_j-2\bar\delta$.
 \end{proof}
 We state Corollary~\ref{cor:margin} for completeness. It is not evaluated in this draft.
-
 \section{Experimental setup}
 \label{sec:setup}
 \paragraph{Teachers.}
@@ -297,10 +324,16 @@ bf16 autocast.
 Training uses a 40k split of the training set, so the 10k held-out validation split used for causal scores stays
 unseen. The UCI-digits MLPs (3 and 5 hidden layers) are trained with Adam (learning rate $10^{-3}$, 30 epochs) on five
 seeds. Table~\ref{tab:teachers} lists test accuracies.
+The ImageNet teachers are the pretrained torchvision ResNet-50 and ResNet-18 (\texttt{IMAGENET1K\_V1}). Our evaluation pipeline
+reproduces their reference top-1 accuracy on the 50{,}000 validation images: $76.146\%$ (reference $76.13\%$) and $69.756\%$
+(reference $69.758\%$) [HPC \texttt{imagenet\_check.json}]. On ImageNet the teacher is fixed, so ``seed'' refers to the random
+calibration subset (below), not to the teacher.
 
 \begin{table}[t]
 \centering
-\caption{Teachers: final test accuracy (\%) per seed, and mean $\pm$ sample standard deviation. Source: \texttt{summary.json} (\texttt{teacher}).}
+\caption{Teachers: final test accuracy (\%) per seed, and mean $\pm$ sample standard deviation. Source: [HPC] \texttt{summary.json} (\texttt{teacher}).
+ImageNet: pretrained torchvision weights evaluated on the 50k validation set; the three ResNet-50 ``seeds'' share one teacher and differ only in the
+calibration subset. The certification study (Section~\ref{sec:results-fm}) uses separately trained MLP-5 teachers; see there.}
 \label{tab:teachers}
 \small
 \begin{tabular}{llcll}
@@ -312,6 +345,8 @@ VGG-16-BN & CIFAR-10 & 3 & 93.29 / 93.41 / 93.15 & $93.28 \pm 0.13$ \\
 ResNet-18 & CIFAR-10 & 3 & 94.79 / 94.93 / 94.87 & $94.86 \pm 0.07$ \\
 ResNet-56 & CIFAR-100 & 3 & 71.05 / 70.93 / 71.01 & $71.00 \pm 0.06$ \\
 VGG-16-BN & CIFAR-100 & 3 & 73.19 / 72.36 / 72.62 & $72.72 \pm 0.42$ \\
+ResNet-50 & ImageNet & 3 (calib.) & 76.146 (one teacher) & $76.146$ \\
+ResNet-18 & ImageNet & 1 & 69.76 & $69.76$ \\
 MLP-3 & UCI digits & 5 & 96.39 / 96.94 / 96.94 / 95.83 / 97.50 & $96.72 \pm 0.63$ \\
 MLP-5 & UCI digits & 5 & 98.33 / 97.50 / 97.78 / 98.89 / 97.78 & $98.06 \pm 0.56$ \\
 \bottomrule
@@ -319,10 +354,11 @@ MLP-5 & UCI digits & 5 & 98.33 / 97.50 / 97.78 / 98.89 / 97.78 & $98.06 \pm 0.56
 \end{table}
 
 \paragraph{Budgets and slicing.}
-Budgets are FLOPs-reduction targets of $30\%$, $50\%$ and $70\%$. Pruned layers are physically sliced, and FLOPs are
+On CIFAR and on ImageNet ResNet-18, budgets are FLOPs-reduction targets of $30\%$, $50\%$ and $70\%$. On ImageNet ResNet-50 they are
+$44\%$, $54\%$ and $63\%$ ($56$, $46$ and $37\%$ of FLOPs kept). Pruned layers are physically sliced, and FLOPs are
 measured on the sliced network. The measured FLOPs kept is within $0.5$ points of the target for every reported
-configuration. Budgeted configurations land within $0.1$ points; uniform ones land up to $0.4$ points above the target. In ResNets only
-block-internal channels are pruned; channels of the residual stream are never removed. In ResNet-18 this leaves the
+configuration. Budgeted configurations land within $0.3$ points; uniform ones land up to $0.4$ points above the target. In ResNets only
+block-internal channels are pruned; channels of the residual stream are never removed. In the CIFAR ResNet-18 this leaves the
 eight block-internal convolutions prunable. Appendix~\ref{app:units} additionally reports budgets in units kept, the
 metric of the earlier draft and of DeepAbstract.
 
@@ -335,19 +371,25 @@ training images. Sensitivity profiles use 512 training images, with BatchNorm re
 %        sensitivity key ..._p256_c2048 in results/resnet56_cifar10_seed0/main_flops/suite.json; CIFAR batch size 32 (suite.py:256, plans pass no --batch_size)
 Criteria that need extra data use the following numbers of images: Taylor-FO 1024, HRank 256, CHIP 64. No test image is used for any fitting, selection or
 budgeting.
+On ImageNet, all fitting data come from a seeded random subset of $4096$ training images (the seed is the run's seed; the checked
+subset covers $982$ of the $1000$ classes [HPC \texttt{imagenet\_check.json}]). Causal scores and profiles use $256$ of them, LSQ statistics and the
+sequential refit $2048$, and the other criteria the same side-sample counts as on CIFAR. Evaluation uses all $50{,}000$ validation images.
 
-\paragraph{Selection criteria (baselines).}
-All criteria are run inside the same pipeline: the same per-layer FLOPs budget (``budget'') or a uniform per-layer ratio
-(``uniform''), LSQ repair or no repair (``mask''), and BatchNorm re-estimation. The criteria are L1-norm~\cite{li2017pruning}, BN-$|\gamma|$~\cite{liu2017slimming},
+\paragraph{Selection rules (baselines).}
+All rules run inside the same pipeline: either the per-layer FLOPs budget of ours (``budget'') or a uniform per-layer ratio
+(``uniform''); LSQ repair or no repair (``mask''); and either BatchNorm re-estimation or the sequential refit (``+ seq''). The
+rules are L1-norm~\cite{li2017pruning}, BN-$|\gamma|$~\cite{liu2017slimming},
 Taylor-FO~\cite{molchanov2019importance}, HRank~\cite{lin2020hrank}, CHIP~\cite{sui2021chip}, FPGM~\cite{he2019fpgm},
 activation variance and energy, ID by pivoted QR (Chee et al.'s selector~\cite{chee2022model}), ThiNet's greedy selector~\cite{luo2017thinet},
-k-means (DeepAbstract's selection rule~\cite{ashok2020deepabstract}) and random. These are re-implementations of the
-\emph{selection rules} under our repair, not reproductions of the original end-to-end methods. Top-score selection with the
-sensitivity budget and $s=1$ \emph{is} our method, so it is not listed separately. DeepAbstract itself (selection and folding) is run only
-under unit budgets (Appendix~\ref{app:units}).
+k-means on our activation profiles, DeepAbstract's clustering~\cite{ashok2020deepabstract} and random. These are re-implementations of the
+\emph{selection rules} under our repair, budget and refit, not reproductions of the original end-to-end methods. Under FLOPs budgets,
+``DeepAbstract'' is our adaptation: DeepAbstract's k-means clustering (one representative per cluster, nearest to its centroid) on its
+mean-pooled validation activations, used only as a selector, followed by our LSQ repair, budget and sequential refit. It exists only
+with the refit. DeepAbstract's own repair (summing outgoing columns) is run only under unit budgets (Appendix~\ref{app:units}).
+Top-score selection with the sensitivity budget and $s=1$ \emph{is} our pipeline, so it is not listed separately.
 
 \paragraph{Fine-tuning.}
-For ours and four strong criteria (Taylor-FO, CHIP, L1-norm, ID) on ResNet-56 and VGG-16 we additionally fine-tune the
+For the pipeline without the refit, with causal selection and four strong criteria (Taylor-FO, CHIP, L1-norm, ID) on ResNet-56 and VGG-16 we additionally fine-tune the
 sliced network for 20 epochs with knowledge distillation from the teacher (``KD20''). The loss is
 $0.85\,\tau^2\,\mathrm{KL}\bigl(\sigma(z_T/\tau)\,\Vert\,\sigma(z_S/\tau)\bigr) + 0.15\,\mathrm{CE}(z_S,y)$, with teacher and student logits $z_T,z_S$, softmax $\sigma$ and temperature $\tau=2$. The optimiser is SGD with Nesterov momentum $0.9$,
 learning rate $0.01$ with per-step cosine decay to zero, weight decay $5\times10^{-4}$ and batch size $32$, on the augmented 40k training split.
@@ -356,69 +398,66 @@ We evaluate an exponential moving average of the weights and BatchNorm statistic
 % [code] SGD momentum 0.9 nesterov: FineTuningMethod.py:81; CosineAnnealingLR over all steps: FineTuningMethod.py:84-85
 % [code] lr 0.01 / sgd / sens budget: experiments/experiment_restructuring_suite.py:174-176; wd 5e-4 for sgd, cosine=True: suite.py:627-629
 % [code] epochs: --finetune_epochs 20 in all 6 lines of hpc/plans/finetune.txt (ResNet-56 and VGG-16, CIFAR-10, seeds 0-2); methods FT_METHODS suite.py:92
-
 \paragraph{Metrics and statistics.}
-We report zero-shot top-1 accuracy on the 10k test set. Where reported, \emph{agreement} is
-$\Pr[\argmax f_S(x)=\argmax f_T(x)]$ on the same set; every reported pair satisfies
+We report zero-shot top-1 accuracy on the 10k CIFAR test set and on the 50k ImageNet validation set. Where reported, \emph{agreement} is
+$\Pr[\argmax f_S(x)=\argmax f_T(x)]$ on the same set. Every reported pair satisfies
 $\text{acc}-\text{agr}\le100-\text{acc}_T$. Tables show mean $\pm$ sample standard deviation over three teacher seeds
-(five for MLPs). We compare each configuration with ours by paired $t$-tests and Wilcoxon signed-rank tests over
-(seed, target) pairs, Holm-corrected over all configurations of a model--dataset pair. With $3$ seeds $\times$ $3$ targets
-$=9$ pairs, the smallest attainable Wilcoxon $p$ is $0.0039$. Over the $58$--$63$ comparisons per model this cannot survive Holm
-correction, so we report the corrected paired $t$-test where relevant.
+(five for MLPs; three calibration seeds for ImageNet ResNet-50). With three seeds we do not claim significance for differences between selection
+rules smaller than about one standard deviation. Without the refit, we also ran paired $t$-tests and Wilcoxon signed-rank tests against ours over
+(seed, target) pairs, Holm-corrected over all configurations of a model--dataset pair. With $9$ pairs the smallest attainable Wilcoxon $p$ is
+$0.0039$, which cannot survive Holm correction over $58$--$63$ comparisons (Appendix~\ref{app:noseq}).
 
 \paragraph{Run-to-run nondeterminism.}
 Identical configurations run in different suites differ by up to $0.7$ points. The ablation suite's base
-configuration and the main suite's ``ours'' reach $89.3/83.2/63.2$ versus $89.0/82.5/63.3$ on ResNet-56, and $91.3/90.5/86.6$ versus
+configuration and the main suite's no-refit pipeline reach $89.3/83.2/63.2$ versus $89.0/82.5/63.3$ on ResNet-56, and $91.3/90.5/86.6$ versus
 $91.6/90.9/87.0$ on VGG-16 [HPC]. Differences below this level should not be interpreted.
 
 \section{Results}
 \label{sec:results}
 
-\subsection{Selection under identical repair and budget}
+\subsection{The full pipeline on CIFAR}
 \label{sec:results-main}
-Table~\ref{tab:main} compares all 13 selection criteria under the same LSQ repair and sensitivity budget on CIFAR-10.
-Figures~\ref{fig:acc} and~\ref{fig:selection} show the same data.
+Table~\ref{tab:headline} gives the full pipeline (causal selection, LSQ repair, sensitivity budget, sequential refit) on all five CIFAR
+settings, next to the same pipeline without the sequential refit.
 \begin{itemize}
-  \item \textbf{ResNet-56.} The causal score is best at every target, and the gap grows with compression: $+0.4$, $+1.5$ and $+3.9$ points over the
-        best other criterion (Taylor-FO, Taylor-FO, CHIP) at $30$, $50$ and $70\%$. The gaps to CHIP and Taylor-FO are within about one to
-        two standard deviations. They are not significant after Holm correction (paired $t$, Holm $p=0.36$ for both). Gaps to
-        HRank and k-means are (Holm $p=0.044$ and $0.019$). ID, Chee et al.'s selector, is $5.7$ points lower on average.
-  \item \textbf{ResNet-18.} The causal score is best or tied at every target, but all strong criteria lie within $0.5$
-        points.
-  \item \textbf{VGG-16.} The criteria are nearly indistinguishable. L1-norm and FPGM lead by $0.1$--$0.5$ points (mean
-        difference $0.3$; unadjusted paired $t$ $p\approx0.03$, Holm $p=0.37$), and ThiNet and ID tie with ours
-        (Figure~\ref{fig:selection-vgg}).
+  \item \textbf{CIFAR-10.} At $30\%$ FLOPs reduction all three networks stay within $1.4$ points of their teachers [D]. At $70\%$ they keep
+        $84.7$ (ResNet-56), $90.5$ (VGG-16) and $91.6\%$ (ResNet-18), with standard deviations of $0.2$ points.
+  \item \textbf{CIFAR-100.} VGG-16 keeps $70.5/66.8/53.0\%$ of a $72.7\%$ teacher. ResNet-56 keeps $68.4/62.9/44.1\%$ of a $71.0\%$ teacher.
+        Without the refit, ResNet-56/CIFAR-100 collapsed at $\ge 50\%$ reduction for every criterion ($40.6$ and $14.3\%$ for ours).
+  \item \textbf{The refit is the largest single gain} [D]: $+3.3/+7.6/+21.4$ points on ResNet-56/CIFAR-10, $+1.3/+1.6/+3.5$ on VGG-16,
+        $+1.5/+2.5/+4.4$ on ResNet-18, $+10.6/+22.3/+29.8$ on ResNet-56/CIFAR-100 and $+4.2/+4.9/+2.4$ on VGG-16/CIFAR-100. On
+        ResNet-56/CIFAR-10 it also shrinks the seed-to-seed spread: at $70\%$ the standard deviation falls from $2.5$ to $0.2$.
+  \item Agreement with the teacher rises with it, to $95.9/92.9/86.6\%$ on ResNet-56/CIFAR-10.
 \end{itemize}
-Random selection is worst or near-worst everywhere and has the largest variance (ResNet-56, $70\%$: $43.9\pm10.8$).
+Figure~\ref{fig:acc} shows the refit curve against all selection rules without the refit.
 
 \begin{table}[t]
 \centering
-\caption{CIFAR-10 zero-shot accuracy (\%) of 13 selection criteria under identical LSQ repair, KL-sensitivity budget and
-BatchNorm re-estimation. Mean $\pm$ std over 3 teacher seeds. Columns are FLOPs-reduction targets; bold is the best
-mean per column (at displayed precision). Teachers: ResNet-56 $93.63$, VGG-16-BN $93.28$, ResNet-18 $94.86$.
-Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar10\textbar{}flops}, configs ``\dots\ + LSQ (budget)''.}
-\label{tab:main}
+\caption{The full pipeline (causal selection, LSQ repair, KL-sensitivity budget, sequential refit) and the same pipeline without the
+sequential refit (per-layer LSQ plus BatchNorm re-estimation). Zero-shot accuracy (\%), mean $\pm$ std over 3 teacher seeds; agreement with
+the teacher (\%) in parentheses. Columns are FLOPs-reduction targets. Source: [HPC] \texttt{summary.json}, configs
+``Causal + LSQ + budget (s=1) + seq'' and ``Causal + LSQ + budget (s=1)''.}
+\label{tab:headline}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lllllll}
 \toprule
-& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} & \multicolumn{3}{c}{ResNet-18} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Criterion & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
+Model & Dataset & Teacher & Pipeline & 30\% & 50\% & 70\% \\
 \midrule
-Causal (ours) & \best{89.0}{\scriptsize$\pm$0.9} & \best{82.5}{\scriptsize$\pm$0.7} & \best{63.3}{\scriptsize$\pm$2.5} & 91.6{\scriptsize$\pm$0.4} & 90.9{\scriptsize$\pm$0.2} & 87.0{\scriptsize$\pm$0.3} & \best{93.1}{\scriptsize$\pm$0.1} & \best{91.0}{\scriptsize$\pm$1.3} & \best{87.2}{\scriptsize$\pm$0.7} \\
-L1-norm & 88.1{\scriptsize$\pm$1.5} & 80.3{\scriptsize$\pm$2.2} & 56.8{\scriptsize$\pm$2.4} & \best{91.8}{\scriptsize$\pm$0.5} & \best{91.2}{\scriptsize$\pm$0.2} & \best{87.4}{\scriptsize$\pm$0.6} & 92.7{\scriptsize$\pm$0.6} & 90.5{\scriptsize$\pm$1.4} & 86.5{\scriptsize$\pm$0.9} \\
-BN-$|\gamma|$ & 86.7{\scriptsize$\pm$1.5} & 75.8{\scriptsize$\pm$0.7} & 46.5{\scriptsize$\pm$6.5} & 91.5{\scriptsize$\pm$0.2} & 90.3{\scriptsize$\pm$0.5} & 85.7{\scriptsize$\pm$0.5} & 92.5{\scriptsize$\pm$0.1} & 89.0{\scriptsize$\pm$1.1} & 81.8{\scriptsize$\pm$1.0} \\
-Taylor-FO & 88.5{\scriptsize$\pm$1.2} & 81.0{\scriptsize$\pm$0.7} & 59.0{\scriptsize$\pm$5.6} & 91.5{\scriptsize$\pm$0.4} & 90.7{\scriptsize$\pm$0.3} & 86.8{\scriptsize$\pm$0.6} & \best{93.1}{\scriptsize$\pm$0.1} & 90.5{\scriptsize$\pm$1.4} & 86.8{\scriptsize$\pm$0.6} \\
-HRank & 86.9{\scriptsize$\pm$1.2} & 77.9{\scriptsize$\pm$1.0} & 55.3{\scriptsize$\pm$4.3} & 91.1{\scriptsize$\pm$0.3} & 89.4{\scriptsize$\pm$0.2} & 83.2{\scriptsize$\pm$0.1} & 92.5{\scriptsize$\pm$0.5} & 89.0{\scriptsize$\pm$0.7} & 81.3{\scriptsize$\pm$0.4} \\
-CHIP & 88.3{\scriptsize$\pm$0.8} & 80.4{\scriptsize$\pm$1.4} & 59.3{\scriptsize$\pm$2.3} & 91.6{\scriptsize$\pm$0.4} & 90.4{\scriptsize$\pm$0.3} & 86.1{\scriptsize$\pm$0.5} & \best{93.1}{\scriptsize$\pm$0.2} & 90.5{\scriptsize$\pm$0.7} & 86.0{\scriptsize$\pm$0.8} \\
-FPGM & 88.0{\scriptsize$\pm$1.7} & 79.6{\scriptsize$\pm$2.1} & 54.1{\scriptsize$\pm$3.8} & \best{91.8}{\scriptsize$\pm$0.5} & \best{91.2}{\scriptsize$\pm$0.2} & \best{87.4}{\scriptsize$\pm$0.4} & 92.7{\scriptsize$\pm$0.7} & 90.6{\scriptsize$\pm$1.3} & 86.3{\scriptsize$\pm$0.8} \\
-Act.\ variance & 86.3{\scriptsize$\pm$1.6} & 76.3{\scriptsize$\pm$1.0} & 52.9{\scriptsize$\pm$4.6} & 91.5{\scriptsize$\pm$0.4} & 90.5{\scriptsize$\pm$0.2} & 86.0{\scriptsize$\pm$0.3} & 92.3{\scriptsize$\pm$0.4} & 89.0{\scriptsize$\pm$1.0} & 83.2{\scriptsize$\pm$0.9} \\
-Act.\ energy & 86.3{\scriptsize$\pm$1.9} & 77.1{\scriptsize$\pm$1.2} & 53.6{\scriptsize$\pm$3.9} & 91.5{\scriptsize$\pm$0.4} & 90.4{\scriptsize$\pm$0.1} & 85.4{\scriptsize$\pm$0.2} & 92.3{\scriptsize$\pm$0.3} & 89.5{\scriptsize$\pm$1.3} & 84.8{\scriptsize$\pm$0.9} \\
-ID (pivoted QR) & 86.9{\scriptsize$\pm$1.0} & 77.4{\scriptsize$\pm$0.9} & 53.4{\scriptsize$\pm$5.8} & 91.7{\scriptsize$\pm$0.5} & 90.8{\scriptsize$\pm$0.3} & 86.8{\scriptsize$\pm$0.2} & 92.4{\scriptsize$\pm$0.3} & 89.9{\scriptsize$\pm$0.9} & 85.0{\scriptsize$\pm$0.4} \\
-ThiNet & 87.2{\scriptsize$\pm$1.4} & 79.7{\scriptsize$\pm$0.1} & 58.0{\scriptsize$\pm$3.5} & \best{91.8}{\scriptsize$\pm$0.3} & 90.8{\scriptsize$\pm$0.0} & 87.0{\scriptsize$\pm$0.3} & 92.5{\scriptsize$\pm$0.3} & 90.2{\scriptsize$\pm$0.9} & 87.0{\scriptsize$\pm$0.9} \\
-k-means & 86.0{\scriptsize$\pm$1.7} & 74.3{\scriptsize$\pm$2.1} & 53.2{\scriptsize$\pm$3.2} & 91.4{\scriptsize$\pm$0.0} & 90.2{\scriptsize$\pm$0.4} & 84.8{\scriptsize$\pm$0.4} & 92.5{\scriptsize$\pm$0.6} & 89.2{\scriptsize$\pm$1.0} & 83.4{\scriptsize$\pm$1.6} \\
-Random & 86.2{\scriptsize$\pm$1.1} & 73.4{\scriptsize$\pm$3.4} & 43.9{\scriptsize$\pm$10.8} & 91.1{\scriptsize$\pm$0.2} & 87.9{\scriptsize$\pm$1.2} & 80.8{\scriptsize$\pm$1.6} & 92.2{\scriptsize$\pm$0.2} & 88.5{\scriptsize$\pm$1.4} & 82.4{\scriptsize$\pm$1.9} \\
+ResNet-56 & CIFAR-10 & 93.63 & full pipeline (ours) & 92.3{\scriptsize$\pm$0.2} {\scriptsize(95.9)} & 90.1{\scriptsize$\pm$0.2} {\scriptsize(92.9)} & 84.7{\scriptsize$\pm$0.2} {\scriptsize(86.6)} \\
+ & &  & no sequential refit & 89.0{\scriptsize$\pm$0.9} {\scriptsize(91.4)} & 82.5{\scriptsize$\pm$0.7} {\scriptsize(84.0)} & 63.3{\scriptsize$\pm$2.5} {\scriptsize(64.1)} \\
+\addlinespace
+VGG-16-BN & CIFAR-10 & 93.28 & full pipeline (ours) & 92.9{\scriptsize$\pm$0.0} {\scriptsize(98.0)} & 92.5{\scriptsize$\pm$0.2} {\scriptsize(97.0)} & 90.5{\scriptsize$\pm$0.2} {\scriptsize(93.8)} \\
+ & &  & no sequential refit & 91.6{\scriptsize$\pm$0.4} {\scriptsize(95.2)} & 90.9{\scriptsize$\pm$0.2} {\scriptsize(94.2)} & 87.0{\scriptsize$\pm$0.3} {\scriptsize(89.5)} \\
+\addlinespace
+ResNet-18 & CIFAR-10 & 94.86 & full pipeline (ours) & 94.6{\scriptsize$\pm$0.0} {\scriptsize(98.4)} & 93.5{\scriptsize$\pm$0.5} {\scriptsize(96.4)} & 91.6{\scriptsize$\pm$0.2} {\scriptsize(93.8)} \\
+ & &  & no sequential refit & 93.1{\scriptsize$\pm$0.1} {\scriptsize(95.8)} & 91.0{\scriptsize$\pm$1.3} {\scriptsize(93.1)} & 87.2{\scriptsize$\pm$0.7} {\scriptsize(88.9)} \\
+\addlinespace
+ResNet-56 & CIFAR-100 & 71.00 & full pipeline (ours) & 68.4{\scriptsize$\pm$0.2} {\scriptsize(83.2)} & 62.9{\scriptsize$\pm$0.5} {\scriptsize(71.4)} & 44.1{\scriptsize$\pm$1.4} {\scriptsize(47.4)} \\
+ & &  & no sequential refit & 57.8{\scriptsize$\pm$3.7} {\scriptsize(64.7)} & 40.6{\scriptsize$\pm$5.8} {\scriptsize(43.7)} & 14.3{\scriptsize$\pm$1.3} {\scriptsize(14.9)} \\
+\addlinespace
+VGG-16-BN & CIFAR-100 & 72.72 & full pipeline (ours) & 70.5{\scriptsize$\pm$0.4} {\scriptsize(86.6)} & 66.8{\scriptsize$\pm$0.4} {\scriptsize(78.4)} & 53.0{\scriptsize$\pm$0.7} {\scriptsize(58.9)} \\
+ & &  & no sequential refit & 66.3{\scriptsize$\pm$0.2} {\scriptsize(78.1)} & 61.9{\scriptsize$\pm$0.9} {\scriptsize(71.1)} & 50.6{\scriptsize$\pm$1.0} {\scriptsize(56.7)} \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -427,81 +466,34 @@ Random & 86.2{\scriptsize$\pm$1.1} & 73.4{\scriptsize$\pm$3.4} & 43.9{\scriptsiz
   \centering
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_resnet56_cifar10.png}\hfill
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_vgg16_cifar10.png}
-  \caption{Zero-shot accuracy against FLOPs kept for all criteria under LSQ repair and the sensitivity budget
-  (ResNet-56 left, VGG-16-BN right; mean $\pm1$ std over 3 seeds, shaded; dashed line: teacher). Ours is the thick black line.
-  Every criterion, including k-means, has its own colour and marker. Top-score selection under the sensitivity budget is ours and is not drawn separately.
-  ResNet-18 and CIFAR-100 are in Figure~\ref{fig:acc-extra} (Appendix~\ref{app:figs}).}
+  \caption{Zero-shot accuracy against FLOPs kept (ResNet-56 left, VGG-16-BN right, CIFAR-10; mean $\pm1$ std over 3 seeds, shaded; dashed grey
+  line: teacher). Thin coloured lines: every selection rule under LSQ repair and the sensitivity budget \emph{without} the refit; thick black line:
+  ours without the refit; dashed black line: ours with the sequential refit. ResNet-18 and CIFAR-100 are in Figure~\ref{fig:acc-extra}
+  (Appendix~\ref{app:figs}). The comparison of all rules \emph{with} the refit is in Table~\ref{tab:main} and Figure~\ref{fig:selection}.}
   \label{fig:acc}
 \end{figure}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\textwidth]{fig_selection_resnet56_cifar10.png}
-  \caption{ResNet-56/CIFAR-10 selection control. Bars show accuracy with LSQ repair (one colour per criterion, as in
-  Figure~\ref{fig:acc}; ours in black); white diamonds show the same selection without repair (``mask''); error bars are $\pm1$ std over 3 seeds. All rows use the same sensitivity budget and BatchNorm
-  re-estimation. Panels are FLOPs-reduction targets.}
-  \label{fig:selection}
-\end{figure}
-
-\paragraph{CIFAR-100.}
-Table~\ref{tab:c100} gives the same comparison on CIFAR-100. On VGG-16 the causal score is best at all three
-targets, by $0.1$--$0.4$ points over L1-norm and Taylor-FO. ResNet-56/CIFAR-100 does not survive zero-shot
-restructuring at $50\%$ or $70\%$ reduction with any criterion. The 13 criteria fall to $28$--$41\%$ and $7$--$15\%$, respectively, from a
-$71.0\%$ teacher. In that collapsed regime CHIP ($15.4$) and L1-norm ($40.9$) are marginally ahead of ours ($14.3$, $40.6$).
-We therefore draw conclusions for ResNet-56/CIFAR-100 only at $30\%$ reduction. There ours ($57.8\pm3.7$) is tied with L1-norm
-and Taylor-FO ($57.5$).
-
-\begin{table}[t]
-\centering
-\caption{CIFAR-100 zero-shot accuracy (\%), same protocol as Table~\ref{tab:main}. Teachers: ResNet-56 $71.00$,
-VGG-16-BN $72.72$. ResNet-56 collapses at $50\%$ and $70\%$ reduction for every criterion; those columns are reported for
-completeness only. Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar100\textbar{}flops}.}
-\label{tab:c100}
-\setlength{\tabcolsep}{3pt}
-\small
-\begin{tabular}{lcccccc}
-\toprule
-& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Criterion & 30\% & 50\%$^{\dagger}$ & 70\%$^{\dagger}$ & 30\% & 50\% & 70\% \\
-\midrule
-Causal (ours) & \best{57.8}{\scriptsize$\pm$3.7} & 40.6{\scriptsize$\pm$5.8} & 14.3{\scriptsize$\pm$1.3} & \best{66.3}{\scriptsize$\pm$0.2} & \best{61.9}{\scriptsize$\pm$0.9} & \best{50.6}{\scriptsize$\pm$1.0} \\
-L1-norm & 57.5{\scriptsize$\pm$2.6} & \best{40.9}{\scriptsize$\pm$2.1} & 12.5{\scriptsize$\pm$0.7} & 66.0{\scriptsize$\pm$0.9} & 61.7{\scriptsize$\pm$1.2} & 50.3{\scriptsize$\pm$2.0} \\
-BN-$|\gamma|$ & 51.1{\scriptsize$\pm$2.3} & 30.9{\scriptsize$\pm$2.5} & 7.2{\scriptsize$\pm$1.5} & 64.8{\scriptsize$\pm$0.3} & 59.0{\scriptsize$\pm$0.3} & 45.5{\scriptsize$\pm$3.0} \\
-Taylor-FO & 57.5{\scriptsize$\pm$3.0} & 39.4{\scriptsize$\pm$4.1} & 12.3{\scriptsize$\pm$1.6} & 66.1{\scriptsize$\pm$0.4} & 61.4{\scriptsize$\pm$1.3} & 50.1{\scriptsize$\pm$2.3} \\
-HRank & 55.7{\scriptsize$\pm$1.9} & 36.5{\scriptsize$\pm$2.5} & 13.2{\scriptsize$\pm$1.5} & 63.6{\scriptsize$\pm$0.9} & 56.1{\scriptsize$\pm$1.9} & 41.3{\scriptsize$\pm$0.9} \\
-CHIP & 57.1{\scriptsize$\pm$2.6} & 39.7{\scriptsize$\pm$4.6} & \best{15.4}{\scriptsize$\pm$0.6} & 64.7{\scriptsize$\pm$0.8} & 57.0{\scriptsize$\pm$1.4} & 42.5{\scriptsize$\pm$1.1} \\
-FPGM & 56.5{\scriptsize$\pm$3.1} & 38.8{\scriptsize$\pm$1.7} & 11.3{\scriptsize$\pm$1.1} & 66.0{\scriptsize$\pm$0.7} & 61.7{\scriptsize$\pm$0.7} & 49.5{\scriptsize$\pm$1.5} \\
-Act.\ variance & 54.3{\scriptsize$\pm$1.0} & 35.9{\scriptsize$\pm$1.5} & 11.5{\scriptsize$\pm$1.9} & 64.7{\scriptsize$\pm$0.5} & 59.0{\scriptsize$\pm$0.9} & 47.2{\scriptsize$\pm$1.3} \\
-Act.\ energy & 54.2{\scriptsize$\pm$1.3} & 34.4{\scriptsize$\pm$1.2} & 11.0{\scriptsize$\pm$0.9} & 65.0{\scriptsize$\pm$0.4} & 59.1{\scriptsize$\pm$1.6} & 47.0{\scriptsize$\pm$1.7} \\
-ID (pivoted QR) & 54.7{\scriptsize$\pm$0.7} & 36.1{\scriptsize$\pm$1.4} & 11.4{\scriptsize$\pm$0.8} & 65.6{\scriptsize$\pm$0.8} & 61.2{\scriptsize$\pm$1.0} & 49.5{\scriptsize$\pm$1.2} \\
-ThiNet & 55.7{\scriptsize$\pm$1.4} & 38.2{\scriptsize$\pm$0.7} & 13.4{\scriptsize$\pm$1.4} & 65.6{\scriptsize$\pm$0.3} & 60.5{\scriptsize$\pm$0.6} & 50.2{\scriptsize$\pm$1.2} \\
-k-means & 53.3{\scriptsize$\pm$0.8} & 34.3{\scriptsize$\pm$0.8} & 12.8{\scriptsize$\pm$0.7} & 64.4{\scriptsize$\pm$0.3} & 58.0{\scriptsize$\pm$1.7} & 44.6{\scriptsize$\pm$1.1} \\
-Random & 52.7{\scriptsize$\pm$5.1} & 28.0{\scriptsize$\pm$1.0} & 8.1{\scriptsize$\pm$0.9} & 63.7{\scriptsize$\pm$1.1} & 57.1{\scriptsize$\pm$2.0} & 45.5{\scriptsize$\pm$4.1} \\
-\bottomrule
-\multicolumn{7}{l}{\footnotesize $^{\dagger}$Collapsed regime: no method retains more than $41\%$ (50\%) or $16\%$ (70\%) of a $71\%$ teacher.}
-\end{tabular}
-\end{table}
-
 \paragraph{Pipeline components.}
-Table~\ref{tab:components} isolates the components on CIFAR-10. LSQ repair and the sensitivity budget each help on their own and are
-complementary. On ResNet-56 at $70\%$ reduction:
+Table~\ref{tab:components} isolates the components on CIFAR-10, with and without the refit.
 \begin{itemize}
-  \item the original framework (clustering, $1/\sqrt{|C|}$ fold, uniform ratio) reaches $30.2\%$;
-  \item adding the budget gives $37.2\%$, and adding LSQ gives $46.0\%$;
-  \item adding both with $s=0.3$ gives $55.5\%$;
-  \item dropping clustering ($s=1$) gives $63.3\%$.
+  \item \textbf{Without the refit,} LSQ repair and the sensitivity budget each help on their own and are complementary. On ResNet-56 at
+        $70\%$ the original framework (clustering, $1/\sqrt{|C|}$ fold, uniform ratio) reaches $30.2\%$. Adding the budget gives $37.2\%$,
+        adding LSQ gives $46.0\%$, both with $s=0.3$ give $55.5\%$, and dropping clustering ($s=1$) gives $63.3\%$.
+  \item \textbf{With the refit,} every configuration gains, and the weakest gain most: the original framework rises from $30.2$ to $78.5\%$ on
+        ResNet-56 at $70\%$. The refit partly substitutes for the LSQ repair. With clustering, budget and fold repair it reaches $81.7\%$, against
+        $83.2\%$ with LSQ ($s=0.3$).
+  \item \textbf{The budget still matters under the refit} [D]. At $70\%$ reduction, ours beats the same causal top-score selection with a uniform
+        per-layer ratio by $4.2$ (ResNet-56), $3.9$ (VGG-16) and $1.5$ (ResNet-18) points on CIFAR-10. On CIFAR-100 the margin is $5.7$
+        (ResNet-56) and $2.1$ (VGG-16). At $30\%$ the uniform ratio is within $0.4$ points on CIFAR-10, but $5.1$ points lower on ResNet-56/CIFAR-100.
+  \item \textbf{Clustering does not help.} Under the refit, $s=0.3$ trails $s=1$ by $0.8$--$1.5$ points on CIFAR-10 at $70\%$.
 \end{itemize}
-The budget alone, without LSQ, is not enough: the same top-score selection and budget without any repair reaches $59.7\%$ on ResNet-56.
-On VGG-16 and ResNet-18 it trails ours by $8.4$ and $5.8$ points at $70\%$. A uniform per-layer ratio is competitive at $30$--$50\%$
-reduction. At $30\%$ on ResNet-56 it is even $0.8$ points higher than ours, within noise. At $70\%$ the budget adds $3.2$ (ResNet-56), $4.4$
-(VGG-16) and $2.1$ (ResNet-18) points.
 
 \begin{table}[t]
 \centering
-\caption{Component analysis on CIFAR-10, zero-shot accuracy (\%), mean $\pm$ std over 3 seeds. ``Causal (fold)'' is the
-original framework (causal reserve plus clustering, $1/\sqrt{|C|}$ fold, uniform ratio). ``Top-score'' is the causal score with $s=1$.
-Source: [HPC] \texttt{summary.json}.}
+\caption{Component analysis on CIFAR-10, zero-shot accuracy (\%), mean $\pm$ std over 3 seeds. ``Original framework'' is causal
+reserve plus clustering ($s=0.3$), the $1/\sqrt{|C|}$ fold and a uniform ratio. ``Top-score'' is the causal score with $s=1$. Upper block: per-layer repair
+with BatchNorm re-estimation. Lower block: the same configurations followed by the sequential refit. Source: [HPC] \texttt{summary.json}
+(lower block: configs ending in ``+ seq'').}
 \label{tab:components}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
@@ -511,30 +503,226 @@ Source: [HPC] \texttt{summary.json}.}
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
 Configuration & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
 \midrule
-Causal (fold) & 80.6{\scriptsize$\pm$1.8} & 59.0{\scriptsize$\pm$3.5} & 30.2{\scriptsize$\pm$5.8} & 86.8{\scriptsize$\pm$0.9} & 77.2{\scriptsize$\pm$0.9} & 51.9{\scriptsize$\pm$1.4} & 88.8{\scriptsize$\pm$0.4} & 77.4{\scriptsize$\pm$0.8} & 52.7{\scriptsize$\pm$5.5} \\
+\multicolumn{10}{l}{\emph{Without the sequential refit (per-layer LSQ, BatchNorm re-estimation)}} \\
+Original framework (clustering, fold, uniform) & 80.6{\scriptsize$\pm$1.8} & 59.0{\scriptsize$\pm$3.5} & 30.2{\scriptsize$\pm$5.8} & 86.8{\scriptsize$\pm$0.9} & 77.2{\scriptsize$\pm$0.9} & 51.9{\scriptsize$\pm$1.4} & 88.8{\scriptsize$\pm$0.4} & 77.4{\scriptsize$\pm$0.8} & 52.7{\scriptsize$\pm$5.5} \\
 \quad + budget & 83.6{\scriptsize$\pm$2.9} & 63.3{\scriptsize$\pm$2.8} & 37.2{\scriptsize$\pm$5.0} & 90.2{\scriptsize$\pm$0.2} & 84.6{\scriptsize$\pm$0.7} & 66.2{\scriptsize$\pm$3.5} & 89.9{\scriptsize$\pm$0.2} & 82.5{\scriptsize$\pm$1.6} & 60.0{\scriptsize$\pm$2.6} \\
 \quad + LSQ & 86.2{\scriptsize$\pm$0.9} & 73.8{\scriptsize$\pm$0.8} & 46.0{\scriptsize$\pm$1.3} & 90.5{\scriptsize$\pm$0.1} & 87.6{\scriptsize$\pm$0.1} & 79.8{\scriptsize$\pm$1.0} & 92.1{\scriptsize$\pm$0.2} & 88.8{\scriptsize$\pm$0.4} & 77.3{\scriptsize$\pm$0.6} \\
 \quad + LSQ + budget ($s{=}0.3$) & 85.4{\scriptsize$\pm$1.6} & 76.1{\scriptsize$\pm$2.8} & 55.5{\scriptsize$\pm$0.8} & 91.3{\scriptsize$\pm$0.2} & 89.3{\scriptsize$\pm$0.5} & 84.2{\scriptsize$\pm$0.3} & 92.2{\scriptsize$\pm$0.2} & 89.9{\scriptsize$\pm$0.5} & 80.2{\scriptsize$\pm$1.3} \\
 \quad + LSQ + budget ($s{=}1$), ours & 89.0{\scriptsize$\pm$0.9} & 82.5{\scriptsize$\pm$0.7} & 63.3{\scriptsize$\pm$2.5} & 91.6{\scriptsize$\pm$0.4} & 90.9{\scriptsize$\pm$0.2} & 87.0{\scriptsize$\pm$0.3} & 93.1{\scriptsize$\pm$0.1} & 91.0{\scriptsize$\pm$1.3} & 87.2{\scriptsize$\pm$0.7} \\
-Top-score + mask (budget), no repair & 88.9{\scriptsize$\pm$0.6} & 80.4{\scriptsize$\pm$0.8} & 59.7{\scriptsize$\pm$3.0} & 90.7{\scriptsize$\pm$0.7} & 89.4{\scriptsize$\pm$0.2} & 78.6{\scriptsize$\pm$0.1} & 92.7{\scriptsize$\pm$0.1} & 89.1{\scriptsize$\pm$2.0} & 81.4{\scriptsize$\pm$0.9} \\
 Top-score + LSQ (uniform) & 89.7{\scriptsize$\pm$0.5} & 82.4{\scriptsize$\pm$1.2} & 60.1{\scriptsize$\pm$3.0} & 90.9{\scriptsize$\pm$0.1} & 88.4{\scriptsize$\pm$0.3} & 82.6{\scriptsize$\pm$0.2} & 93.2{\scriptsize$\pm$0.4} & 91.5{\scriptsize$\pm$0.3} & 85.1{\scriptsize$\pm$0.7} \\
 k-means + LSQ (uniform) & 86.2{\scriptsize$\pm$0.5} & 74.6{\scriptsize$\pm$1.2} & 47.4{\scriptsize$\pm$1.7} & 90.4{\scriptsize$\pm$0.3} & 87.4{\scriptsize$\pm$0.7} & 79.9{\scriptsize$\pm$0.4} & 91.8{\scriptsize$\pm$0.2} & 90.1{\scriptsize$\pm$0.5} & 81.1{\scriptsize$\pm$0.6} \\
 Random + LSQ (uniform) & 86.6{\scriptsize$\pm$0.9} & 73.5{\scriptsize$\pm$2.7} & 39.9{\scriptsize$\pm$4.7} & 90.1{\scriptsize$\pm$0.2} & 86.9{\scriptsize$\pm$1.1} & 78.6{\scriptsize$\pm$0.1} & 91.9{\scriptsize$\pm$0.3} & 89.4{\scriptsize$\pm$0.7} & 79.3{\scriptsize$\pm$1.3} \\
+Top-score + mask (budget), no repair & 88.9{\scriptsize$\pm$0.6} & 80.4{\scriptsize$\pm$0.8} & 59.7{\scriptsize$\pm$3.0} & 90.7{\scriptsize$\pm$0.7} & 89.4{\scriptsize$\pm$0.2} & 78.6{\scriptsize$\pm$0.1} & 92.7{\scriptsize$\pm$0.1} & 89.1{\scriptsize$\pm$2.0} & 81.4{\scriptsize$\pm$0.9} \\
+\midrule
+\multicolumn{10}{l}{\emph{With the sequential refit (no BatchNorm re-estimation)}} \\
+Original framework (clustering, fold, uniform) & 91.7{\scriptsize$\pm$0.2} & 88.4{\scriptsize$\pm$0.3} & 78.5{\scriptsize$\pm$0.8} & 92.4{\scriptsize$\pm$0.2} & 91.0{\scriptsize$\pm$0.1} & 86.1{\scriptsize$\pm$0.1} & 94.2{\scriptsize$\pm$0.1} & 93.2{\scriptsize$\pm$0.1} & 88.6{\scriptsize$\pm$0.6} \\
+\quad + budget & 92.3{\scriptsize$\pm$0.3} & 89.3{\scriptsize$\pm$0.2} & 81.7{\scriptsize$\pm$1.0} & 92.9{\scriptsize$\pm$0.1} & 92.3{\scriptsize$\pm$0.2} & 89.7{\scriptsize$\pm$0.2} & 94.4{\scriptsize$\pm$0.1} & 93.6{\scriptsize$\pm$0.1} & 89.9{\scriptsize$\pm$0.4} \\
+\quad + LSQ & 91.7{\scriptsize$\pm$0.2} & 88.3{\scriptsize$\pm$0.4} & 79.2{\scriptsize$\pm$0.8} & 92.5{\scriptsize$\pm$0.1} & 91.0{\scriptsize$\pm$0.2} & 86.3{\scriptsize$\pm$0.1} & 94.2{\scriptsize$\pm$0.1} & 93.2{\scriptsize$\pm$0.1} & 88.8{\scriptsize$\pm$0.5} \\
+\quad + LSQ + budget ($s{=}0.3$) & 92.0{\scriptsize$\pm$0.1} & 89.6{\scriptsize$\pm$0.3} & 83.2{\scriptsize$\pm$1.1} & 92.9{\scriptsize$\pm$0.3} & 91.9{\scriptsize$\pm$0.5} & 89.7{\scriptsize$\pm$0.2} & 94.4{\scriptsize$\pm$0.0} & 93.6{\scriptsize$\pm$0.1} & 90.4{\scriptsize$\pm$1.0} \\
+\quad + LSQ + budget ($s{=}1$), \textbf{ours} & 92.3{\scriptsize$\pm$0.2} & 90.1{\scriptsize$\pm$0.2} & 84.7{\scriptsize$\pm$0.2} & 92.9{\scriptsize$\pm$0.0} & 92.5{\scriptsize$\pm$0.2} & 90.5{\scriptsize$\pm$0.2} & 94.6{\scriptsize$\pm$0.0} & 93.5{\scriptsize$\pm$0.5} & 91.6{\scriptsize$\pm$0.2} \\
+Top-score + LSQ (uniform) & 92.2{\scriptsize$\pm$0.1} & 89.2{\scriptsize$\pm$0.1} & 80.5{\scriptsize$\pm$0.4} & 92.6{\scriptsize$\pm$0.1} & 90.9{\scriptsize$\pm$0.2} & 86.6{\scriptsize$\pm$0.3} & 94.2{\scriptsize$\pm$0.0} & 93.3{\scriptsize$\pm$0.2} & 90.1{\scriptsize$\pm$0.3} \\
+k-means + LSQ (uniform) & 91.6{\scriptsize$\pm$0.2} & 87.6{\scriptsize$\pm$0.6} & 76.0{\scriptsize$\pm$0.6} & 92.3{\scriptsize$\pm$0.2} & 90.6{\scriptsize$\pm$0.2} & 85.7{\scriptsize$\pm$0.3} & 94.1{\scriptsize$\pm$0.0} & 92.8{\scriptsize$\pm$0.3} & 88.9{\scriptsize$\pm$0.3} \\
+Random + LSQ (uniform) & 91.3{\scriptsize$\pm$0.1} & 87.2{\scriptsize$\pm$0.5} & 73.9{\scriptsize$\pm$1.7} & 92.1{\scriptsize$\pm$0.1} & 90.3{\scriptsize$\pm$0.2} & 85.9{\scriptsize$\pm$0.2} & 94.1{\scriptsize$\pm$0.0} & 92.9{\scriptsize$\pm$0.1} & 88.9{\scriptsize$\pm$0.1} \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\subsection{Ablations}
+\subsection{Selection rules under the full pipeline}
+\label{sec:results-sel}
+Tables~\ref{tab:main} and~\ref{tab:c100} compare all 14 selection rules under the same LSQ repair, sensitivity budget and sequential refit.
+Figure~\ref{fig:selection} shows the CIFAR-10 data.
+\begin{itemize}
+  \item \textbf{CIFAR-10.} The causal score is in the top group at every target, but it is not separable from L1-norm, ThiNet, Taylor-FO, FPGM
+        and ID. It has the highest mean in 3 of 9 columns (ResNet-56 at $70\%$, VGG-16 and ResNet-18 at $30\%$, the last two tied). In every
+        column it is within $0.4$ points of the best mean [D]. The six strongest rules (causal, L1-norm, ThiNet, Taylor-FO, FPGM, ID)
+        lie within $0.8$ points of each other, against standard deviations of up to $1.1$ among them.
+        The largest gaps are ResNet-56 at $50\%$ (ours $90.1$, L1-norm and FPGM $90.5$) and ResNet-18 at $70\%$ (ours $91.6$, ThiNet $92.0$).
+  \item \textbf{CIFAR-100.} ThiNet is the strongest rule. It has the highest mean in 5 of 6 columns: ResNet-56 at $30$ and $70\%$, and VGG-16 at
+        $30$, $50$ and $70\%$, where the first two are ties with other rules, including the causal score. FPGM leads ResNet-56 at $50\%$. The causal score is within $0.9$ points of the best in every
+        column (largest gap: VGG-16 at $70\%$, $53.0$ vs.\ $53.9$).
+  \item \textbf{What still separates.} HRank, CHIP, BN-$|\gamma|$, k-means, DeepAbstract and random are consistently lower. The spread is
+        widest at $70\%$: on ResNet-56/CIFAR-10 the 14 rules range from $80.2$ (random) to $84.7$, and on VGG-16/CIFAR-100 from $37.7$ (CHIP)
+        to $53.9$.
+\end{itemize}
+Without the refit, the same comparison ranked the causal score first on ResNet-56 at every target, by up to $3.9$ points
+(Appendix~\ref{app:noseq}, Table~\ref{tab:main-noseq}). The refit compensates for most of what a weaker selection loses. The ranking
+also depends on the refit: on VGG-16/CIFAR-100, ThiNet with a \emph{uniform} ratio and the refit reaches $70.7/67.2/54.5\%$, above every budgeted
+rule [HPC].
+
+\begin{table}[t]
+\centering
+\caption{CIFAR-10 zero-shot accuracy (\%) of 14 selection rules under identical LSQ repair, KL-sensitivity budget and sequential refit.
+Mean $\pm$ std over 3 teacher seeds. Columns are FLOPs-reduction targets; bold is the best mean per column (at displayed precision). Teachers:
+ResNet-56 $93.63$, VGG-16-BN $93.28$, ResNet-18 $94.86$. $^{\ddagger}$Our adaptation of DeepAbstract's clustering as a selector (Section~\ref{sec:setup}).
+Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar10\textbar{}flops}, configs ``\dots\ + LSQ (budget) + seq'' and
+``Causal + LSQ + budget (s=1) + seq''.}
+\label{tab:main}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} & \multicolumn{3}{c}{ResNet-18} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Selection rule & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
+\midrule
+Causal score (ours) & 92.3{\scriptsize$\pm$0.2} & 90.1{\scriptsize$\pm$0.2} & \best{84.7}{\scriptsize$\pm$0.2} & \best{92.9}{\scriptsize$\pm$0.0} & 92.5{\scriptsize$\pm$0.2} & 90.5{\scriptsize$\pm$0.2} & \best{94.6}{\scriptsize$\pm$0.0} & 93.5{\scriptsize$\pm$0.5} & 91.6{\scriptsize$\pm$0.2} \\
+L1-norm & \best{92.5}{\scriptsize$\pm$0.3} & \best{90.5}{\scriptsize$\pm$0.5} & 84.5{\scriptsize$\pm$0.8} & \best{92.9}{\scriptsize$\pm$0.0} & 92.5{\scriptsize$\pm$0.1} & 90.3{\scriptsize$\pm$0.4} & \best{94.6}{\scriptsize$\pm$0.1} & 93.4{\scriptsize$\pm$0.5} & 91.6{\scriptsize$\pm$0.2} \\
+BN-$|\gamma|$ & 92.2{\scriptsize$\pm$0.5} & 89.4{\scriptsize$\pm$0.4} & 82.5{\scriptsize$\pm$1.4} & 92.8{\scriptsize$\pm$0.1} & 92.4{\scriptsize$\pm$0.3} & 89.9{\scriptsize$\pm$0.2} & \best{94.6}{\scriptsize$\pm$0.0} & 93.4{\scriptsize$\pm$0.4} & 90.5{\scriptsize$\pm$0.5} \\
+Taylor-FO & 92.1{\scriptsize$\pm$0.1} & 90.0{\scriptsize$\pm$0.0} & 84.4{\scriptsize$\pm$0.8} & \best{92.9}{\scriptsize$\pm$0.1} & 92.5{\scriptsize$\pm$0.2} & \best{90.6}{\scriptsize$\pm$0.2} & \best{94.6}{\scriptsize$\pm$0.0} & 93.4{\scriptsize$\pm$0.4} & 91.5{\scriptsize$\pm$0.3} \\
+HRank & 91.6{\scriptsize$\pm$0.4} & 88.4{\scriptsize$\pm$0.3} & 81.1{\scriptsize$\pm$0.4} & 92.5{\scriptsize$\pm$0.1} & 91.7{\scriptsize$\pm$0.2} & 88.1{\scriptsize$\pm$0.2} & 94.3{\scriptsize$\pm$0.1} & 92.7{\scriptsize$\pm$0.2} & 89.9{\scriptsize$\pm$0.5} \\
+CHIP & 91.9{\scriptsize$\pm$0.2} & 89.3{\scriptsize$\pm$0.2} & 82.5{\scriptsize$\pm$0.8} & 92.8{\scriptsize$\pm$0.1} & 92.2{\scriptsize$\pm$0.2} & 89.4{\scriptsize$\pm$0.3} & 94.4{\scriptsize$\pm$0.0} & 93.1{\scriptsize$\pm$0.2} & 90.8{\scriptsize$\pm$0.3} \\
+FPGM & 92.4{\scriptsize$\pm$0.2} & \best{90.5}{\scriptsize$\pm$0.5} & 84.2{\scriptsize$\pm$1.1} & \best{92.9}{\scriptsize$\pm$0.1} & 92.4{\scriptsize$\pm$0.2} & 90.3{\scriptsize$\pm$0.2} & \best{94.6}{\scriptsize$\pm$0.1} & 93.5{\scriptsize$\pm$0.4} & 91.7{\scriptsize$\pm$0.5} \\
+Act.\ variance & 92.2{\scriptsize$\pm$0.1} & 90.0{\scriptsize$\pm$0.1} & 83.5{\scriptsize$\pm$0.3} & \best{92.9}{\scriptsize$\pm$0.1} & 92.4{\scriptsize$\pm$0.2} & 90.1{\scriptsize$\pm$0.2} & 94.5{\scriptsize$\pm$0.1} & 93.4{\scriptsize$\pm$0.5} & 91.4{\scriptsize$\pm$0.3} \\
+Act.\ energy & 92.2{\scriptsize$\pm$0.2} & 89.9{\scriptsize$\pm$0.2} & 83.6{\scriptsize$\pm$0.5} & 92.8{\scriptsize$\pm$0.1} & 92.3{\scriptsize$\pm$0.3} & 89.9{\scriptsize$\pm$0.2} & 94.5{\scriptsize$\pm$0.1} & 93.4{\scriptsize$\pm$0.4} & 91.7{\scriptsize$\pm$0.2} \\
+ID (pivoted QR) & 92.4{\scriptsize$\pm$0.2} & 90.0{\scriptsize$\pm$0.3} & 83.9{\scriptsize$\pm$0.4} & \best{92.9}{\scriptsize$\pm$0.2} & 92.5{\scriptsize$\pm$0.1} & 90.3{\scriptsize$\pm$0.5} & 94.5{\scriptsize$\pm$0.1} & \best{93.6}{\scriptsize$\pm$0.3} & 91.9{\scriptsize$\pm$0.1} \\
+ThiNet & \best{92.5}{\scriptsize$\pm$0.2} & 90.2{\scriptsize$\pm$0.1} & 84.4{\scriptsize$\pm$0.8} & \best{92.9}{\scriptsize$\pm$0.0} & \best{92.6}{\scriptsize$\pm$0.2} & 90.4{\scriptsize$\pm$0.1} & \best{94.6}{\scriptsize$\pm$0.1} & 93.5{\scriptsize$\pm$0.4} & \best{92.0}{\scriptsize$\pm$0.4} \\
+k-means & 91.8{\scriptsize$\pm$0.3} & 89.0{\scriptsize$\pm$0.5} & 81.6{\scriptsize$\pm$0.5} & 92.7{\scriptsize$\pm$0.1} & 92.3{\scriptsize$\pm$0.2} & 89.8{\scriptsize$\pm$0.2} & 94.4{\scriptsize$\pm$0.1} & 93.0{\scriptsize$\pm$0.1} & 90.9{\scriptsize$\pm$0.1} \\
+DeepAbstract$^{\ddagger}$ & 91.9{\scriptsize$\pm$0.1} & 88.7{\scriptsize$\pm$0.4} & 82.1{\scriptsize$\pm$0.2} & 92.8{\scriptsize$\pm$0.1} & 92.2{\scriptsize$\pm$0.3} & 89.8{\scriptsize$\pm$0.3} & 94.4{\scriptsize$\pm$0.0} & 93.1{\scriptsize$\pm$0.3} & 91.0{\scriptsize$\pm$0.0} \\
+Random & 91.8{\scriptsize$\pm$0.4} & 88.6{\scriptsize$\pm$0.5} & 80.2{\scriptsize$\pm$0.9} & 92.7{\scriptsize$\pm$0.3} & 91.7{\scriptsize$\pm$0.4} & 88.6{\scriptsize$\pm$0.2} & 94.3{\scriptsize$\pm$0.1} & 93.1{\scriptsize$\pm$0.2} & 90.7{\scriptsize$\pm$0.3} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{CIFAR-100 zero-shot accuracy (\%), same protocol as Table~\ref{tab:main}. Teachers: ResNet-56 $71.00$, VGG-16-BN $72.72$.
+Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar100\textbar{}flops}.}
+\label{tab:c100}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Selection rule & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
+\midrule
+Causal score (ours) & 68.4{\scriptsize$\pm$0.2} & 62.9{\scriptsize$\pm$0.5} & 44.1{\scriptsize$\pm$1.4} & \best{70.5}{\scriptsize$\pm$0.4} & \best{66.8}{\scriptsize$\pm$0.4} & 53.0{\scriptsize$\pm$0.7} \\
+L1-norm & 68.4{\scriptsize$\pm$0.2} & 63.1{\scriptsize$\pm$0.4} & 44.5{\scriptsize$\pm$2.2} & 70.3{\scriptsize$\pm$0.2} & 66.4{\scriptsize$\pm$0.5} & 50.8{\scriptsize$\pm$2.7} \\
+BN-$|\gamma|$ & 68.0{\scriptsize$\pm$0.5} & 61.2{\scriptsize$\pm$0.5} & 36.3{\scriptsize$\pm$1.4} & 70.0{\scriptsize$\pm$0.4} & 65.2{\scriptsize$\pm$0.9} & 44.4{\scriptsize$\pm$2.9} \\
+Taylor-FO & 68.1{\scriptsize$\pm$0.2} & 62.4{\scriptsize$\pm$0.4} & 43.3{\scriptsize$\pm$2.3} & \best{70.5}{\scriptsize$\pm$0.2} & 66.7{\scriptsize$\pm$0.7} & 52.8{\scriptsize$\pm$1.8} \\
+HRank & 67.2{\scriptsize$\pm$0.4} & 61.3{\scriptsize$\pm$0.9} & 43.4{\scriptsize$\pm$0.9} & 68.7{\scriptsize$\pm$0.6} & 60.0{\scriptsize$\pm$1.8} & 38.8{\scriptsize$\pm$2.1} \\
+CHIP & 67.6{\scriptsize$\pm$0.3} & 61.6{\scriptsize$\pm$1.2} & 44.3{\scriptsize$\pm$1.4} & 69.3{\scriptsize$\pm$0.9} & 59.4{\scriptsize$\pm$2.8} & 37.7{\scriptsize$\pm$2.0} \\
+FPGM & 68.4{\scriptsize$\pm$0.2} & \best{63.2}{\scriptsize$\pm$0.4} & 43.8{\scriptsize$\pm$1.6} & 70.4{\scriptsize$\pm$0.4} & \best{66.8}{\scriptsize$\pm$0.5} & 51.4{\scriptsize$\pm$3.3} \\
+Act.\ variance & 68.1{\scriptsize$\pm$0.3} & 62.2{\scriptsize$\pm$0.3} & 43.0{\scriptsize$\pm$2.4} & 70.1{\scriptsize$\pm$0.7} & 65.7{\scriptsize$\pm$1.0} & 45.3{\scriptsize$\pm$3.4} \\
+Act.\ energy & 68.0{\scriptsize$\pm$0.4} & 62.1{\scriptsize$\pm$0.4} & 43.6{\scriptsize$\pm$1.4} & 70.2{\scriptsize$\pm$0.5} & 65.4{\scriptsize$\pm$0.8} & 46.5{\scriptsize$\pm$2.6} \\
+ID (pivoted QR) & 68.3{\scriptsize$\pm$0.2} & 62.6{\scriptsize$\pm$0.2} & 43.1{\scriptsize$\pm$1.3} & \best{70.5}{\scriptsize$\pm$0.7} & \best{66.8}{\scriptsize$\pm$0.6} & 49.2{\scriptsize$\pm$3.1} \\
+ThiNet & \best{68.6}{\scriptsize$\pm$0.3} & 62.7{\scriptsize$\pm$0.3} & \best{44.9}{\scriptsize$\pm$1.2} & \best{70.5}{\scriptsize$\pm$0.4} & \best{66.8}{\scriptsize$\pm$0.5} & \best{53.9}{\scriptsize$\pm$2.3} \\
+k-means & 67.5{\scriptsize$\pm$0.4} & 60.6{\scriptsize$\pm$0.7} & 42.4{\scriptsize$\pm$2.3} & 70.1{\scriptsize$\pm$0.7} & 66.1{\scriptsize$\pm$0.8} & 52.0{\scriptsize$\pm$2.2} \\
+DeepAbstract$^{\ddagger}$ & 67.5{\scriptsize$\pm$0.2} & 60.8{\scriptsize$\pm$0.9} & 42.1{\scriptsize$\pm$1.6} & 70.1{\scriptsize$\pm$0.5} & 66.0{\scriptsize$\pm$0.5} & 51.5{\scriptsize$\pm$0.5} \\
+Random & 67.3{\scriptsize$\pm$0.6} & 59.8{\scriptsize$\pm$0.7} & 39.5{\scriptsize$\pm$1.1} & 69.8{\scriptsize$\pm$0.8} & 65.1{\scriptsize$\pm$0.9} & 48.8{\scriptsize$\pm$6.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig_selection_seq_resnet56_cifar10.png}\\[2pt]
+  \includegraphics[width=\textwidth]{fig_selection_seq_vgg16_cifar10.png}
+  \caption{Selection control under the full pipeline: every rule with the same sensitivity budget, LSQ repair and sequential refit
+  (ResNet-56 top, VGG-16-BN bottom, CIFAR-10). Bars are sorted by mean accuracy; ours (causal score) in black; error bars $\pm1$ std over 3 seeds.
+  Panels are FLOPs-reduction targets. The legend's ``no repair (mask)'' marker does not apply: there is no mask variant with the refit.
+  ResNet-18 and CIFAR-100 are in Figure~\ref{fig:selection-extra}.}
+  \label{fig:selection}
+\end{figure}
+
+\subsection{ImageNet}
+\label{sec:results-imagenet}
+Table~\ref{tab:imagenet} reports ImageNet. ResNet-50 has three calibration seeds and the full set of selection rules. ResNet-18 has one seed
+and only the main suite (causal-score variants, k-means and random).
+\begin{itemize}
+  \item \textbf{ResNet-50: the sensitivity budget hurts.} Our pipeline reaches $50.7/30.5/14.0\%$ at $44/54/63\%$ reduction (teacher
+        $76.1\%$). The same causal top-score selection with a uniform per-layer ratio and the refit reaches $55.4/41.3/27.4\%$. FPGM and ThiNet with a uniform ratio
+        and the refit reach $57.5/42.5/26.4\%$ and $56.3/42.6/28.0\%$. The deficit holds across rules: with or without the refit, each
+        rule's budgeted variant is below its uniform variant at every target, with a single exception (HRank with the refit at $44\%$,
+        $45.1$ vs.\ $44.6$) (Figure~\ref{fig:imagenet}; [HPC]). Budgeted runs also vary more across calibration seeds (std up to $4.1$, against
+        up to $1.5$ for uniform).
+  \item \textbf{ResNet-50: the refit helps only at the highest reduction.} At $63\%$ it raises every uniform-ratio rule, by $2.7$--$5.9$ points [D]
+        (FPGM $21.4\to26.4$, ThiNet $24.7\to28.0$, top-score $23.2\to27.4$). At $44\%$ and $54\%$ it lowers every one of them, mostly by
+        $0.7$--$3.8$ points (at $44\%$: FPGM $59.3\to57.5$, ThiNet $57.9\to56.3$, top-score $57.1\to55.4$). Random and BN-$|\gamma|$ fall further
+        (up to $5.4$ and $11.9$ points) [D]. The best
+        ResNet-50 results are therefore FPGM with a uniform ratio and no refit at $44$ and $54\%$ ($59.3$, $44.5\%$), and ThiNet with a uniform ratio and
+        the refit at $63\%$ ($28.0\%$).
+  \item \textbf{ResNet-18 (one seed): the full pipeline is best.} It reaches $64.5/47.7/16.3\%$ at $30/50/70\%$ reduction (teacher $69.8\%$). That is
+        the highest of all configurations we ran on this network, ahead of the uniform-ratio variant with the refit ($59.4/41.2/12.1\%$). Here the refit adds
+        $4.8/12.1/9.9$ points over the no-refit pipeline [D].
+\end{itemize}
+In absolute terms, zero-shot restructuring at these reductions loses far more on ImageNet than on CIFAR. Even the best ResNet-50
+configuration loses $16.8$ points at $44\%$ reduction [D]. Our literature brief contains no verified training-free ResNet-50 result at matching FLOPs reductions,
+so we make no comparison to published ImageNet numbers.
+We do not yet know why the sensitivity budget fails on ResNet-50. It may over-prune layers whose single-layer sensitivity
+understates their effect in combination. It may also reflect that bottleneck blocks have three prunable layers per block, unlike the basic blocks of ResNet-18.
+% TODO(diagnosis): replace with the result of the ResNet-50 budget diagnosis in progress (per-layer keep ratios of budget vs. uniform,
+% and whether the single-layer KL profile mispredicts the joint effect); do not state a cause before it is confirmed.
+We have not tested either explanation (Section~\ref{sec:limitations}).
+
+\begin{table}[t]
+\centering
+\caption{ImageNet zero-shot top-1 accuracy (\%) on the 50k validation set; agreement with the teacher (\%) in parentheses.
+ResNet-50: mean $\pm$ std over 3 calibration seeds; targets $44/54/63\%$ FLOPs reduction; teacher $76.146\%$. ResNet-18: one seed;
+targets $30/50/70\%$; teacher $69.76\%$; main suite only. ``budget'' is our KL-sensitivity budget; ``uniform'' a uniform per-layer
+ratio; ``+ seq'' the sequential refit. Bold: best mean per column among the rows shown (at displayed precision); for ResNet-50 the
+rows include the best configuration of all those run at each target. Source: [HPC] \texttt{summary.json},
+groups \texttt{tv\_resnet50\textbar{}imagenet\textbar{}flops} and \texttt{tv\_resnet18\textbar{}imagenet\textbar{}flops}.}
+\label{tab:imagenet}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{llll}
+\toprule
+\multicolumn{4}{l}{\emph{ResNet-50} (3 calibration seeds)} \\
+Configuration & 44\% & 54\% & 63\% \\
+\midrule
+Causal + LSQ + budget, ours (no refit) & 48.5{\scriptsize$\pm$0.3} {\scriptsize(53.2)} & 25.8{\scriptsize$\pm$3.1} {\scriptsize(27.9)} & 6.9{\scriptsize$\pm$1.0} {\scriptsize(7.5)} \\
+Causal + LSQ + budget + seq, \textbf{ours} & 50.7{\scriptsize$\pm$2.9} {\scriptsize(55.9)} & 30.5{\scriptsize$\pm$1.3} {\scriptsize(33.1)} & 14.0{\scriptsize$\pm$0.9} {\scriptsize(15.2)} \\
+Top-score (causal) + LSQ (uniform) & 57.1{\scriptsize$\pm$0.3} {\scriptsize(63.9)} & 42.1{\scriptsize$\pm$0.3} {\scriptsize(46.2)} & 23.2{\scriptsize$\pm$0.2} {\scriptsize(25.2)} \\
+Top-score (causal) + LSQ (uniform) + seq & 55.4{\scriptsize$\pm$0.2} {\scriptsize(61.7)} & 41.3{\scriptsize$\pm$0.4} {\scriptsize(45.3)} & 27.4{\scriptsize$\pm$0.3} {\scriptsize(29.6)} \\
+FPGM + LSQ (uniform) & \best{59.3}{\scriptsize$\pm$0.2} {\scriptsize(66.2)} & \best{44.5}{\scriptsize$\pm$0.1} {\scriptsize(48.5)} & 21.4{\scriptsize$\pm$0.1} {\scriptsize(23.0)} \\
+FPGM + LSQ (uniform) + seq & 57.5{\scriptsize$\pm$0.1} {\scriptsize(64.1)} & 42.5{\scriptsize$\pm$0.1} {\scriptsize(46.5)} & 26.4{\scriptsize$\pm$0.2} {\scriptsize(28.7)} \\
+ThiNet + LSQ (uniform) & 57.9{\scriptsize$\pm$0.2} {\scriptsize(64.8)} & 43.9{\scriptsize$\pm$0.3} {\scriptsize(48.0)} & 24.7{\scriptsize$\pm$0.2} {\scriptsize(26.7)} \\
+ThiNet + LSQ (uniform) + seq & 56.3{\scriptsize$\pm$0.5} {\scriptsize(63.0)} & 42.6{\scriptsize$\pm$0.4} {\scriptsize(46.6)} & \best{28.0}{\scriptsize$\pm$0.1} {\scriptsize(30.3)} \\
+L1-norm + LSQ (uniform) & 57.9{\scriptsize$\pm$0.2} {\scriptsize(64.5)} & 42.1{\scriptsize$\pm$0.1} {\scriptsize(45.7)} & 19.3{\scriptsize$\pm$0.1} {\scriptsize(20.8)} \\
+Taylor-FO + LSQ (uniform) & 57.7{\scriptsize$\pm$0.5} {\scriptsize(64.3)} & 42.2{\scriptsize$\pm$1.3} {\scriptsize(46.3)} & 22.3{\scriptsize$\pm$1.3} {\scriptsize(24.1)} \\
+Taylor-FO + LSQ (uniform) + seq & 55.2{\scriptsize$\pm$1.0} {\scriptsize(61.3)} & 40.4{\scriptsize$\pm$1.5} {\scriptsize(44.2)} & 26.2{\scriptsize$\pm$0.8} {\scriptsize(28.5)} \\
+ID (pivoted QR) + LSQ (uniform) & 57.4{\scriptsize$\pm$0.1} {\scriptsize(64.1)} & 40.7{\scriptsize$\pm$0.1} {\scriptsize(44.5)} & 18.7{\scriptsize$\pm$0.5} {\scriptsize(20.3)} \\
+ThiNet + LSQ (budget) + seq & 53.8{\scriptsize$\pm$2.2} {\scriptsize(59.6)} & 33.8{\scriptsize$\pm$1.6} {\scriptsize(36.7)} & 15.8{\scriptsize$\pm$1.2} {\scriptsize(17.1)} \\
+FPGM + LSQ (budget) + seq & 46.2{\scriptsize$\pm$3.7} {\scriptsize(50.5)} & 26.3{\scriptsize$\pm$0.3} {\scriptsize(28.3)} & 11.8{\scriptsize$\pm$1.2} {\scriptsize(12.7)} \\
+Random + LSQ (uniform) + seq & 50.7{\scriptsize$\pm$0.8} {\scriptsize(56.0)} & 33.2{\scriptsize$\pm$0.4} {\scriptsize(36.1)} & 19.4{\scriptsize$\pm$0.4} {\scriptsize(20.9)} \\
+\midrule
+\multicolumn{4}{l}{\emph{ResNet-18} (1 seed)} \\
+Configuration & 30\% & 50\% & 70\% \\
+\midrule
+Causal + LSQ + budget, ours (no refit) & 59.7 {\scriptsize(70.2)} & 35.6 {\scriptsize(39.7)} & 6.4 {\scriptsize(7.0)} \\
+Causal + LSQ + budget + seq, \textbf{ours} & \best{64.5} {\scriptsize(79.3)} & \best{47.7} {\scriptsize(54.7)} & \best{16.3} {\scriptsize(18.1)} \\
+Causal + LSQ + budget ($s{=}0.3$) + seq & 62.9 {\scriptsize(76.8)} & 41.8 {\scriptsize(47.7)} & 10.2 {\scriptsize(11.2)} \\
+Top-score (causal) + LSQ (uniform) & 56.7 {\scriptsize(66.4)} & 34.5 {\scriptsize(38.8)} & 5.7 {\scriptsize(6.4)} \\
+Top-score (causal) + LSQ (uniform) + seq & 59.4 {\scriptsize(70.9)} & 41.2 {\scriptsize(47.4)} & 12.1 {\scriptsize(13.7)} \\
+k-means + LSQ (uniform) + seq & 57.9 {\scriptsize(68.8)} & 37.4 {\scriptsize(42.8)} & 8.9 {\scriptsize(10.0)} \\
+Random + LSQ (uniform) + seq & 58.7 {\scriptsize(69.5)} & 38.4 {\scriptsize(43.4)} & 7.2 {\scriptsize(7.8)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_tv_resnet50_imagenet.png}\\[2pt]
+  \includegraphics[width=\textwidth]{fig_selection_seq_tv_resnet50_imagenet.png}
+  \caption{ImageNet ResNet-50. Top: zero-shot accuracy against FLOPs kept for every rule under LSQ repair and the \emph{sensitivity budget}
+  without the refit, with ours with the refit dashed (mean $\pm1$ std over 3 calibration seeds; dashed grey: teacher). The uniform-ratio variants, which are better on
+  ResNet-50 (Table~\ref{tab:imagenet}), are not drawn. Bottom: every rule with the budget and the sequential refit. The legend's ``no repair (mask)'' marker does not apply.}
+  \label{fig:imagenet}
+\end{figure}
+
+\subsection{Ablations without the refit}
 \label{sec:ablations}
-Table~\ref{tab:ablations} varies one setting at a time on ResNet-56 and VGG-16. Its base row is the same configuration as
-ours, run in a separate suite (see the nondeterminism note in Section~\ref{sec:setup}).
+Table~\ref{tab:ablations} varies one setting at a time on ResNet-56 and VGG-16 for the pipeline \emph{without} the sequential refit. These
+ablations have not been repeated with the refit. Its base row is the same configuration as the no-refit pipeline, run in a separate suite (see
+the nondeterminism note in Section~\ref{sec:setup}).
 \begin{itemize}
   \item \textbf{Reserve share $s$.} Pure top-score selection ($s=1$) is best. Clustering costs up to $20$ points on
         ResNet-56 at $70\%$ ($s=0$: $42.6$ vs.\ $63.2$). The medoid weight $w$ (tested at $s=0.3$) has no consistent effect.
   \item \textbf{Repair.} At $70\%$, LSQ beats no repair by $6$ points and the $1/\sqrt{|C|}$ fold by $10$ points on ResNet-56. On VGG-16 it beats both by about $9$ points.
   \item \textbf{BatchNorm.} Full re-estimation is essential on ResNet-56 at $\ge50\%$ (mean-only: $59.6/17.9$; none:
         $66.1/20.4$; full: $83.2/63.2$). On VGG-16, however, \emph{no} re-estimation is better at $30$--$50\%$ ($93.2/91.7$
-        vs.\ $91.3/90.5$) and worse at $70\%$. The sequential refit (Section~\ref{sec:results-seq}) avoids re-estimation altogether.
+        vs.\ $91.3/90.5$) and worse at $70\%$. The sequential refit avoids re-estimation altogether.
   \item \textbf{Budget objective and allocator.} The KL objective beats an accuracy objective by up to $10$ points. A dynamic-programming
         allocator is $0.2$--$1.5$ points above greedy, within noise. On VGG-16 the DP allocator also overshoots the FLOPs target slightly
         ($70.4/50.5/30.4\%$ kept).
@@ -543,10 +731,12 @@ ours, run in a separate suite (see the nondeterminism note in Section~\ref{sec:s
         $3.4$ points at $50\%$ and $5.8$ at $70\%$, comparable to the seed-to-seed spread there (std up to $4.4$). On VGG-16 they are at most
         $1.3$ points.
 \end{itemize}
+One refit-specific ablation exists only from earlier local runs (one ResNet-56 teacher, not a cluster checkpoint): replacing the
+stream target by local targets cost $0.4/1.4/5.1$ points at $30/50/70\%$ [LOCAL].
 
 \begin{table}[t]
 \centering
-\caption{Ablations (one change at a time from the base), zero-shot accuracy (\%), mean $\pm$ std over 3 seeds.
+\caption{Ablations of the pipeline \emph{without} the sequential refit (one change at a time from the base), zero-shot accuracy (\%), mean $\pm$ std over 3 seeds.
 $w$ is the medoid causal weight; it only acts when clustering is used, so it is tested at $s=0.3$. Source:
 [HPC] \texttt{summary.json}, configs \texttt{abl:*}.}
 \label{tab:ablations}
@@ -582,20 +772,24 @@ Allocator: dynamic program & 90.0{\scriptsize$\pm$0.2} & 83.4{\scriptsize$\pm$2.
 \end{tabular}
 \end{table}
 
-\subsection{Short distillation fine-tuning}
+\subsection{Short distillation fine-tuning (without the refit)}
 \label{sec:results-kd}
-Table~\ref{tab:kd} shows that 20 epochs of distillation erase most of the zero-shot differences. On ResNet-56 the
-$70\%$ zero-shot gap of $4$--$10$ points between ours and the other criteria becomes $\le0.8$ points, and ours is no longer the best
-at $50\%$ or $70\%$. ID recovers from the lowest zero-shot accuracy ($53.4$) to the highest fine-tuned accuracy ($90.2$). On VGG-16 all
-criteria finish within $0.3$ points. Published fine-tuned results on ResNet-56 use 200--480 epochs and different teachers. Examples are
-ResRep, $93.71\%$ at $52.9\%$ FLOPs reduction and $92.66\%$ at $77.8\%$; CHIP, $94.16\%$ at $47.4\%$ and $92.05\%$ at $72.3\%$; and
-HRank, $93.17\%$ at $50.0\%$~\cite{ding2021resrep,sui2021chip,lin2020hrank} [LIT]. Our KD20 numbers ($91.7\%$ at $50\%$,
-$89.4\%$ at $70\%$) are below them. We make no fine-tuned state-of-the-art claim. The advantage of better zero-shot restructuring
-is in the regime without retraining, which is also the regime that matters for verification (Section~\ref{sec:results-fm}).
+Table~\ref{tab:kd} shows that 20 epochs of distillation, applied to the pipeline \emph{without} the refit, erase most of the zero-shot
+differences between selection criteria. On ResNet-56 the $70\%$ zero-shot gap of $4$--$10$ points between ours and the other criteria becomes
+$\le0.8$ points, and ours is no longer the best at $50\%$ or $70\%$. ID recovers from the lowest zero-shot accuracy ($53.4$) to the highest fine-tuned
+accuracy ($90.2$). On VGG-16 all criteria finish within $0.3$ points. We have not fine-tuned networks produced with the refit. Published fine-tuned
+results on ResNet-56 use 200--480 epochs and different teachers. Examples are ResRep, $93.71\%$ at $52.9\%$ FLOPs reduction and $92.66\%$ at
+$77.8\%$; CHIP, $94.16\%$ at $47.4\%$ and $92.05\%$ at $72.3\%$; and HRank, $93.17\%$ at $50.0\%$~\cite{ding2021resrep,sui2021chip,lin2020hrank}
+[LIT]. Our KD20 numbers ($91.7\%$ at $50\%$, $89.4\%$ at $70\%$) are below them, and the zero-shot refit numbers ($90.1\%$, $84.7\%$) are below both.
+We make no fine-tuned state-of-the-art claim.
+
+For zero-shot context, Chee et al.\ report $93.43\%$ for VGG-16/CIFAR-10 at $50\%$ FLOPs reduction with no fine-tuning (ID with low-rank
+factorisation, from a $93.74\%$ teacher)~\cite{chee2022model} [LIT]. Our pipeline reaches $92.5\pm0.2\%$ at the same reduction from a
+$93.28\%$ teacher. The teachers and the factorisation differ, so this is not a matched comparison.
 
 \begin{table}[t]
 \centering
-\caption{Zero-shot $\to$ KD20 fine-tuned accuracy (\%), mean over 3 seeds ($\pm$ std of the fine-tuned value). All rows use LSQ
+\caption{Pipeline \emph{without} the sequential refit: zero-shot $\to$ KD20 fine-tuned accuracy (\%), mean over 3 seeds ($\pm$ std of the fine-tuned value). All rows use LSQ
 repair and the sensitivity budget. Bold: best fine-tuned mean per column at displayed precision. Source: [HPC] \texttt{summary.json},
 configs ``\dots\ + KD20'' (field \texttt{ft\_acc}).}
 \label{tab:kd}
@@ -620,159 +814,145 @@ Model & Criterion & 30\% & 50\% & 70\% \\
 \end{tabular}
 \end{table}
 
-\subsection{Sequential refit (preliminary)}
-\label{sec:results-seq}
-\textbf{These results are preliminary.} They were run locally (RTX A1000) on locally trained teachers with the same
-recipe and seeds as the cluster teachers. Those local teachers are not the cluster checkpoints: ResNet-56 teachers $93.91/94.07/93.68$, VGG-16 $93.43$,
-ResNet-18 $94.89$. The VGG-16 and ResNet-18 results use one seed each. The refit has not yet been run on the cluster. Every row in
-Table~\ref{tab:seq} uses the same teachers, calibration images and budget code, so the rows are comparable with each other. They are not directly comparable
-with Tables~\ref{tab:main}--\ref{tab:kd}.
-
-On ResNet-56 the refit raises zero-shot accuracy from $89.1/81.7/62.8$ to $92.8/90.8/84.1\%$ ($+3.7/+9.1/+21.3$ [D]).
-Agreement with the teacher rises to $96.4/93.5/86.0\%$. On VGG-16 the gains are $+1.3/+2.0/+3.4$, and on ResNet-18
-$+1.3/+2.2/+4.8$. Three findings change under the refit.
-\begin{enumerate}
-  \item \textbf{The selection score becomes second-order.} ID selection under the same budget and refit is within $0.2$--$1.3$ points of causal
-        selection on ResNet-56, where causal is ahead. It is tied or ahead by up to $0.7$ on VGG-16 and ResNet-18; those two have one seed each, a gap below
-        the ResNet-56 seed spread.
-  \item \textbf{The budget still matters.} A uniform ratio loses $3.5$ (ResNet-56) and $3.8$ (VGG-16) points at $70\%$.
-  \item \textbf{Random selection still loses.} It trails by $1.2$--$5.7$ points on ResNet-56.
-\end{enumerate}
-On the ResNet-56 seed-0 teacher, two further checks were made. The physically sliced suite path reproduces the masked
-evaluation to within $0.2$ points. Removing the stream target (local targets only) costs $0.4/1.4/5.1$ points. The DP allocator ties
-with greedy.
-
-\begin{table}[t]
-\centering
-\caption{\textbf{Preliminary.} Sequential LSQ refit, zero-shot accuracy (\%). ResNet-56: mean $\pm$ std over 3 local
-teachers. VGG-16-BN and ResNet-18: one local teacher (seed 0). All rows use the KL budget with the greedy allocator unless stated
-otherwise. Columns are FLOPs-reduction targets. Source: [LOCAL] \texttt{CMI-explore/explore\_results/*.json}.}
-\label{tab:seq}
-\setlength{\tabcolsep}{3pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccccc}
-\toprule
-& \multicolumn{3}{c}{ResNet-56 (3 seeds)} & \multicolumn{3}{c}{VGG-16-BN (1 seed)} & \multicolumn{3}{c}{ResNet-18 (1 seed)} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Configuration & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
-\midrule
-Current pipeline (causal + LSQ + budget, full BN) & 89.1{\scriptsize$\pm$1.2} & 81.7{\scriptsize$\pm$2.4} & 62.8{\scriptsize$\pm$3.9} & 91.8 & 90.7 & 87.1 & 93.3 & 91.7 & 86.4 \\
-\midrule
-\quad + sequential refit, ours & 92.8{\scriptsize$\pm$0.2} & 90.8{\scriptsize$\pm$0.8} & \best{84.1}{\scriptsize$\pm$0.9} & 93.1 & 92.7 & 90.5 & 94.5 & \best{93.9} & 91.2 \\
-\quad + sequential refit, DP allocator & \best{92.9}{\scriptsize$\pm$0.2} & \best{90.9}{\scriptsize$\pm$0.4} & 83.9{\scriptsize$\pm$1.1} & 93.2 & \best{92.8} & 90.0 & 94.5 & 93.7 & 91.2 \\
-Top-score, uniform + sequential refit & 92.4{\scriptsize$\pm$0.1} & 89.5{\scriptsize$\pm$0.6} & 80.5{\scriptsize$\pm$0.0} & 92.4 & 90.6 & 86.6 & 94.3 & 93.4 & 89.8 \\
-ID (pivoted QR) + budget + sequential refit & 92.6{\scriptsize$\pm$0.5} & 90.2{\scriptsize$\pm$1.0} & 82.8{\scriptsize$\pm$0.9} & \best{93.4} & 92.7 & \best{90.6} & \best{94.6} & \best{93.9} & \best{91.8} \\
-Random + budget + sequential refit & 91.6{\scriptsize$\pm$0.2} & 88.5{\scriptsize$\pm$1.1} & 78.3{\scriptsize$\pm$2.1} & 92.8 & 91.4 & 88.3 & 94.4 & 93.4 & 90.2 \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-For context, Chee et al.\ report $93.43\%$ for VGG-16/CIFAR-10 at $50\%$ FLOPs reduction with no fine-tuning (ID with low-rank
-factorisation, from a stronger $93.74\%$ teacher)~\cite{chee2022model} [LIT]. Our refit reaches $92.7\%$ at the same reduction on a
-$93.43\%$ teacher (one local seed). This is not yet a matched comparison.
-
-\subsection{Certified teacher--student deviation (pilot)}
+\subsection{Certified teacher--student deviation}
 \label{sec:results-fm}
-\textbf{This is a pilot.} It uses one UCI-digits MLP-5 teacher (seed 0, $98.33\%$) and the current pipeline under a unit budget. It does not use the sequential
-refit. We compare ours (causal + LSQ + budget, $s=1$), DeepAbstract and LiNNA (variance basis, $L_2$ coefficients)~\cite{chau2023linna}.
-For each student we take 100 correctly classified test points and radii $\varepsilon\in\{0.01,0.02,0.05\}$. We certify $\delta(B)$
-with $\alpha$-CROWN on the difference graph and lower-bound it by PGD. Top-1 equivalence counts as certified only when
-$\alpha$-CROWN proves that \emph{both} networks keep the teacher's class on $B$. This criterion is capped by the teacher's own
-certified robustness ($98$, $92$ and $35\%$ of regions at the three radii). Over 3600 regions there are 0 soundness violations:
-PGD never exceeds a certified bound, and no certified region contains a found disagreement.
+We certify teacher--student deviation on UCI-digits MLP-5 teachers with five seeds. These teachers were trained separately from the
+MLP teachers of Table~\ref{tab:teachers}, with the same recipe; their test accuracies are $98.33/97.50/97.50/98.89/98.33\%$ [FM]. Each
+teacher is restructured to $70$, $50$ and $30\%$ of hidden units by five methods:
+\begin{itemize}
+  \item ours (causal selection, LSQ, budget, sequential refit);
+  \item ID + LSQ + budget + sequential refit, a control that changes only the selection rule;
+  \item ours without the refit, the configuration of our earlier single-seed pilot;
+  \item LiNNA (variance basis, $L_2$ coefficients)~\cite{chau2023linna};
+  \item DeepAbstract~\cite{ashok2020deepabstract}.
+\end{itemize}
+For each teacher we take the first 100 correctly classified test points and radii $\varepsilon\in\{0.01,0.02\}$. We certify $\delta(B)$
+with IBP, CROWN and $\alpha$-CROWN on the difference graph, and lower-bound it by PGD. Top-1 equivalence counts as certified only when
+$\alpha$-CROWN proves that \emph{both} networks keep the teacher's class on $B$, so it is capped by the teacher's own certified robustness.
+Each seed's median over its 100 regions is aggregated as mean $\pm$ std over the five seeds. In $60{,}000$ checks there are 0 soundness violations: PGD never
+exceeds a certified bound, and no certified Top-1 region contains a found disagreement [FM].
 
-Table~\ref{tab:fm} shows the results at $\le70\%$ units kept and $\varepsilon\le0.02$. The certified deviation of our students is
-$1.8$--$2.8\times$ smaller than LiNNA's and $2.4$--$5.1\times$ smaller than DeepAbstract's [D]. Ours also has the most certified
-Top-1-equivalent regions in every row. The ranking by certified deviation matches the ranking by agreement.
-At $90\%$ kept, ours and LiNNA tie ($0.381$ vs.\ $0.367$ at $\varepsilon=0.01$). We exclude that row because DeepAbstract's $90\%$
-target actually kept $80.9\%$ of units. At $\varepsilon=0.05$, certified deviations ($11$--$17$) far exceed the PGD lower bounds for every
-method, so the difference-graph relaxation dominates and we treat that radius as out of range.
+Table~\ref{tab:fm} gives the results.
+\begin{itemize}
+  \item \textbf{LSQ-based restructuring certifies much tighter than prior abstraction methods} on every seed. Our students' certified deviation is
+        $2.1$--$2.3\times$ smaller than LiNNA's and $4.1$--$5.8\times$ smaller than DeepAbstract's at $\varepsilon=0.01$, and $1.6$--$1.8\times$ and
+        $2.2$--$3.8\times$ smaller at $\varepsilon=0.02$ [D]. Ours beats LiNNA on 5/5 seeds in every row. Our students also have more certified
+        Top-1-equivalent regions and fewer PGD disagreements.
+  \item \textbf{ID selection certifies slightly tighter than causal selection} once the refit is used: by $0.045$--$0.162$ at $\varepsilon=0.01$, where ID wins on 5/5
+        seeds in every row, and by $0.03$--$0.09$ at $\varepsilon=0.02$. Accuracy, agreement and Top-1 certification are tied within noise. The tight
+        certificate comes from LSQ repair, budget and refit, not from the causal score.
+  \item \textbf{The refit tightens certificates only under strong compression.} Compared with ours without the refit, it lowers the certified
+        deviation at $30\%$ kept by $0.26$ and $0.22$ (5/5 seeds) and slightly at $50\%$ (4/5 seeds). At $70\%$ kept it is slightly looser (by $0.06$ and $0.10$; 0/5 seeds).
+        Its PGD lower bound is also higher there ($0.351$ vs.\ $0.276$ at $\varepsilon=0.01$), so this is a genuinely larger worst-case deviation, not verifier slack.
+  \item \textbf{The bounds are nearly tight under strong compression.} At $30\%$ kept and $\varepsilon=0.01$, $\alpha$-CROWN is within $13\%$ of the PGD lower bound for
+        our students ($1.503$ vs.\ $1.331$). At $70\%$ kept and $\varepsilon=0.02$ the ratio grows to $2.75$, the relaxation floor of the difference graph.
+\end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Pilot.} Certified teacher--student deviation on UCI-digits MLP-5 (one teacher, seed 0, $98.33\%$). Medians over 100
-regions. $\delta_\alpha$: $\alpha$-CROWN upper bound on $\sup_B\lVert f_T-f_S\rVert_\infty$. Ratio: $\delta_\alpha$ relative to ours [D].
-PGD: empirical lower bound. Top-1: \% of regions certified Top-1 equivalent. Dis.: \% of regions where PGD found a
-disagreement. Agr.: test-set agreement. Source: [FM] \texttt{fm/results/pilot\_table.md}.}
+\caption{Certified teacher--student deviation on UCI-digits MLP-5, five teacher seeds. Each seed's median over 100 regions, then mean over seeds ($\pm$ std for
+$\delta_\alpha$ and Top-1). Acc.: test accuracy; Agr.: test-set agreement (both independent of $\varepsilon$). $\delta_\alpha$: $\alpha$-CROWN upper bound on
+$\sup_B\lVert f_T-f_S\rVert_\infty$ (bold: smallest per block). PGD: empirical lower bound. Top-1: \% of regions certified Top-1 equivalent. Dis.: \% of regions
+where PGD found a disagreement. Kept: target \% of hidden units kept (actual $29.9$--$70.1$). Source: [FM] \texttt{fm/results/fm1\_table.md}.}
 \label{tab:fm}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \small
-\begin{tabular}{cclccccccc}
+\begin{tabular}{cclcccccc}
 \toprule
-Kept (\%) & $\varepsilon$ & Method & Units kept (\%) & Agr. (\%) & $\delta_\alpha$ & Ratio & PGD & Top-1 (\%) & Dis. (\%) \\
+Kept (\%) & $\varepsilon$ & Method & Acc. & Agr. & $\delta_\alpha$ & PGD & Top-1 (\%) & Dis. (\%) \\
 \midrule
-\multirow{3}{*}{70} & \multirow{3}{*}{0.01} & Ours & 70.0 & 100.00 & \best{0.587} & 1.00 & 0.269 & \best{98} & 1 \\
- &  & LiNNA & 70.1 & 99.44 & 1.556 & 2.65 & 1.287 & 96 & 4 \\
- &  & DeepAbstract & 70.1 & 97.78 & 2.919 & 4.97 & 2.645 & 93 & 7 \\
+\multirow{5}{*}{70} & \multirow{5}{*}{0.01} & Ours (LSQ + budget + seq) & 97.94 & 99.83 & 0.581{\scriptsize$\pm$0.047} & 0.351 & 96.4{\scriptsize$\pm$1.5} & 2.4 \\
+ &  & ID + LSQ + budget + seq & 98.00 & 99.78 & 0.536{\scriptsize$\pm$0.059} & 0.303 & 96.4{\scriptsize$\pm$1.5} & 2.6 \\
+ &  & Ours, no seq (pilot config.) & 98.06 & 99.94 & \best{0.523}{\scriptsize$\pm$0.058} & 0.276 & 96.4{\scriptsize$\pm$1.5} & 2.2 \\
+ &  & LiNNA & 97.61 & 99.06 & 1.216{\scriptsize$\pm$0.217} & 0.967 & 94.4{\scriptsize$\pm$2.1} & 5.2 \\
+ &  & DeepAbstract & 96.28 & 97.50 & 2.388{\scriptsize$\pm$0.368} & 2.179 & 93.0{\scriptsize$\pm$0.7} & 6.8 \\
 \addlinespace
-\multirow{3}{*}{50} & \multirow{3}{*}{0.01} & Ours & 49.9 & 99.44 & \best{0.904} & 1.00 & 0.658 & \best{98} & 2 \\
- &  & LiNNA & 50.0 & 98.33 & 2.547 & 2.82 & 2.289 & 90 & 10 \\
- &  & DeepAbstract & 50.0 & 96.11 & 4.645 & 5.14 & 4.446 & 91 & 9 \\
+\multirow{5}{*}{50} & \multirow{5}{*}{0.01} & Ours (LSQ + budget + seq) & 97.89 & 99.56 & 0.857{\scriptsize$\pm$0.027} & 0.655 & 96.2{\scriptsize$\pm$1.5} & 3.0 \\
+ &  & ID + LSQ + budget + seq & 98.00 & 99.44 & \best{0.774}{\scriptsize$\pm$0.062} & 0.553 & 96.0{\scriptsize$\pm$1.6} & 2.8 \\
+ &  & Ours, no seq (pilot config.) & 97.83 & 99.56 & 0.884{\scriptsize$\pm$0.040} & 0.673 & 95.6{\scriptsize$\pm$1.5} & 3.4 \\
+ &  & LiNNA & 96.33 & 97.56 & 1.974{\scriptsize$\pm$0.377} & 1.755 & 92.2{\scriptsize$\pm$1.6} & 7.2 \\
+ &  & DeepAbstract & 94.00 & 94.83 & 4.860{\scriptsize$\pm$0.389} & 4.705 & 89.2{\scriptsize$\pm$1.9} & 10.4 \\
 \addlinespace
-\multirow{3}{*}{30} & \multirow{3}{*}{0.01} & Ours & 30.2 & 98.61 & \best{1.901} & 1.00 & 1.657 & \best{96} & 4 \\
- &  & LiNNA & 30.0 & 94.72 & 3.633 & 1.91 & 3.276 & 85 & 14 \\
- &  & DeepAbstract & 29.9 & 86.39 & 8.534 & 4.49 & 8.392 & 79 & 21 \\
+\multirow{5}{*}{30} & \multirow{5}{*}{0.01} & Ours (LSQ + budget + seq) & 97.50 & 99.11 & 1.503{\scriptsize$\pm$0.089} & 1.331 & 95.0{\scriptsize$\pm$1.7} & 4.4 \\
+ &  & ID + LSQ + budget + seq & 97.72 & 99.11 & \best{1.340}{\scriptsize$\pm$0.137} & 1.142 & 95.6{\scriptsize$\pm$1.1} & 3.8 \\
+ &  & Ours, no seq (pilot config.) & 97.39 & 98.50 & 1.765{\scriptsize$\pm$0.150} & 1.573 & 94.6{\scriptsize$\pm$0.9} & 5.4 \\
+ &  & LiNNA & 93.94 & 94.89 & 3.117{\scriptsize$\pm$0.367} & 2.921 & 88.2{\scriptsize$\pm$0.8} & 11.6 \\
+ &  & DeepAbstract & 82.44 & 82.61 & 8.675{\scriptsize$\pm$0.507} & 8.537 & 74.6{\scriptsize$\pm$6.2} & 24.8 \\
 \addlinespace
-\multirow{3}{*}{70} & \multirow{3}{*}{0.02} & Ours & 70.0 & 100.00 & \best{1.693} & 1.00 & 0.357 & \best{92} & 4 \\
- &  & LiNNA & 70.1 & 99.44 & 3.085 & 1.82 & 1.726 & 90 & 8 \\
- &  & DeepAbstract & 70.1 & 97.78 & 4.132 & 2.44 & 3.200 & 84 & 13 \\
+\multirow{5}{*}{70} & \multirow{5}{*}{0.02} & Ours (LSQ + budget + seq) & 97.94 & 99.83 & 1.543{\scriptsize$\pm$0.151} & 0.561 & 91.0{\scriptsize$\pm$1.0} & 4.4 \\
+ &  & ID + LSQ + budget + seq & 98.00 & 99.78 & 1.511{\scriptsize$\pm$0.160} & 0.516 & 91.0{\scriptsize$\pm$1.0} & 3.4 \\
+ &  & Ours, no seq (pilot config.) & 98.06 & 99.94 & \best{1.443}{\scriptsize$\pm$0.197} & 0.351 & 90.6{\scriptsize$\pm$1.3} & 4.4 \\
+ &  & LiNNA & 97.61 & 99.06 & 2.441{\scriptsize$\pm$0.355} & 1.303 & 88.8{\scriptsize$\pm$0.8} & 8.8 \\
+ &  & DeepAbstract & 96.28 & 97.50 & 3.389{\scriptsize$\pm$0.498} & 2.530 & 87.2{\scriptsize$\pm$2.4} & 10.0 \\
 \addlinespace
-\multirow{3}{*}{50} & \multirow{3}{*}{0.02} & Ours & 49.9 & 99.44 & \best{2.081} & 1.00 & 0.824 & \best{92} & 3 \\
- &  & LiNNA & 50.0 & 98.33 & 4.321 & 2.08 & 3.103 & 83 & 13 \\
- &  & DeepAbstract & 50.0 & 96.11 & 5.928 & 2.85 & 4.939 & 82 & 15 \\
+\multirow{5}{*}{50} & \multirow{5}{*}{0.02} & Ours (LSQ + budget + seq) & 97.89 & 99.56 & 1.838{\scriptsize$\pm$0.160} & 0.907 & 90.8{\scriptsize$\pm$1.3} & 5.8 \\
+ &  & ID + LSQ + budget + seq & 98.00 & 99.44 & \best{1.804}{\scriptsize$\pm$0.139} & 0.804 & 90.6{\scriptsize$\pm$0.9} & 5.0 \\
+ &  & Ours, no seq (pilot config.) & 97.83 & 99.56 & 1.885{\scriptsize$\pm$0.165} & 0.856 & 89.6{\scriptsize$\pm$1.8} & 6.0 \\
+ &  & LiNNA & 96.33 & 97.56 & 3.395{\scriptsize$\pm$0.628} & 2.292 & 84.4{\scriptsize$\pm$1.9} & 13.0 \\
+ &  & DeepAbstract & 94.00 & 94.83 & 5.861{\scriptsize$\pm$0.315} & 5.119 & 83.0{\scriptsize$\pm$1.0} & 14.8 \\
 \addlinespace
-\multirow{3}{*}{30} & \multirow{3}{*}{0.02} & Ours & 30.2 & 98.61 & \best{3.025} & 1.00 & 1.953 & \best{87} & 6 \\
- &  & LiNNA & 30.0 & 94.72 & 5.486 & 1.81 & 4.155 & 79 & 17 \\
- &  & DeepAbstract & 29.9 & 86.39 & 9.624 & 3.18 & 8.878 & 73 & 24 \\
+\multirow{5}{*}{30} & \multirow{5}{*}{0.02} & Ours (LSQ + budget + seq) & 97.50 & 99.11 & 2.505{\scriptsize$\pm$0.139} & 1.650 & 89.8{\scriptsize$\pm$1.9} & 7.4 \\
+ &  & ID + LSQ + budget + seq & 97.72 & 99.11 & \best{2.414}{\scriptsize$\pm$0.212} & 1.498 & 89.8{\scriptsize$\pm$1.3} & 8.0 \\
+ &  & Ours, no seq (pilot config.) & 97.39 & 98.50 & 2.725{\scriptsize$\pm$0.224} & 1.864 & 88.0{\scriptsize$\pm$1.0} & 9.0 \\
+ &  & LiNNA & 93.94 & 94.89 & 4.620{\scriptsize$\pm$0.678} & 3.628 & 82.0{\scriptsize$\pm$3.2} & 16.0 \\
+ &  & DeepAbstract & 82.44 & 82.61 & 9.617{\scriptsize$\pm$0.318} & 9.028 & 65.0{\scriptsize$\pm$6.3} & 32.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Cross-checks.}
 \begin{itemize}
-  \item \textbf{VeryDiff} (differential zonotopes, Gurobi off; $\varepsilon=0.02$, first 10 regions)~\cite{teuber2025verydiff}:
+  \item \textbf{VeryDiff} (differential zonotopes, Gurobi off, 20\,s timeout; seed 0, $\varepsilon=0.02$, first 10 regions, all five methods and three
+        keep levels; 500 queries)~\cite{teuber2025verydiff}:
         \begin{itemize}
-          \item It proves Top-1 equivalence for our $90\%$ and $50\%$ students on 10/10 regions, about $0.03$\,s each.
-          \item For DeepAbstract at $50\%$ it returns 7 SAFE and 3 UNSAFE. The three counterexamples are exactly the regions where PGD found disagreements.
-          \item For our $90\%$ student it proves $\lVert f_T-f_S\rVert_\infty$ below the midpoint of the PGD and $\alpha$-CROWN bounds on 10/10 regions, a strictly
-                tighter result than $\alpha$-CROWN.
+          \item It returned 0 consistency violations. It never refuted an $\alpha$-CROWN bound, never proved a bound below a PGD witness, and never contradicted a Top-1
+                certificate or a PGD disagreement.
+          \item It proves Top-1 equivalence on 10/10 regions for both refit variants at every keep level, in about $0.03$\,s per query. All 10 UNSAFE answers (LiNNA,
+                DeepAbstract) are exactly the regions where PGD found a disagreement, and it proved 3 regions that $\alpha$-CROWN left undecided.
+          \item Without Gurobi it did not tighten the $\alpha$-CROWN deviation bound within 20\,s at these keep levels.
         \end{itemize}
-  \item \textbf{$\alpha,\beta$-CROWN} branch-and-bound~\cite{wang2021betacrown} decided the three DeepAbstract-$50\%$ regions that $\alpha$-CROWN left undecided
-        (4--7\,s each). All three came back verified: no class change is possible in those regions.
-  \item No tool contradicted another.
+  \item \textbf{$\alpha,\beta$-CROWN} branch-and-bound~\cite{wang2021betacrown} (single-seed pilot) decided the three DeepAbstract-$50\%$ regions that $\alpha$-CROWN left
+        undecided (4--7\,s each). All three came back verified: no class change is possible in those regions.
 \end{itemize}
 
 \paragraph{Residual lemma, numerically.}
-The checks restructure each MLP-5 layer alone (random $50\%$ kept, float64, 360 test points).
 \begin{itemize}
-  \item Lemma~\ref{lem:residual} holds to $4\times10^{-15}$--$3\times10^{-14}$ for ridge $\in\{10^{-3},10^{-6},0\}$.
-  \item The removed-units form (Corollary~\ref{cor:removed}) holds to $\le8\times10^{-10}$ at ridge $0$ on layers 1--4.
-  \item On layer 0 it fails ($8.6\times10^{-4}$) because 7 kept units are constant (dead) on the calibration set but fire on some test
-        inputs. This is exactly the nonsingularity condition of the corollary.
-  \item With the pipeline's ridge, the kept-row term is $2$--$9\%$ of the difference.
-  \item Bounding $x\mapsto Wr(x)$ on the teacher alone gives a CROWN bound $1.04$--$5.3\times$ tighter than the difference graph for
-        the same one-layer student.
+  \item Lemma~\ref{lem:residual} holds to $3.2\times10^{-14}$ in float64 when each MLP-5 layer is restructured alone, on all five seeds [FM].
+  \item Bounding $x\mapsto Wr(x)$ on the teacher alone gives a CROWN bound tighter than the difference graph for the same one-layer student: by
+        $1.26\pm0.04\times$ at $\varepsilon=0.01$, $1.90\pm0.11\times$ at $0.02$ and $3.15\pm0.25\times$ at $0.05$ (median over five layers, mean over seeds;
+        range $1.03$--$5.27$).
+  \item \emph{Single-seed pilot:} the removed-units form (Corollary~\ref{cor:removed}) holds to $\le8\times10^{-10}$ at ridge $0$ on layers 1--4. On layer 0 it fails
+        ($8.6\times10^{-4}$) because 7 kept units are constant (dead) on the calibration set but fire on some test inputs. This is exactly the
+        nonsingularity condition of the corollary. With the pipeline's ridge, the kept-row term is $2$--$9\%$ of the difference.
+  \item \textbf{Negative result: a telescoped residual bound does not help.} Writing the whole-network difference as a telescoping sum of single-layer
+        residual terms reproduces the difference-graph CROWN and $\alpha$-CROWN bounds to $\le 3\times10^{-6}$ per region (seed 1, 20 regions), at about $2.4\times$ the
+        cost. The intermediate hybrid networks cancel under CROWN's back-substitution. The single-layer identity tightens bounds; its naive
+        multi-layer composition does not.
 \end{itemize}
 
 \paragraph{Cost.}
-A batched $\alpha$-CROWN query takes $0.1$--$3$\,s on the A1000. The whole pilot took $100$\,GPU-minutes plus $18$\,CPU-minutes for
-LiNNA. A probe on a $784$-$[100]^{\times5}$-$10$ MNIST MLP took $0.04$\,s (CROWN) and about $1$\,s ($\alpha$-CROWN) per property.
+On a shared 8-core CPU, a batched $\alpha$-CROWN query takes a median of $0.27$--$0.54$\,s per property, and the five-seed study took $2.6$ CPU-hours [FM].
 
 \subsection{Cost of restructuring}
-On ResNet-56 the per-layer sensitivity profile dominates the cost ($243\pm89$\,s per teacher on the cluster). Computing the
-causal scores takes seconds, and CHIP scores take $82$\,s. Repair, BatchNorm re-estimation and evaluation take about $2.5$\,s per configuration. On VGG-16 and
-ResNet-18 the profile takes about $88$\,s and CHIP $203$--$227$\,s [HPC \texttt{timings}]. Locally, the sequential refit adds
-about $30$--$100$\,s per pruned model on a shared A1000 [LOCAL].
+On ResNet-56 the per-layer sensitivity profile dominates the cost ($243$\,s per teacher on the cluster). Computing the causal scores takes
+seconds, and CHIP scores take $82$\,s. Per configuration, the per-layer pipeline (repair, BatchNorm re-estimation and evaluation) takes about $2.5$\,s.
+LSQ repair plus sequential refit takes $9.9$\,s, and evaluation $1.1$\,s. On VGG-16 the profile takes $88$\,s and the repair plus refit $2.3$\,s.
+On ImageNet ResNet-50 the profile takes $1281$\,s, the causal scores $106$\,s and CHIP $2629$\,s. Repair plus refit takes $73$\,s per configuration, and evaluation on
+the 50k validation set $36$\,s [HPC \texttt{timings}].
 
 \section{Discussion}
 \label{sec:discussion}
 \paragraph{Roles of the components.} The results separate the pipeline into roles.
 \begin{itemize}
-  \item The \emph{repair} decides most of the zero-shot accuracy. Moving from the original fold to LSQ, and from LSQ to the sequential refit,
-        accounts for the largest gains.
-  \item The \emph{budget} decides how many units each layer keeps. It matters most at high compression, with and without the refit.
-  \item The \emph{selection score} ranks units within a layer. Under per-layer LSQ, the causal score is the most reliable of 13 criteria on
-        ResNets. Its margin narrows to noise on VGG-16, after fine-tuning, and under the sequential refit.
+  \item The \emph{repair} decides most of the zero-shot accuracy. The step from the original fold to per-layer LSQ is large, and the step from
+        per-layer LSQ to the sequential refit is larger still. The refit's gain grows with depth and compression, and it is largest on
+        ResNet-56/CIFAR-100, where per-layer repair had collapsed.
+  \item The \emph{budget} decides how many units each layer keeps. On CIFAR and on ImageNet ResNet-18 it matters most at high compression, with
+        and without the refit. On ImageNet ResNet-50 it is harmful. The single-layer KL-sensitivity profile is therefore not a reliable
+        allocator for every architecture.
+  \item The \emph{selection rule} ranks units within a layer. Under per-layer LSQ, the causal score was the most reliable of the criteria on
+        ResNets. Under the refit, it is one of six roughly equivalent rules (causal, L1-norm, ThiNet, Taylor-FO, FPGM, ID). ThiNet, which selects for
+        reconstruction error, is the most consistent at CIFAR-100 and ImageNet ResNet-50 high reduction.
 \end{itemize}
 Clustering, which the original framework used to keep kept units diverse, is unnecessary. One explanation is self-repair:
 a unit duplicated by a kept unit receives a low causal score, because the duplicate compensates for its ablation. LSQ then
@@ -780,42 +960,135 @@ reconstructs any remaining redundancy from all survivors. We have not tested thi
 
 \paragraph{Why the refit helps most on ResNets.} On ResNet-56 the per-layer repair cannot correct the drift that
 accumulates along a 27-block residual stream. Recalibrating BatchNorm partly hides that drift. The refit matches each block's
-output to the teacher's and keeps the teacher's normalisation statistics. This is consistent with two observations: the stream target matters most on ResNet-56 at $70\%$,
-and BatchNorm recalibration hurts after the refit.
+output to the teacher's and keeps the teacher's normalisation statistics. This is consistent with two observations: the refit's
+gain is largest on the deep, narrow ResNet-56, and the stream target matters most there at $70\%$ [LOCAL]. It also explains why the refit
+makes the selection rule matter less. A refit layer is fitted to reproduce the teacher's output from whatever units survive, so a weaker
+selection is partly compensated downstream.
 
 \paragraph{Why certification follows restructuring quality.} Lemma~\ref{lem:residual} shows that, for an LSQ-repaired layer, the teacher--student
 difference is the teacher's own linear residual mapped through $W$. A repair with a smaller residual therefore also has a smaller worst-case
-deviation over a region, not only a smaller mean error. The pilot is consistent with this. The method with the highest
-agreement also has the smallest certified deviation and the most certified Top-1-equivalent regions.
+deviation over a region, not only a smaller mean error. The five-seed study is consistent with this. Every LSQ-based student certifies far
+tighter than LiNNA and DeepAbstract, and among the LSQ-based students the differences follow repair and compression rather than the selection score.
+The refit is not uniformly better for certification, though: at light compression the per-layer repair yields a slightly smaller worst-case deviation.
 
 \section{Limitations}
 \label{sec:limitations}
 \begin{itemize}
-  \item \textbf{No ImageNet.} ImageNet (e.g.\ ResNet-50) has not been run. All conclusions are on CIFAR-10/100 and UCI digits.
-  \item \textbf{Sequential refit not yet on the cluster.} The refit results are preliminary. They come from local teachers, with three seeds on ResNet-56 and one on
-        VGG-16 and ResNet-18. The 13-criterion comparison has not been repeated under the refit, and neither has the CIFAR-100 comparison.
-  \item \textbf{Re-implemented baselines.} The criteria are re-implemented selection rules inside our pipeline. DeepAbstract is evaluated only under unit
-        budgets (Appendix~\ref{app:units}), where budgets are not FLOPs-matched. Complete zero-shot methods (Chee et al.'s ID with
-        low-rank factors, SNP, Neuron Merging) have not been reproduced end to end. Published numbers are quoted with their own
-        teachers.
-  \item \textbf{Fine-tuning budget.} Fine-tuning uses only 20 epochs. Published fine-tuned results use 200--480 epochs, so we make no
-        fine-tuned state-of-the-art claim.
-  \item \textbf{Statistics.} Three seeds give limited power. Holm-corrected Wilcoxon tests cannot reach significance with 9 pairs. Run-to-run nondeterminism reaches
-        $0.7$ points.
-  \item \textbf{Formal-methods scale.} The pilot uses one MLP-5 on 64-dimensional inputs, one seed, small $\varepsilon$, and the current pipeline (not the
-        refit). Margin transfer (Corollary~\ref{cor:margin}) is not evaluated. Lemma~\ref{lem:residual} covers a single LSQ-repaired layer
-        without intervening re-estimated normalisation, and its multi-layer composition is not proven here. CIFAR ResNets are not verification targets.
-  \item \textbf{CIFAR-100 ResNet-56.} It collapses zero-shot at $\ge50\%$ reduction for every method.
+  \item \textbf{The sensitivity budget fails on ImageNet ResNet-50.} With the budget, every selection rule is below its uniform-ratio counterpart at
+        every target except one (HRank with the refit at $44\%$), by up to $13.4$ points for ours with the refit (at $63\%$, vs.\ the causal uniform-ratio variant) [D]. The refit also slightly lowers uniform-ratio
+        accuracy at $44$ and $54\%$ reduction. A diagnosis is in progress, and until it is done the budget should not be used on bottleneck ResNets without
+        checking it against a uniform ratio.
+  \item \textbf{Single seed on ImageNet ResNet-18}, and only the main suite (no other selection rules). The ResNet-50 seeds vary only the calibration subset, not the teacher.
+  \item \textbf{No fine-tuning with the refit.} The KD20 results (Section~\ref{sec:results-kd}) and the ablations (Table~\ref{tab:ablations}) use the pipeline without the refit.
+        Whether the refit's zero-shot gain survives fine-tuning is untested.
+  \item \textbf{No fine-tuned state-of-the-art comparison.} Fine-tuning uses only 20 epochs; published fine-tuned results use 200--480 epochs.
+        Our zero-shot and KD20 numbers are below published fine-tuned ResNet-56 results, and we make no fine-tuned SOTA claim.
+  \item \textbf{Transformers not yet evaluated.} Experiments on transformer models are in progress. All conclusions here are for CNNs and MLPs.
+  \item \textbf{Re-implemented baselines.} The selection rules are re-implemented inside our pipeline. The FLOPs-budget DeepAbstract rows use only its clustering
+        as a selector. Complete zero-shot methods (Chee et al.'s ID with low-rank factors, SNP, Neuron Merging) have not been reproduced end to end.
+        Published numbers are quoted with their own teachers.
+  \item \textbf{Statistics.} Three seeds give limited power, and most differences between the top selection rules are below one standard deviation.
+        Run-to-run nondeterminism reaches $0.7$ points.
+  \item \textbf{Formal-methods scale.} Certification uses one small benchmark (MLP-5 on 64-dimensional inputs, five seeds, 100 regions per seed,
+        $\varepsilon\le0.02$). Margin transfer (Corollary~\ref{cor:margin}) is not evaluated. Lemma~\ref{lem:residual} covers a single LSQ-repaired
+        layer without intervening re-estimated normalisation, and a naive telescoped multi-layer bound gave no gain. CIFAR and ImageNet networks
+        are not verification targets.
 \end{itemize}
 
 \appendix
+\section{Selection without the sequential refit}
+\label{app:noseq}
+Tables~\ref{tab:main-noseq} and~\ref{tab:c100-noseq} compare the selection criteria under per-layer LSQ repair, the sensitivity budget and BatchNorm
+re-estimation, without the sequential refit. This was the main comparison of the previous draft. Here the causal score is best at every target on ResNet-56/CIFAR-10, by
+$+0.4$, $+1.5$ and $+3.9$ points over the best other criterion at $30$, $50$ and $70\%$. The gaps to CHIP and Taylor-FO are not significant after Holm
+correction (paired $t$, Holm $p=0.36$ for both); those to HRank and k-means are (Holm $p=0.044$ and $0.019$). On ResNet-18 the causal score is best or
+tied, with all strong criteria within $0.5$ points. On VGG-16 L1-norm and FPGM lead by $0.1$--$0.5$ points (Holm $p=0.37$). On VGG-16/CIFAR-100 the causal
+score is best by $0.1$--$0.4$ points. ResNet-56/CIFAR-100 collapses at $\ge 50\%$ reduction for every criterion.
+Figure~\ref{fig:selection-noseq} shows the ResNet-56 and VGG-16 selection controls, including the no-repair variants. Under the refit
+(Section~\ref{sec:results-sel}) these differences shrink to the noise level. The 13 criteria here exclude the FLOPs-budget DeepAbstract selector,
+which was run only with the refit.
+
+\begin{table}[t]
+\centering
+\caption{\emph{Without the sequential refit.} CIFAR-10 zero-shot accuracy (\%) of 13 selection criteria under identical LSQ repair, KL-sensitivity budget and
+BatchNorm re-estimation. Mean $\pm$ std over 3 teacher seeds. Columns are FLOPs-reduction targets; bold is the best
+mean per column (at displayed precision). Teachers: ResNet-56 $93.63$, VGG-16-BN $93.28$, ResNet-18 $94.86$.
+Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar10\textbar{}flops}, configs ``\dots\ + LSQ (budget)''.}
+\label{tab:main-noseq}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} & \multicolumn{3}{c}{ResNet-18} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Criterion & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% & 30\% & 50\% & 70\% \\
+\midrule
+Causal & \best{89.0}{\scriptsize$\pm$0.9} & \best{82.5}{\scriptsize$\pm$0.7} & \best{63.3}{\scriptsize$\pm$2.5} & 91.6{\scriptsize$\pm$0.4} & 90.9{\scriptsize$\pm$0.2} & 87.0{\scriptsize$\pm$0.3} & \best{93.1}{\scriptsize$\pm$0.1} & \best{91.0}{\scriptsize$\pm$1.3} & \best{87.2}{\scriptsize$\pm$0.7} \\
+L1-norm & 88.1{\scriptsize$\pm$1.5} & 80.3{\scriptsize$\pm$2.2} & 56.8{\scriptsize$\pm$2.4} & \best{91.8}{\scriptsize$\pm$0.5} & \best{91.2}{\scriptsize$\pm$0.2} & \best{87.4}{\scriptsize$\pm$0.6} & 92.7{\scriptsize$\pm$0.6} & 90.5{\scriptsize$\pm$1.4} & 86.5{\scriptsize$\pm$0.9} \\
+BN-$|\gamma|$ & 86.7{\scriptsize$\pm$1.5} & 75.8{\scriptsize$\pm$0.7} & 46.5{\scriptsize$\pm$6.5} & 91.5{\scriptsize$\pm$0.2} & 90.3{\scriptsize$\pm$0.5} & 85.7{\scriptsize$\pm$0.5} & 92.5{\scriptsize$\pm$0.1} & 89.0{\scriptsize$\pm$1.1} & 81.8{\scriptsize$\pm$1.0} \\
+Taylor-FO & 88.5{\scriptsize$\pm$1.2} & 81.0{\scriptsize$\pm$0.7} & 59.0{\scriptsize$\pm$5.6} & 91.5{\scriptsize$\pm$0.4} & 90.7{\scriptsize$\pm$0.3} & 86.8{\scriptsize$\pm$0.6} & \best{93.1}{\scriptsize$\pm$0.1} & 90.5{\scriptsize$\pm$1.4} & 86.8{\scriptsize$\pm$0.6} \\
+HRank & 86.9{\scriptsize$\pm$1.2} & 77.9{\scriptsize$\pm$1.0} & 55.3{\scriptsize$\pm$4.3} & 91.1{\scriptsize$\pm$0.3} & 89.4{\scriptsize$\pm$0.2} & 83.2{\scriptsize$\pm$0.1} & 92.5{\scriptsize$\pm$0.5} & 89.0{\scriptsize$\pm$0.7} & 81.3{\scriptsize$\pm$0.4} \\
+CHIP & 88.3{\scriptsize$\pm$0.8} & 80.4{\scriptsize$\pm$1.4} & 59.3{\scriptsize$\pm$2.3} & 91.6{\scriptsize$\pm$0.4} & 90.4{\scriptsize$\pm$0.3} & 86.1{\scriptsize$\pm$0.5} & \best{93.1}{\scriptsize$\pm$0.2} & 90.5{\scriptsize$\pm$0.7} & 86.0{\scriptsize$\pm$0.8} \\
+FPGM & 88.0{\scriptsize$\pm$1.7} & 79.6{\scriptsize$\pm$2.1} & 54.1{\scriptsize$\pm$3.8} & \best{91.8}{\scriptsize$\pm$0.5} & \best{91.2}{\scriptsize$\pm$0.2} & \best{87.4}{\scriptsize$\pm$0.4} & 92.7{\scriptsize$\pm$0.7} & 90.6{\scriptsize$\pm$1.3} & 86.3{\scriptsize$\pm$0.8} \\
+Act.\ variance & 86.3{\scriptsize$\pm$1.6} & 76.3{\scriptsize$\pm$1.0} & 52.9{\scriptsize$\pm$4.6} & 91.5{\scriptsize$\pm$0.4} & 90.5{\scriptsize$\pm$0.2} & 86.0{\scriptsize$\pm$0.3} & 92.3{\scriptsize$\pm$0.4} & 89.0{\scriptsize$\pm$1.0} & 83.2{\scriptsize$\pm$0.9} \\
+Act.\ energy & 86.3{\scriptsize$\pm$1.9} & 77.1{\scriptsize$\pm$1.2} & 53.6{\scriptsize$\pm$3.9} & 91.5{\scriptsize$\pm$0.4} & 90.4{\scriptsize$\pm$0.1} & 85.4{\scriptsize$\pm$0.2} & 92.3{\scriptsize$\pm$0.3} & 89.5{\scriptsize$\pm$1.3} & 84.8{\scriptsize$\pm$0.9} \\
+ID (pivoted QR) & 86.9{\scriptsize$\pm$1.0} & 77.4{\scriptsize$\pm$0.9} & 53.4{\scriptsize$\pm$5.8} & 91.7{\scriptsize$\pm$0.5} & 90.8{\scriptsize$\pm$0.3} & 86.8{\scriptsize$\pm$0.2} & 92.4{\scriptsize$\pm$0.3} & 89.9{\scriptsize$\pm$0.9} & 85.0{\scriptsize$\pm$0.4} \\
+ThiNet & 87.2{\scriptsize$\pm$1.4} & 79.7{\scriptsize$\pm$0.1} & 58.0{\scriptsize$\pm$3.5} & \best{91.8}{\scriptsize$\pm$0.3} & 90.8{\scriptsize$\pm$0.0} & 87.0{\scriptsize$\pm$0.3} & 92.5{\scriptsize$\pm$0.3} & 90.2{\scriptsize$\pm$0.9} & 87.0{\scriptsize$\pm$0.9} \\
+k-means & 86.0{\scriptsize$\pm$1.7} & 74.3{\scriptsize$\pm$2.1} & 53.2{\scriptsize$\pm$3.2} & 91.4{\scriptsize$\pm$0.0} & 90.2{\scriptsize$\pm$0.4} & 84.8{\scriptsize$\pm$0.4} & 92.5{\scriptsize$\pm$0.6} & 89.2{\scriptsize$\pm$1.0} & 83.4{\scriptsize$\pm$1.6} \\
+Random & 86.2{\scriptsize$\pm$1.1} & 73.4{\scriptsize$\pm$3.4} & 43.9{\scriptsize$\pm$10.8} & 91.1{\scriptsize$\pm$0.2} & 87.9{\scriptsize$\pm$1.2} & 80.8{\scriptsize$\pm$1.6} & 92.2{\scriptsize$\pm$0.2} & 88.5{\scriptsize$\pm$1.4} & 82.4{\scriptsize$\pm$1.9} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\emph{Without the sequential refit.} CIFAR-100 zero-shot accuracy (\%), same protocol as Table~\ref{tab:main-noseq}. Teachers: ResNet-56 $71.00$,
+VGG-16-BN $72.72$. ResNet-56 collapses at $50\%$ and $70\%$ reduction for every criterion; those columns are reported for
+completeness only. Source: [HPC] \texttt{summary.json}, groups \texttt{*\textbar{}cifar100\textbar{}flops}.}
+\label{tab:c100-noseq}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{ResNet-56} & \multicolumn{3}{c}{VGG-16-BN} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Criterion & 30\% & 50\%$^{\dagger}$ & 70\%$^{\dagger}$ & 30\% & 50\% & 70\% \\
+\midrule
+Causal & \best{57.8}{\scriptsize$\pm$3.7} & 40.6{\scriptsize$\pm$5.8} & 14.3{\scriptsize$\pm$1.3} & \best{66.3}{\scriptsize$\pm$0.2} & \best{61.9}{\scriptsize$\pm$0.9} & \best{50.6}{\scriptsize$\pm$1.0} \\
+L1-norm & 57.5{\scriptsize$\pm$2.6} & \best{40.9}{\scriptsize$\pm$2.1} & 12.5{\scriptsize$\pm$0.7} & 66.0{\scriptsize$\pm$0.9} & 61.7{\scriptsize$\pm$1.2} & 50.3{\scriptsize$\pm$2.0} \\
+BN-$|\gamma|$ & 51.1{\scriptsize$\pm$2.3} & 30.9{\scriptsize$\pm$2.5} & 7.2{\scriptsize$\pm$1.5} & 64.8{\scriptsize$\pm$0.3} & 59.0{\scriptsize$\pm$0.3} & 45.5{\scriptsize$\pm$3.0} \\
+Taylor-FO & 57.5{\scriptsize$\pm$3.0} & 39.4{\scriptsize$\pm$4.1} & 12.3{\scriptsize$\pm$1.6} & 66.1{\scriptsize$\pm$0.4} & 61.4{\scriptsize$\pm$1.3} & 50.1{\scriptsize$\pm$2.3} \\
+HRank & 55.7{\scriptsize$\pm$1.9} & 36.5{\scriptsize$\pm$2.5} & 13.2{\scriptsize$\pm$1.5} & 63.6{\scriptsize$\pm$0.9} & 56.1{\scriptsize$\pm$1.9} & 41.3{\scriptsize$\pm$0.9} \\
+CHIP & 57.1{\scriptsize$\pm$2.6} & 39.7{\scriptsize$\pm$4.6} & \best{15.4}{\scriptsize$\pm$0.6} & 64.7{\scriptsize$\pm$0.8} & 57.0{\scriptsize$\pm$1.4} & 42.5{\scriptsize$\pm$1.1} \\
+FPGM & 56.5{\scriptsize$\pm$3.1} & 38.8{\scriptsize$\pm$1.7} & 11.3{\scriptsize$\pm$1.1} & 66.0{\scriptsize$\pm$0.7} & 61.7{\scriptsize$\pm$0.7} & 49.5{\scriptsize$\pm$1.5} \\
+Act.\ variance & 54.3{\scriptsize$\pm$1.0} & 35.9{\scriptsize$\pm$1.5} & 11.5{\scriptsize$\pm$1.9} & 64.7{\scriptsize$\pm$0.5} & 59.0{\scriptsize$\pm$0.9} & 47.2{\scriptsize$\pm$1.3} \\
+Act.\ energy & 54.2{\scriptsize$\pm$1.3} & 34.4{\scriptsize$\pm$1.2} & 11.0{\scriptsize$\pm$0.9} & 65.0{\scriptsize$\pm$0.4} & 59.1{\scriptsize$\pm$1.6} & 47.0{\scriptsize$\pm$1.7} \\
+ID (pivoted QR) & 54.7{\scriptsize$\pm$0.7} & 36.1{\scriptsize$\pm$1.4} & 11.4{\scriptsize$\pm$0.8} & 65.6{\scriptsize$\pm$0.8} & 61.2{\scriptsize$\pm$1.0} & 49.5{\scriptsize$\pm$1.2} \\
+ThiNet & 55.7{\scriptsize$\pm$1.4} & 38.2{\scriptsize$\pm$0.7} & 13.4{\scriptsize$\pm$1.4} & 65.6{\scriptsize$\pm$0.3} & 60.5{\scriptsize$\pm$0.6} & 50.2{\scriptsize$\pm$1.2} \\
+k-means & 53.3{\scriptsize$\pm$0.8} & 34.3{\scriptsize$\pm$0.8} & 12.8{\scriptsize$\pm$0.7} & 64.4{\scriptsize$\pm$0.3} & 58.0{\scriptsize$\pm$1.7} & 44.6{\scriptsize$\pm$1.1} \\
+Random & 52.7{\scriptsize$\pm$5.1} & 28.0{\scriptsize$\pm$1.0} & 8.1{\scriptsize$\pm$0.9} & 63.7{\scriptsize$\pm$1.1} & 57.1{\scriptsize$\pm$2.0} & 45.5{\scriptsize$\pm$4.1} \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^{\dagger}$Collapsed regime: no method retains more than $41\%$ (50\%) or $16\%$ (70\%) of a $71\%$ teacher.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{fig_selection_resnet56_cifar10.png}\\[2pt]
+  \includegraphics[width=\textwidth]{fig_selection_vgg16_cifar10.png}
+  \caption{Selection control \emph{without} the refit (ResNet-56 top, VGG-16-BN bottom, CIFAR-10). Bars show accuracy with LSQ repair (ours in black);
+  white diamonds show the same selection without repair (``mask''); error bars are $\pm1$ std over 3 seeds. All rows use the same sensitivity budget and
+  BatchNorm re-estimation. Panels are FLOPs-reduction targets.}
+  \label{fig:selection-noseq}
+\end{figure}
+
 \section{Unit budgets and DeepAbstract}
 \label{app:units}
 The earlier draft and DeepAbstract express budgets as the percentage of units kept. Tables~\ref{tab:units-mlp}
 and~\ref{tab:units-cifar} report this setting on the cluster teachers. Brackets give the resulting FLOPs kept. A unit
 budget is \emph{not} FLOPs-matched: the sensitivity budget moves units into cheap layers and keeps far more FLOPs at the same unit count
 (for example, VGG-16 at $30\%$ units: $35\%$ FLOPs for ours vs.\ $9\%$ for DeepAbstract). These tables therefore show only that
-LSQ-based restructuring dominates DeepAbstract at equal unit counts. The FLOPs-matched comparison is Table~\ref{tab:main}.
+LSQ-based restructuring dominates DeepAbstract at equal unit counts. The FLOPs-matched comparisons are Tables~\ref{tab:main} (with the refit) and~\ref{tab:main-noseq} (without).
 
 On the MLPs, ID (pivoted QR) with LSQ and the budget is clearly better than ours at the smallest budgets. At $5\%$ units kept it
 reaches $62.8$ vs.\ $42.4$ (MLP-3) and $60.8$ vs.\ $50.3$ (MLP-5). On MLP-3 the difference is significant (Holm-corrected Wilcoxon $p=4\times10^{-4}$
@@ -893,7 +1166,6 @@ Random + LSQ (uniform) & 13.8 {\scriptsize[11]} & 16.0 {\scriptsize[21]} & 26.5 
 \bottomrule
 \end{tabular}
 \end{table}
-
 \section{Additional figures}
 \label{app:figs}
 
@@ -902,17 +1174,20 @@ Random + LSQ (uniform) & 13.8 {\scriptsize[11]} & 16.0 {\scriptsize[21]} & 26.5 
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_resnet18_cifar10.png}\hfill
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_vgg16_cifar100.png}\\[4pt]
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_resnet56_cifar100.png}
-  \caption{Zero-shot accuracy against FLOPs kept, all criteria under LSQ repair and the sensitivity budget (mean $\pm1$ std over 3
-  seeds; dashed: teacher). Top: ResNet-18/CIFAR-10, VGG-16-BN/CIFAR-100. Bottom: ResNet-56/CIFAR-100 (collapsed at $\le50\%$
-  FLOPs kept).}
+  \caption{Zero-shot accuracy against FLOPs kept, all rules under LSQ repair and the sensitivity budget without the refit, and ours with the refit
+  (dashed black). Mean $\pm1$ std over 3 seeds; dashed grey: teacher. Top: ResNet-18/CIFAR-10, VGG-16-BN/CIFAR-100. Bottom: ResNet-56/CIFAR-100;
+  without the refit every rule collapses at $\le50\%$ FLOPs kept, with it ours keeps $44.1\%$ at $30\%$ kept.}
   \label{fig:acc-extra}
 \end{figure}
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=\textwidth]{fig_selection_vgg16_cifar10.png}
-  \caption{VGG-16-BN/CIFAR-10 selection control (same layout as Figure~\ref{fig:selection}).}
-  \label{fig:selection-vgg}
+  \includegraphics[width=\textwidth]{fig_selection_seq_resnet18_cifar10.png}\\[2pt]
+  \includegraphics[width=\textwidth]{fig_selection_seq_resnet56_cifar100.png}\\[2pt]
+  \includegraphics[width=\textwidth]{fig_selection_seq_vgg16_cifar100.png}
+  \caption{Selection control under the full pipeline (same layout as Figure~\ref{fig:selection}): ResNet-18/CIFAR-10 (top), ResNet-56/CIFAR-100 (middle),
+  VGG-16-BN/CIFAR-100 (bottom).}
+  \label{fig:selection-extra}
 \end{figure}
 
 % Bibliography. Every entry was checked on 2026-12-02 against its arXiv record (export.arxiv.org API: authors, title,
