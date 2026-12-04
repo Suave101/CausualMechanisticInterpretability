@@ -15,6 +15,15 @@ ALSO_CIFAR10 = ["resnet18"]                     # the paper's existing model (te
 DATASETS = ["cifar10", "cifar100"]
 FT_EPOCHS = 20
 IMAGENET_TARGETS = "44 54 63"                   # ~2.3G / 1.9G / 1.5G MACs of ResNet-50's 4.09G
+# Vision transformers (--suite vit, explore_results/TRANSFORMERS.md): MLP-neuron pruning ratios as in VBP / DVBP,
+# plus FLOPs targets (the MLPs are ~2/3 of a DeiT's MACs, so 40% FLOPs ~= 60% of the hidden neurons). DVBP's
+# protocol: 8192 calibration images from ImageNet-train (fixed seed), no augmentation, no fine-tuning.
+VIT_MODELS = ["deit_t", "deit_s", "deit_b", "vit_b_16"]
+VIT_MLP_TARGETS = "20 30 40 50 60"
+VIT_FLOPS_TARGETS = "20 30 40"
+VIT_CALIB = " --imagenet_calib 8192 --calib_samples 8192"
+# vitseq: the refit re-solves fc2 of every block (scope all), so mask / mean-shift variants would duplicate LSQ
+VIT_SEQ_CONFIGS = "ours causal_global causal_uniform vbp dvbp actvar_lsq actvar_sens dvbp_sens l1 taylor random id"
 # Sequential (error-propagating) LSQ refit, the recommended setting of explore_results/SUMMARY.md
 SEQ_DEFAULT = dict(seq_refit="all", seq_target="stream", seq_bn="none", seq_ridge="1e-3", seq_samples="2048")
 # seqablations: one factor of the refit at a time around SEQ (our config only, ResNet-56 / VGG-16 on CIFAR-10)
@@ -110,6 +119,18 @@ def plans():
                     f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --main_configs ours s03 budget"
                     f"{vflags}{SEQ if seq_on else ''}{im} --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_{vname} "
                     f"--sens_from {tag}/main_flops/suite.json")
+    # vit: training-free MLP-neuron pruning of DeiT-T/S/B and ViT-B/16 (calibration seeds 0-2), mlp-ratio and FLOPs
+    # budgets; vitseq: the same with the sequential refit, profiles reused from the vit suite.json (--sens_from)
+    def vit_line(m, s, metric, targets, extra=""):
+        return (f"experiments/experiment_restructuring_suite.py --model {m} --dataset imagenet --seed {s} --suite vit "
+                f"--budget_metric {metric} --targets {targets}{VIT_CALIB}{extra}{im}")
+    vit_runs = [(m, s, metric, t) for m in VIT_MODELS for s in SEEDS
+                for metric, t in (("mlp", VIT_MLP_TARGETS), ("flops", VIT_FLOPS_TARGETS))]
+    P["vit"] = [vit_line(m, s, metric, t) for m, s, metric, t in vit_runs]
+    P["vitseq"] = [vit_line(m, s, metric, t, f" --vit_configs {VIT_SEQ_CONFIGS}{SEQ}"
+                            f" --out_dir results/{m}_imagenet_seed{s}/vit_{metric}_seq"
+                            f" --sens_from results/{m}_imagenet_seed{s}/vit_{metric}/suite.json")
+                   for m, s, metric, t in vit_runs]
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P

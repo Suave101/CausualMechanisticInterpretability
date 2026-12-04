@@ -218,13 +218,16 @@ def get_synthetic_dataset(dataset: str, batch_size: int = 32, n_train: int = 256
 IMAGENET_MEAN, IMAGENET_STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
 
-def imagenet_eval_transform():
-    return transforms.Compose([transforms.Resize(256), transforms.CenterCrop(224), transforms.ToTensor(),
+def imagenet_eval_transform(interpolation="bilinear"):
+    """Resize 256 / center crop 224; interpolation "bicubic" for DeiT (its reference evaluation transform)."""
+    mode = {"bilinear": transforms.InterpolationMode.BILINEAR, "bicubic": transforms.InterpolationMode.BICUBIC}[interpolation]
+    return transforms.Compose([transforms.Resize(256, interpolation=mode), transforms.CenterCrop(224), transforms.ToTensor(),
                                transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)])
 
 
 def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_size=256, num_workers=8,
-                 fmt="auto", train_pattern=None, val_pattern=None, index_dir=None, stage_dir=None):
+                 fmt="auto", train_pattern=None, val_pattern=None, index_dir=None, stage_dir=None,
+                 interpolation="bilinear"):
     """
     (calib_loader_shuffled, calib_loader, val_loader, 1000, 3, True).
     fmt: "folder" (ImageFolder train/ val/), "wds" (tar shards, see src/utils/imagenet_data.py) or "auto".
@@ -233,7 +236,7 @@ def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_si
     sensitivity profiles and BN recalibration. Evaluation uses all of <root>/val (ImageFolder layout:
     one sub-directory per class; run the usual valprep script first if val/ is flat).
     """
-    tf = imagenet_eval_transform()
+    tf = imagenet_eval_transform(interpolation)
     from src.utils import imagenet_data as ID
     fmt = ID.detect_format(root) if fmt == "auto" else fmt
     kw = dict(num_workers=num_workers, pin_memory=True, persistent_workers=num_workers > 0)
