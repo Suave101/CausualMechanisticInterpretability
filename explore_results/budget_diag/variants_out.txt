@@ -1,0 +1,182 @@
+
+######## tv_resnet50_imagenet seeds [0, 1, 2]  floor(auto) per seed [0.0167, 0.0168, 0.0216]  layers 32
+  target 44.0%: uniform keep 0.62
+    greedy     flops  56.0% untouched 19 min 0.05 <=0.3: 11  seed-spread 0.175 conv1 0.36 conv2 1.00
+    dp         flops  56.5% untouched  0 min 0.20 <=0.3:  8  seed-spread 0.088 conv1 0.54 conv2 0.67
+    g-floor    flops  56.0% untouched  9 min 0.20 <=0.3:  5  seed-spread 0.160 conv1 0.53 conv2 0.72
+    g-cap30    flops  56.0% untouched 16 min 0.30 <=0.3: 13  seed-spread 0.142 conv1 0.42 conv2 0.94
+    g-fl+c30   flops  56.0% untouched  7 min 0.30 <=0.3:  5  seed-spread 0.151 conv1 0.53 conv2 0.72
+    g-fl+c20   flops  56.0% untouched  9 min 0.20 <=0.3:  5  seed-spread 0.160 conv1 0.53 conv2 0.72
+    dp-fl+c30  flops  56.5% untouched  0 min 0.30 <=0.3:  4  seed-spread 0.085 conv1 0.56 conv2 0.67
+  target 54.0%: uniform keep 0.52
+    greedy     flops  46.0% untouched 16 min 0.05 <=0.3: 13  seed-spread 0.181 conv1 0.30 conv2 0.91
+    dp         flops  46.5% untouched  0 min 0.20 <=0.3:  9  seed-spread 0.054 conv1 0.45 conv2 0.55
+    g-floor    flops  46.0% untouched  3 min 0.09 <=0.3:  7  seed-spread 0.134 conv1 0.43 conv2 0.61
+    g-cap30    flops  46.0% untouched 10 min 0.30 <=0.3: 16  seed-spread 0.180 conv1 0.41 conv2 0.70
+    g-fl+c30   flops  46.0% untouched  2 min 0.30 <=0.3:  8  seed-spread 0.092 conv1 0.46 conv2 0.56
+    g-fl+c20   flops  46.0% untouched  2 min 0.20 <=0.3:  7  seed-spread 0.121 conv1 0.44 conv2 0.58
+    dp-fl+c30  flops  46.5% untouched  0 min 0.30 <=0.3:  5  seed-spread 0.053 conv1 0.49 conv2 0.54
+  target 63.0%: uniform keep 0.41
+    greedy     flops  37.0% untouched 11 min 0.05 <=0.3: 13  seed-spread 0.212 conv1 0.22 conv2 0.79
+    dp         flops  37.5% untouched  0 min 0.20 <=0.3: 11  seed-spread 0.055 conv1 0.38 conv2 0.43
+    g-floor    flops  37.0% untouched  0 min 0.09 <=0.3: 14  seed-spread 0.058 conv1 0.34 conv2 0.44
+    g-cap30    flops  37.0% untouched  3 min 0.30 <=0.3: 21  seed-spread 0.114 conv1 0.39 conv2 0.46
+    g-fl+c30   flops  37.0% untouched  0 min 0.30 <=0.3: 16  seed-spread 0.023 conv1 0.37 conv2 0.42
+    g-fl+c20   flops  37.0% untouched  0 min 0.20 <=0.3: 15  seed-spread 0.053 conv1 0.35 conv2 0.44
+    dp-fl+c30  flops  37.5% untouched  0 min 0.30 <=0.3:  8  seed-spread 0.030 conv1 0.40 conv2 0.43
+
+######## tv_resnet18_imagenet seeds [0]  floor(auto) per seed [0.0266]  layers 8
+  target 30.0%: uniform keep 0.68
+    greedy     flops  70.0% untouched  4 min 0.30 <=0.3:  1  seed-spread nan
+    dp         flops  69.6% untouched  3 min 0.41 <=0.3:  0  seed-spread nan
+    g-floor    flops  70.0% untouched  1 min 0.41 <=0.3:  0  seed-spread nan
+    g-cap30    flops  70.0% untouched  4 min 0.30 <=0.3:  1  seed-spread nan
+    g-fl+c30   flops  70.0% untouched  1 min 0.41 <=0.3:  0  seed-spread nan
+    g-fl+c20   flops  70.0% untouched  1 min 0.41 <=0.3:  0  seed-spread nan
+    dp-fl+c30  flops  69.9% untouched  1 min 0.41 <=0.3:  0  seed-spread nan
+  target 50.0%: uniform keep 0.46
+    greedy     flops  50.0% untouched  1 min 0.30 <=0.3:  3  seed-spread nan
+    dp         flops  49.8% untouched  1 min 0.30 <=0.3:  4  seed-spread nan
+    g-floor    flops  50.0% untouched  0 min 0.30 <=0.3:  3  seed-spread nan
+    g-cap30    flops  50.0% untouched  1 min 0.30 <=0.3:  3  seed-spread nan
+    g-fl+c30   flops  50.0% untouched  0 min 0.30 <=0.3:  3  seed-spread nan
+    g-fl+c20   flops  50.0% untouched  0 min 0.30 <=0.3:  3  seed-spread nan
+    dp-fl+c30  flops  49.8% untouched  0 min 0.30 <=0.3:  2  seed-spread nan
+  target 70.0%: uniform keep 0.24
+    greedy     flops  29.8% untouched  0 min 0.06 <=0.3:  6  seed-spread nan
+    dp         flops  29.9% untouched  0 min 0.09 <=0.3:  5  seed-spread nan
+    g-floor    flops  29.8% untouched  0 min 0.06 <=0.3:  6  seed-spread nan
+    g-cap30    flops  30.5% untouched  0 min 0.23 <=0.3:  8  seed-spread nan
+    g-fl+c30   flops  30.5% untouched  0 min 0.23 <=0.3:  8  seed-spread nan
+    g-fl+c20   flops  30.0% untouched  0 min 0.20 <=0.3:  7  seed-spread nan
+    dp-fl+c30  flops  30.5% untouched  0 min 0.23 <=0.3:  8  seed-spread nan
+
+######## resnet56_cifar10 seeds [0, 1, 2]  floor(auto) per seed [0.0002, 0.0002, 0.0002]  layers 27
+  target 30.0%: uniform keep 0.70
+    greedy     flops  69.9% untouched  9 min 0.06 <=0.3:  4  seed-spread 0.241
+    dp         flops  69.8% untouched 15 min 0.19 <=0.3:  5  seed-spread 0.141
+    g-floor    flops  70.0% untouched  8 min 0.19 <=0.3:  3  seed-spread 0.236
+    g-cap30    flops  70.0% untouched  9 min 0.31 <=0.3:  0  seed-spread 0.223
+    g-fl+c30   flops  70.0% untouched  7 min 0.30 <=0.3:  1  seed-spread 0.230
+    g-fl+c20   flops  70.0% untouched  8 min 0.19 <=0.3:  3  seed-spread 0.230
+    dp-fl+c30  flops  69.9% untouched 10 min 0.31 <=0.3:  0  seed-spread 0.187
+  target 50.0%: uniform keep 0.50
+    greedy     flops  49.9% untouched  4 min 0.06 <=0.3: 10  seed-spread 0.267
+    dp         flops  49.8% untouched  6 min 0.06 <=0.3:  9  seed-spread 0.234
+    g-floor    flops  49.9% untouched  4 min 0.06 <=0.3: 10  seed-spread 0.270
+    g-cap30    flops  49.9% untouched  2 min 0.30 <=0.3:  2  seed-spread 0.198
+    g-fl+c30   flops  49.9% untouched  2 min 0.30 <=0.3:  2  seed-spread 0.200
+    g-fl+c20   flops  49.9% untouched  3 min 0.19 <=0.3: 10  seed-spread 0.241
+    dp-fl+c30  flops  49.8% untouched  2 min 0.30 <=0.3:  1  seed-spread 0.146
+  target 70.0%: uniform keep 0.30
+    greedy     flops  30.0% untouched  1 min 0.06 <=0.3: 14  seed-spread 0.134
+    dp         flops  29.7% untouched  1 min 0.06 <=0.3: 16  seed-spread 0.108
+    g-floor    flops  30.0% untouched  1 min 0.06 <=0.3: 14  seed-spread 0.127
+    g-cap30    flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+    g-fl+c30   flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+    g-fl+c20   flops  29.9% untouched  0 min 0.19 <=0.3: 17  seed-spread 0.065
+    dp-fl+c30  flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+
+######## resnet56_cifar100 seeds [0, 1, 2]  floor(auto) per seed [0.0028, 0.0028, 0.0026]  layers 27
+  target 30.0%: uniform keep 0.70
+    greedy     flops  69.9% untouched 13 min 0.19 <=0.3:  5  seed-spread 0.207
+    dp         flops  69.8% untouched 13 min 0.12 <=0.3:  2  seed-spread 0.169
+    g-floor    flops  69.8% untouched 10 min 0.19 <=0.3:  2  seed-spread 0.171
+    g-cap30    flops  69.9% untouched 13 min 0.31 <=0.3:  0  seed-spread 0.184
+    g-fl+c30   flops  69.8% untouched 10 min 0.31 <=0.3:  0  seed-spread 0.150
+    g-fl+c20   flops  69.8% untouched 10 min 0.19 <=0.3:  2  seed-spread 0.170
+    dp-fl+c30  flops  69.8% untouched 11 min 0.31 <=0.3:  0  seed-spread 0.121
+  target 50.0%: uniform keep 0.50
+    greedy     flops  49.9% untouched  8 min 0.06 <=0.3: 12  seed-spread 0.173
+    dp         flops  49.8% untouched  9 min 0.06 <=0.3: 12  seed-spread 0.101
+    g-floor    flops  49.9% untouched  4 min 0.06 <=0.3: 11  seed-spread 0.179
+    g-cap30    flops  50.0% untouched  4 min 0.31 <=0.3:  0  seed-spread 0.067
+    g-fl+c30   flops  50.0% untouched  2 min 0.31 <=0.3:  0  seed-spread 0.065
+    g-fl+c20   flops  49.9% untouched  4 min 0.19 <=0.3: 12  seed-spread 0.132
+    dp-fl+c30  flops  49.8% untouched  2 min 0.31 <=0.3:  0  seed-spread 0.058
+  target 70.0%: uniform keep 0.30
+    greedy     flops  30.0% untouched  0 min 0.06 <=0.3: 16  seed-spread 0.079
+    dp         flops  29.7% untouched  1 min 0.06 <=0.3: 15  seed-spread 0.059
+    g-floor    flops  29.9% untouched  0 min 0.06 <=0.3: 16  seed-spread 0.073
+    g-cap30    flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+    g-fl+c30   flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+    g-fl+c20   flops  30.0% untouched  0 min 0.19 <=0.3: 18  seed-spread 0.047
+    dp-fl+c30  flops  30.3% untouched  0 min 0.25 <=0.3: 12  seed-spread 0.000
+
+######## resnet18_cifar10 seeds [0, 1, 2]  floor(auto) per seed [0.0001, 0.0002, 0.0001]  layers 8
+  target 30.0%: uniform keep 0.70
+    greedy     flops  70.0% untouched  1 min 0.20 <=0.3:  1  seed-spread 0.170
+    dp         flops  69.8% untouched  4 min 0.20 <=0.3:  2  seed-spread 0.275
+    g-floor    flops  70.0% untouched  0 min 0.20 <=0.3:  1  seed-spread 0.204
+    g-cap30    flops  69.9% untouched  1 min 0.30 <=0.3:  1  seed-spread 0.182
+    g-fl+c30   flops  70.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.203
+    g-fl+c20   flops  70.0% untouched  0 min 0.20 <=0.3:  1  seed-spread 0.204
+    dp-fl+c30  flops  69.5% untouched  1 min 0.30 <=0.3:  2  seed-spread 0.225
+  target 50.0%: uniform keep 0.49
+    greedy     flops  49.9% untouched  0 min 0.20 <=0.3:  2  seed-spread 0.289
+    dp         flops  49.7% untouched  0 min 0.20 <=0.3:  2  seed-spread 0.233
+    g-floor    flops  49.9% untouched  0 min 0.20 <=0.3:  2  seed-spread 0.231
+    g-cap30    flops  50.0% untouched  0 min 0.30 <=0.3:  2  seed-spread 0.200
+    g-fl+c30   flops  50.0% untouched  0 min 0.30 <=0.3:  2  seed-spread 0.171
+    g-fl+c20   flops  49.9% untouched  0 min 0.20 <=0.3:  2  seed-spread 0.228
+    dp-fl+c30  flops  49.7% untouched  0 min 0.30 <=0.3:  2  seed-spread 0.198
+  target 70.0%: uniform keep 0.29
+    greedy     flops  29.9% untouched  0 min 0.10 <=0.3:  4  seed-spread 0.080
+    dp         flops  29.7% untouched  0 min 0.11 <=0.3:  5  seed-spread 0.078
+    g-floor    flops  29.9% untouched  0 min 0.10 <=0.3:  4  seed-spread 0.081
+    g-cap30    flops  30.5% untouched  0 min 0.28 <=0.3:  8  seed-spread 0.000
+    g-fl+c30   flops  30.5% untouched  0 min 0.28 <=0.3:  8  seed-spread 0.000
+    g-fl+c20   flops  30.0% untouched  0 min 0.20 <=0.3:  5  seed-spread 0.050
+    dp-fl+c30  flops  30.5% untouched  0 min 0.28 <=0.3:  8  seed-spread 0.000
+
+######## vgg16_cifar10 seeds [0, 1, 2]  floor(auto) per seed [0.0, 0.0, 0.0]  layers 13
+  target 30.0%: uniform keep 0.84
+    greedy     flops  70.0% untouched  7 min 0.20 <=0.3:  1  seed-spread 0.168
+    dp         flops  70.4% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.106
+    g-floor    flops  70.0% untouched  4 min 0.20 <=0.3:  1  seed-spread 0.085
+    g-cap30    flops  70.0% untouched  6 min 0.30 <=0.3:  1  seed-spread 0.137
+    g-fl+c30   flops  70.0% untouched  4 min 0.30 <=0.3:  1  seed-spread 0.078
+    g-fl+c20   flops  70.0% untouched  4 min 0.20 <=0.3:  1  seed-spread 0.085
+    dp-fl+c30  flops  70.5% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.093
+  target 50.0%: uniform keep 0.71
+    greedy     flops  50.0% untouched  1 min 0.20 <=0.3:  3  seed-spread 0.125
+    dp         flops  50.5% untouched  0 min 0.20 <=0.3:  3  seed-spread 0.106
+    g-floor    flops  50.0% untouched  1 min 0.20 <=0.3:  2  seed-spread 0.192
+    g-cap30    flops  50.0% untouched  1 min 0.30 <=0.3:  3  seed-spread 0.109
+    g-fl+c30   flops  50.0% untouched  1 min 0.30 <=0.3:  3  seed-spread 0.158
+    g-fl+c20   flops  49.9% untouched  1 min 0.20 <=0.3:  2  seed-spread 0.191
+    dp-fl+c30  flops  50.5% untouched  0 min 0.30 <=0.3:  3  seed-spread 0.117
+  target 70.0%: uniform keep 0.55
+    greedy     flops  30.0% untouched  1 min 0.10 <=0.3:  4  seed-spread 0.109
+    dp         flops  30.4% untouched  0 min 0.20 <=0.3:  5  seed-spread 0.065
+    g-floor    flops  30.0% untouched  1 min 0.10 <=0.3:  4  seed-spread 0.131
+    g-cap30    flops  30.0% untouched  0 min 0.30 <=0.3:  6  seed-spread 0.062
+    g-fl+c30   flops  30.0% untouched  0 min 0.30 <=0.3:  5  seed-spread 0.062
+    g-fl+c20   flops  30.0% untouched  0 min 0.20 <=0.3:  5  seed-spread 0.075
+    dp-fl+c30  flops  30.5% untouched  0 min 0.30 <=0.3:  5  seed-spread 0.034
+
+######## vgg16_cifar100 seeds [0, 1, 2]  floor(auto) per seed [0.0003, 0.0004, 0.0002]  layers 13
+  target 30.0%: uniform keep 0.84
+    greedy     flops  70.0% untouched  7 min 0.41 <=0.3:  0  seed-spread 0.096
+    dp         flops  70.4% untouched  5 min 0.41 <=0.3:  0  seed-spread 0.056
+    g-floor    flops  69.9% untouched  6 min 0.41 <=0.3:  0  seed-spread 0.082
+    g-cap30    flops  70.0% untouched  7 min 0.41 <=0.3:  0  seed-spread 0.096
+    g-fl+c30   flops  69.9% untouched  6 min 0.41 <=0.3:  0  seed-spread 0.082
+    g-fl+c20   flops  69.9% untouched  6 min 0.41 <=0.3:  0  seed-spread 0.082
+    dp-fl+c30  flops  70.5% untouched  0 min 0.41 <=0.3:  0  seed-spread 0.074
+  target 50.0%: uniform keep 0.71
+    greedy     flops  50.0% untouched  2 min 0.30 <=0.3:  1  seed-spread 0.108
+    dp         flops  50.4% untouched  0 min 0.40 <=0.3:  0  seed-spread 0.061
+    g-floor    flops  50.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.116
+    g-cap30    flops  50.0% untouched  2 min 0.30 <=0.3:  1  seed-spread 0.108
+    g-fl+c30   flops  50.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.116
+    g-fl+c20   flops  50.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.116
+    dp-fl+c30  flops  50.5% untouched  0 min 0.41 <=0.3:  0  seed-spread 0.053
+  target 70.0%: uniform keep 0.55
+    greedy     flops  30.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.035
+    dp         flops  30.5% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.016
+    g-floor    flops  30.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.035
+    g-cap30    flops  30.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.035
+    g-fl+c30   flops  30.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.035
+    g-fl+c20   flops  30.0% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.035
+    dp-fl+c30  flops  30.5% untouched  0 min 0.30 <=0.3:  1  seed-spread 0.016

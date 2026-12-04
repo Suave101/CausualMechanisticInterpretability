@@ -23,6 +23,12 @@ SEQ_ABLATIONS = {"ridge1e-4": dict(seq_ridge="1e-4"), "ridge1e-2": dict(seq_ridg
                  "targetlocal": dict(seq_target="local"), "consumers": dict(seq_refit="consumers")}
 
 
+# seqimagenet_fix variants (explore_results/R50_BUDGET.md); out_dir suffix -> suite flags
+R50_FIX_VARIANTS = {"fixA": " --budget_floor auto --budget_min_keep 0.3",            # recommended
+                    "fixB": " --budget_floor auto",                                 # floor only
+                    "fixC": " --budget_floor auto --budget_min_keep 0.3 --allocator dp"}
+
+
 def seq_flags(**override):
     return "".join(f" --{k} {v}" for k, v in dict(SEQ_DEFAULT, **override).items())
 
@@ -91,6 +97,19 @@ def plans():
     P["seqimagenet"] = [seq_in("tv_resnet50", s, "main", IMAGENET_TARGETS, " --latency") for s in SEEDS]
     P["seqimagenet"] += [seq_in("tv_resnet50", s, "baselines", IMAGENET_TARGETS, " --repairs lsq") for s in SEEDS]
     P["seqimagenet"] += [seq_in("tv_resnet18", 0, "main", "30 50 70", " --latency")]
+    # seqimagenet_fix: ResNet-50 sensitivity-budget rows with the profile-conditioning fix of
+    # explore_results/R50_BUDGET.md (BN-recal floor removed, per-layer min keep), without and with the sequential
+    # refit; only the budget rows change (uniform rows: main_flops / main_flops_seq), profiles reused (--sens_from)
+    P["seqimagenet_fix"] = []
+    for s in SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        for vname, vflags in R50_FIX_VARIANTS.items():
+            for seq_on in (False, True):
+                P["seqimagenet_fix"].append(
+                    f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+                    f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --main_configs ours s03 budget"
+                    f"{vflags}{SEQ if seq_on else ''}{im} --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_{vname} "
+                    f"--sens_from {tag}/main_flops/suite.json")
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P
