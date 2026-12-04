@@ -2,6 +2,8 @@
 % sequential LSQ refit is the method; the causal score is one competitive selection rule). Cluster results with the
 % sequential refit (3 seeds, 5 CIFAR settings), ImageNet ResNet-50 (3 calibration seeds) and ResNet-18 (1 seed), and
 % the FM-1 five-seed certification study. DRAFT, not approved for submission.
+% Updated 2026-12-04 (exp-dev @ 4376ebd): ResNet-50 budget diagnosis and floor/min-keep fix (Section sec:results-r50),
+% vision transformers (DeiT-T/S/B, ViT-B/16; Sections sec:method-vit, sec:results-vit), new title.
 %
 % Overleaf: upload this file together with the following figures (all in CMI-dev/results/) into the same project
 % folder, then compile with pdfLaTeX:
@@ -10,7 +12,9 @@
 %   fig_acc_vs_flops_resnet18_cifar10.png        (copy of aggregate/acc_vs_flops_resnet18_cifar10.png)
 %   fig_acc_vs_flops_resnet56_cifar100.png       (copy of aggregate/acc_vs_flops_resnet56_cifar100.png)
 %   fig_acc_vs_flops_vgg16_cifar100.png          (copy of aggregate/acc_vs_flops_vgg16_cifar100.png)
-%   fig_acc_vs_flops_tv_resnet50_imagenet.png    (copy of aggregate/acc_vs_flops_tv_resnet50_imagenet.png)
+%   fig_acc_vs_flops_tv_resnet50_imagenet.png    (copy of aggregate/acc_vs_flops_tv_resnet50_imagenet.png; original budget only)
+%   fig_acc_vs_flops_vit_b_16_imagenet.png       (copy of aggregate/acc_vs_flops_vit_b_16_imagenet.png; budgeted rows only)
+%   fig_acc_vs_flops_deit_s_imagenet.png         (copy of aggregate/acc_vs_flops_deit_s_imagenet.png; budgeted rows only)
 %   fig_selection_seq_resnet56_cifar10.png       (copy of aggregate/selection_resnet56_cifar10_flops_seq.png)
 %   fig_selection_seq_vgg16_cifar10.png          (copy of aggregate/selection_vgg16_cifar10_flops_seq.png)
 %   fig_selection_seq_resnet18_cifar10.png       (copy of aggregate/selection_resnet18_cifar10_flops_seq.png)
@@ -20,11 +24,16 @@
 %   fig_selection_resnet56_cifar10.png           (copy of aggregate/selection_resnet56_cifar10_flops.png; no refit)
 %   fig_selection_vgg16_cifar10.png              (copy of aggregate/selection_vgg16_cifar10_flops.png; no refit)
 % Not used: aggregate/acc_vs_flops_tv_resnet18_imagenet.png (legend overlaps the curves; numbers are in Table tab:imagenet).
+% Not used: aggregate/selection_{vit_b_16,deit_*}_imagenet_* (panel titles say "kept 20%" for a 20% pruning ratio and the
+% subtitle mentions BN recalibration, which ViTs do not have); aggregate/acc_vs_units_{vit,deit}_* (x-axis counts the
+% never-pruned residual-stream units, so "units kept" is not the MLP ratio). The ResNet-50 aggregate plots do not yet
+% contain the budget-fix rows.
 % The older figures (restructuring_accuracy.png, restructuring_agreement.png, resnet18_selection_controls.png,
 % resnet56_cifar10_flops_preliminary.png) are no longer used.
 %
 % Number provenance (every number in this file comes from one of these; nothing is extrapolated):
-%   [HPC]   CMI-dev/results/aggregate/summary.json (135 suites; written 2026-12-03 13:43, branch exp-dev @ 6ce0909),
+%   [HPC]   CMI-dev/results/aggregate/summary.json (201 suites; written 2026-12-04 11:04, branch exp-dev @ 4376ebd;
+%           the CIFAR/MLP/ResNet-18 groups are unchanged from the 135-suite version used before),
 %           built from CMI-dev/results/<model>_<dataset>_seed<N>/{main,baselines,ablations,finetune}_flops[_seq]/suite.json
 %           and .../suite.json (units suites). Sequential-refit configurations end in " + seq". Teacher accuracies:
 %           summary.json "teacher". ImageNet teacher sanity check: CMI-dev/results/imagenet_check.json.
@@ -32,6 +41,10 @@
 %   [FM]    CMI-dev/fm/FM1.md, fm/results/fm1_table.md, fm/results/fm1_multiseed.json (five-seed study);
 %           single-seed pilot items: fm/PILOT.md, fm/results/pilot_table.md, lemma_check.json, abcrown_da50_eps0.02.json.
 %   [LOCAL] CMI-explore/explore_results/*.json (earlier local sequential-refit runs; only the stream-target ablation is quoted).
+%   [DIAG]  CMI-dev/explore_results/R50_BUDGET.md (ResNet-50 profile floor, per-layer keep ratios, offline allocator variants)
+%           and VIT_BUDGET_SEQ.md (offline ViT allocations; CIFAR-proxy refit study). Offline analyses, no new accuracies.
+%           Transformer design: CMI-dev/explore_results/TRANSFORMERS.md.
+%           Budget-fix rows in summary.json: "<config> [floor+min0.3]" (fixA), "[floor]" (fixB), "[floor+min0.3, DP]" (fixC).
 %   [LIT]   Published numbers quoted from coordinator/cmi/sota_and_formal_methods_brief.md and research_brief.md
 %           (only items marked verified there).
 %   [D]     Derived by arithmetic from the above (ratios, differences of means).
@@ -54,7 +67,12 @@
 \newtheorem{lemma}{Lemma}
 \newtheorem{corollary}{Corollary}
 
-\title{\textbf{Restructuring Trained Networks without Retraining:\\Sensitivity Budgets, Sequential Least-Squares Refit,\\and Certified Teacher--Student Deviation}}
+% Previous title: Restructuring Trained Networks without Retraining: Sensitivity Budgets, Sequential Least-Squares Refit,
+% and Certified Teacher--Student Deviation.
+% Alternative titles (not used):
+%   (1) Least-Squares Repair and Floor-Corrected Sensitivity Budgets for Training-Free Pruning of CNNs and ViTs
+%   (2) What Matters in Training-Free Restructuring? Repair, Budget and Selection from CNNs to Vision Transformers
+\title{\textbf{Training-Free Restructuring of CNNs and Vision Transformers:\\Least-Squares Repair, Sensitivity Budgets,\\and Certified Deviation}}
 
 \author{
 Alexander Doyle$^{1}$ \quad Khan Mohammad Al Farabi$^{1}$\\
@@ -75,14 +93,21 @@ curves. A \emph{sequential, error-propagating LSQ refit} then refits every layer
 receives in the pruned network. Which units to keep is a pluggable selection rule. We use a causal ablation score and compare it with 13
 other rules inside the identical pipeline. On five CIFAR settings (three teacher seeds each, networks physically sliced to
 matched FLOPs), the pipeline keeps $92.3/90.1/84.7\%$ zero-shot accuracy on ResNet-56/CIFAR-10 (teacher $93.6\%$) at
-$30/50/70\%$ FLOPs reduction. It keeps $92.9/92.5/90.5\%$ on VGG-16 and $94.6/93.5/91.6\%$ on ResNet-18. The sequential refit
+$30/50/70\%$ FLOPs reduction. It keeps $92.9/92.5/90.5\%$ on VGG-16 and $94.6/93.5/91.6\%$ on ResNet-18. On CIFAR the sequential refit
 contributes most. Over per-layer LSQ it adds $3.3/7.6/21.4$ points on ResNet-56/CIFAR-10 and $10.6/22.3/29.8$ points on
 ResNet-56/CIFAR-100. Under the refit, the sensitivity budget adds $1.5$--$5.7$ points over a uniform per-layer ratio at
 $70\%$ reduction. The selection rule matters much less. The causal score is in the top group on CIFAR-10 but within $0.4$
 points of L1-norm, ThiNet, Taylor-FO, FPGM and ID, and ThiNet is the strongest rule on CIFAR-100. On ImageNet ResNet-18 (one
 seed) the pipeline is the best configuration we ran ($64.5/47.7/16.3\%$ at $30/50/70\%$ reduction, teacher $69.8\%$). On
-ResNet-50, however, the sensitivity budget \emph{hurts}. At $44/54/63\%$ reduction the pipeline reaches $50.7/30.5/14.0\%$,
-below uniform-ratio selection with the same refit (FPGM $57.5/42.5/26.4\%$, ThiNet $56.3/42.6/28.0\%$). Finally, we prove an exact
+ResNet-50 the original budget failed ($48.5/25.8/6.9\%$ at $44/54/63\%$ reduction, teacher $76.1\%$). We trace this to a
+layer-independent offset that BatchNorm re-estimation adds to every sensitivity profile, which makes the greedy allocator cut a
+few $1{\times}1$ convolutions to $5\%$ and leave most layers untouched. Subtracting the offset and enforcing a minimum keep
+ratio of $0.3$ gives $64.6/52.3/32.4\%$, between $4.4$ and $7.7$ points above the best uniform-ratio configuration we ran. With this
+correction the sequential refit adds nothing on ResNet-50. On four ImageNet vision transformers (MLP-neuron pruning, three
+calibration seeds), LSQ repair beats VBP's mean-shift compensation in all $32$ settings. Our budgeted pipeline is the best
+configuration on ViT-B/16 up to $40\%$ MLP pruning ($80.8/80.0/78.3\%$ against $79.2/77.7/76.0\%$ for our re-implementation of
+DVBP with OB$^2$C, teacher $81.1\%$). On DeiT-T and DeiT-S beyond $20\%$, and at the highest ratio on every model,
+configurations without our budget are better, and the sequential refit hurts on DeiT-S and ViT-B/16. Finally, we prove an exact
 residual identity for the teacher--student difference of an LSQ-repaired layer, and we certify region-wise deviation bounds
 by bound propagation. On a UCI-digits MLP (five teacher seeds, 0 soundness violations in 60{,}000 checks), our students'
 certified deviation is $1.6$--$2.3\times$ smaller than LiNNA's and $2.2$--$5.8\times$ smaller than DeepAbstract's at equal size.
@@ -105,8 +130,11 @@ Our answer, on CIFAR, is: mostly the repair and the per-layer budget, and much l
 repair fits each layer to the teacher's statistics of its own input, so errors made upstream are never compensated.
 Refitting the layers in order, each on the student's own inputs, removes most of that accumulated error. A
 sensitivity-aware budget then decides how many units each layer can lose. Once both are in place, the six strongest of the
-14 selection rules we test lie within $0.8$ points of each other in every CIFAR-10 setting [D]. The method also has a clear failure: on ImageNet
-ResNet-50 the sensitivity budget allocates worse than a uniform ratio.
+14 selection rules we test lie within $0.8$ points of each other in every CIFAR-10 setting [D]. The budget needed one correction to
+transfer to ImageNet ResNet-50. There, its isolated-layer profiles carry a BatchNorm-induced offset that misleads the allocator,
+and once the offset is removed and a minimum keep ratio is enforced it is the best configuration we ran. On vision
+transformers the picture is mixed. LSQ repair transfers cleanly, the budget wins on ViT-B/16 at moderate ratios but not on
+DeiT-T/S, and the sequential refit, which drives the CIFAR results, often hurts.
 
 \paragraph{Contributions.}
 \begin{enumerate}
@@ -114,6 +142,14 @@ ResNet-50 the sensitivity budget allocates worse than a uniform ratio.
         sequential, error-propagating LSQ refit with a residual-stream target (Section~\ref{sec:method}). It needs no labels and no BatchNorm
         re-estimation after the refit. On five CIFAR settings it keeps $84.7$--$91.6\%$ zero-shot accuracy at $70\%$ FLOPs reduction on CIFAR-10
         and improves on per-layer LSQ by up to $29.8$ points (Section~\ref{sec:results-main}).
+  \item \textbf{A diagnosis and correction of the sensitivity budget} (Sections~\ref{sec:method-budget} and~\ref{sec:results-r50}).
+        BatchNorm re-estimation adds a layer-independent offset to every isolated-layer profile. A greedy allocator then starves a few
+        layers and leaves the rest untouched. Removing the offset and enforcing a minimum keep ratio raises ImageNet ResNet-50 from
+        $48.5/25.8/6.9\%$ to $64.6/52.3/32.4\%$ at $44/54/63\%$ FLOPs reduction, $4.4$--$7.7$ points above every uniform-ratio configuration we ran.
+  \item \textbf{An adaptation to vision transformers} (Sections~\ref{sec:method-vit} and~\ref{sec:results-vit}): MLP neurons as units, LSQ
+        repair of the second MLP layer, no normalisation re-estimation. On DeiT-T/S/B and ViT-B/16 we compare against our re-implementations
+        of VBP and DVBP with OB$^2$C. LSQ repair beats mean-shift compensation in all $32$ settings, and the budgeted pipeline is best on ViT-B/16 up to
+        $40\%$ MLP pruning. We also report where it is not best.
   \item \textbf{A formal guarantee for LSQ repair and a multi-seed certification study.} We prove an exact residual identity for the
         teacher--student difference of an LSQ-repaired layer. We certify region-wise teacher--student deviation with CROWN/$\alpha$-CROWN and
         cross-check with VeryDiff on five teacher seeds. The LSQ-based students certify $1.6$--$5.8\times$ tighter than LiNNA and DeepAbstract
@@ -121,13 +157,12 @@ ResNet-50 the sensitivity budget allocates worse than a uniform ratio.
   \item \textbf{A controlled selection study.} We compare 14 selection rules under one shared repair, budget and refit. These are a causal
         ablation score, L1-norm, BN-$|\gamma|$, Taylor-FO, HRank, CHIP, FPGM, activation variance, activation energy, ID (pivoted QR), ThiNet,
         k-means, DeepAbstract's clustering and random. Under the refit the selection rule is second-order (Section~\ref{sec:results-sel}).
-  \item \textbf{ImageNet results and negative results.} We report ResNet-50 (three calibration seeds) and ResNet-18 (one seed), including the
-        ResNet-50 setting in which our budget loses to a uniform ratio (Section~\ref{sec:results-imagenet}).
 \end{enumerate}
 We report negative and neutral results with the same prominence as positive ones. Without the refit, the causal score was the most reliable criterion on ResNets
 (Appendix~\ref{app:noseq}). Under the refit that advantage disappears. In the certification study, ID selection certifies slightly
 tighter than causal selection. After 20 epochs of distillation (without the refit), all criteria are within one point of each other.
-On small MLPs under FLOPs budgets, every LSQ variant saturates.
+On small MLPs under FLOPs budgets, every LSQ variant saturates. On vision transformers the sequential refit lowers accuracy on DeiT-S and
+ViT-B/16, and our budget is unstable at high pruning ratios.
 
 \section{Related work}
 \label{sec:related}
@@ -148,7 +183,8 @@ layer without fine-tuning. They report the same agreement metric we use, under t
 retraining-free node pruning with linear least-squares recovery at ImageNet scale. Neuron Merging~\cite{kim2020merging}
 compensates pruned neurons by merging them into similar kept ones. DVBP with OB$^2$C~\cite{dvbp2026} uses a closed-form
 covariance-based update with mean-shift compensation. It is the same estimator family as our
-$A=\Sigma_{:,K}(\Sigma_{KK}+\lambda I)^{-1}$, $c=\mu-A\mu_K$, and variance-based pruning~\cite{berisha2025vbp} is its mean-only special case.
+$A=\Sigma_{:,K}(\Sigma_{KK}+\lambda I)^{-1}$, $c=\mu-A\mu_K$, and variance-based pruning (VBP)~\cite{berisha2025vbp} is its mean-only special case. VBP and DVBP prune the MLP neurons of vision
+transformers without retraining. They are our transformer baselines (Section~\ref{sec:results-vit}).
 Layer-wise sequential reconstruction on the compressed network's own inputs is the basis of OBC~\cite{frantar2022obc} and
 SparseGPT~\cite{frantar2023sparsegpt}. Our sequential refit (Section~\ref{sec:method-seq}) applies this idea to
 structured CNN pruning and adds a residual-stream target.
@@ -185,7 +221,8 @@ physically sliced network.
 \paragraph{Pipeline.} Given a teacher and a FLOPs-reduction target $\rho$, the pipeline runs five steps.
 \begin{enumerate}
   \item \emph{Score} every unit with a selection rule (Section~\ref{sec:method-sel}). The rule is pluggable; our default is the causal ablation score.
-  \item \emph{Allocate} a per-layer keep ratio $q_\ell$ from measured sensitivity curves so that the sliced network meets $\rho$ (Section~\ref{sec:method-budget}).
+  \item \emph{Allocate} a per-layer keep ratio $q_\ell$ from measured sensitivity curves so that the sliced network meets $\rho$, optionally after
+        removing the profiles' common offset and with a minimum keep ratio (Section~\ref{sec:method-budget}).
   \item \emph{Select and slice}: keep the $q_\ell n_\ell$ highest-scoring units of each layer (rounded to whole units) and physically remove the rest.
   \item \emph{Repair} each consuming layer by LSQ (Section~\ref{sec:method-lsq}) and re-estimate BatchNorm statistics.
   \item \emph{Refit} all layers sequentially on the student's own inputs (Section~\ref{sec:method-seq}). This step replaces the BatchNorm re-estimation of step 4.
@@ -215,6 +252,17 @@ $D_\ell(q)=\mathbb{E}_x\,\KL\big(p_T(x)\,\|\,p_{\ell,q}(x)\big)$. After enforcin
 for a reduction target $\rho$. The profiles are measured once per teacher, with causal top-score selection and LSQ repair, and the resulting per-layer keep ratios are shared by every selection rule run ``with budget''. We solve it greedily: at each step we lower the keep ratio of the layer with the smallest increase in KL per FLOP removed.
 Section~\ref{sec:ablations} compares this greedy allocator with a dynamic program (as in SPDY~\cite{frantar2022spdy}) and the KL
 objective with an accuracy objective.
+
+\paragraph{Floor correction and minimum keep.}
+Each profile point is measured after re-estimating \emph{all} BatchNorm statistics on augmented calibration batches; $q=1$ is not profiled
+and is set to $D_\ell(1)=0$. If re-estimation alone changes the teacher's output, every curve therefore starts with a jump that does not
+depend on the layer. The greedy allocator pays this jump on the first step of each layer it touches. It is cheaper to keep cutting
+layers that are already open, so a few layers are cut very deeply and many are left whole. We correct both effects with two options.
+The \emph{floor} option subtracts the estimated offset $\hat f=\min_\ell D_\ell(q^\star)$, where $q^\star$ is the largest profiled keep ratio
+below $1$, from every profile and clips at zero. The \emph{minimum-keep} option removes grid points below $q_{\min}=0.3$, so no layer keeps
+less than $30\%$ of its units. We call the combination the \emph{corrected budget} and use it for ImageNet ResNet-50
+(Section~\ref{sec:results-r50}). In the code both options are off by default. The CIFAR results in this paper use the original
+budget; Section~\ref{sec:limitations} discusses this.
 \subsection{Sequential, error-propagating LSQ refit}
 \label{sec:method-seq}
 The repair in~\eqref{eq:lsq} fits each consumer layer to the \emph{teacher's} statistics of its own input,
@@ -238,6 +286,31 @@ drift of the shortcut input, $y^T + (s^T - s^S)/g$, where $s^{T}$ and $s^{S}$ ar
 and $g=\gamma/\sqrt{\sigma^2+\epsilon}$ is the per-channel BatchNorm gain. With this target the block output, rather than only the
 convolution output, matches the teacher's. The refit reuses the same 2048 unlabelled training images as the LSQ
 statistics. Its only extra cost is one pass over them per refit layer. Selection and budget are unchanged.
+\subsection{Adaptation to vision transformers}
+\label{sec:method-vit}
+On ViT and DeiT we follow the protocol of VBP and DVBP~\cite{berisha2025vbp,dvbp2026} and prune only the hidden neurons of each block's MLP.
+Attention heads and the residual stream are never pruned.
+\begin{itemize}
+  \item \textbf{Units and slicing.} A unit is one MLP hidden neuron: one row of the first MLP layer (fc1) and one column of the second (fc2).
+        Pruned neurons are physically removed. Token activations are treated like the spatial positions of a channel, so means,
+        covariances and causal scores are pooled over images and all tokens, including the class token.
+  \item \textbf{Repair.} The LSQ repair~\eqref{eq:lsq} is applied to fc2, the consumer of the MLP hidden layer. The networks use LayerNorm only,
+        so there is no normalisation statistic to re-estimate.
+  \item \textbf{Budgets.} We use two budget metrics. The \emph{MLP ratio} is the percentage of MLP hidden neurons removed (the ``pruning ratio''
+        of VBP/DVBP). The FLOPs reduction is measured on the whole network, including attention. Besides our sensitivity budget (one profile per
+        block) and a uniform ratio, we run the \emph{global} allocation of VBP/DVBP: one ranking of all neurons across blocks by the selection
+        score.
+  \item \textbf{Sequential refit.} Block by block, on the pruned student's residual stream, the refit re-solves the attention output
+        projection, fc1 and fc2 by least squares against the teacher, with the stream target of Section~\ref{sec:method-seq}. It then refits the
+        classifier against the teacher's logits. Because it replaces the repaired fc2, mean-shift and LSQ repair before the refit gave identical
+results in our runs.
+\end{itemize}
+The VBP baseline uses the lowest activation variance under global allocation, with VBP's mean-shift compensation: the removed neurons'
+mean contribution is folded into the fc2 bias, and no weight is updated. Our DVBP re-implementation uses DVBP's hybrid of activation
+variance and denoised variance (covariance eigenvalues thresholded at the Marchenko--Pastur edge) under global allocation. Its OB$^2$C update
+on the kept columns equals our LSQ repair~\eqref{eq:lsq} up to our ridge, by the Schur complement, so we run it as LSQ.
+Both baselines are re-implemented from the papers' text. We did not have their code, so our numbers for them are not reproductions of
+published results.
 \subsection{Selection rules}
 \label{sec:method-sel}
 Any rule that scores units, or picks a subset per layer, can be used in step~1; Section~\ref{sec:setup} lists the 13 alternatives we compare. Our default is the causal ablation score below. It is one competitive rule, not the source of the pipeline's accuracy (Section~\ref{sec:results-sel}).
@@ -328,12 +401,15 @@ The ImageNet teachers are the pretrained torchvision ResNet-50 and ResNet-18 (\t
 reproduces their reference top-1 accuracy on the 50{,}000 validation images: $76.146\%$ (reference $76.13\%$) and $69.756\%$
 (reference $69.758\%$) [HPC \texttt{imagenet\_check.json}]. On ImageNet the teacher is fixed, so ``seed'' refers to the random
 calibration subset (below), not to the teacher.
+The transformer teachers are the official DeiT-T, DeiT-S and DeiT-B checkpoints (converted to torchvision modules and evaluated with
+DeiT's bicubic resize-256/crop-224 transform) and torchvision's ViT-B/16 (\texttt{IMAGENET1K\_V1}). They reach $72.13$, $79.83$,
+$81.80$ and $81.07\%$ top-1 on the 50k validation set in our pipeline [HPC]. Here too, ``seed'' refers to the calibration subset.
 
 \begin{table}[t]
 \centering
 \caption{Teachers: final test accuracy (\%) per seed, and mean $\pm$ sample standard deviation. Source: [HPC] \texttt{summary.json} (\texttt{teacher}).
-ImageNet: pretrained torchvision weights evaluated on the 50k validation set; the three ResNet-50 ``seeds'' share one teacher and differ only in the
-calibration subset. The certification study (Section~\ref{sec:results-fm}) uses separately trained MLP-5 teachers; see there.}
+ImageNet: pretrained torchvision (ResNet, ViT-B/16) or official DeiT weights evaluated on the 50k validation set; the three ``seeds'' of
+ResNet-50 and the transformers share one teacher and differ only in the calibration subset. The certification study (Section~\ref{sec:results-fm}) uses separately trained MLP-5 teachers; see there.}
 \label{tab:teachers}
 \small
 \begin{tabular}{llcll}
@@ -347,6 +423,10 @@ ResNet-56 & CIFAR-100 & 3 & 71.05 / 70.93 / 71.01 & $71.00 \pm 0.06$ \\
 VGG-16-BN & CIFAR-100 & 3 & 73.19 / 72.36 / 72.62 & $72.72 \pm 0.42$ \\
 ResNet-50 & ImageNet & 3 (calib.) & 76.146 (one teacher) & $76.146$ \\
 ResNet-18 & ImageNet & 1 & 69.76 & $69.76$ \\
+DeiT-T & ImageNet & 3 (calib.) & 72.13 (one teacher) & $72.13$ \\
+DeiT-S & ImageNet & 3 (calib.) & 79.83 (one teacher) & $79.83$ \\
+DeiT-B & ImageNet & 3 (calib.) & 81.80 (one teacher) & $81.80$ \\
+ViT-B/16 & ImageNet & 3 (calib.) & 81.07 (one teacher) & $81.07$ \\
 MLP-3 & UCI digits & 5 & 96.39 / 96.94 / 96.94 / 95.83 / 97.50 & $96.72 \pm 0.63$ \\
 MLP-5 & UCI digits & 5 & 98.33 / 97.50 / 97.78 / 98.89 / 97.78 & $98.06 \pm 0.56$ \\
 \bottomrule
@@ -355,9 +435,12 @@ MLP-5 & UCI digits & 5 & 98.33 / 97.50 / 97.78 / 98.89 / 97.78 & $98.06 \pm 0.56
 
 \paragraph{Budgets and slicing.}
 On CIFAR and on ImageNet ResNet-18, budgets are FLOPs-reduction targets of $30\%$, $50\%$ and $70\%$. On ImageNet ResNet-50 they are
-$44\%$, $54\%$ and $63\%$ ($56$, $46$ and $37\%$ of FLOPs kept). Pruned layers are physically sliced, and FLOPs are
+$44\%$, $54\%$ and $63\%$ ($56$, $46$ and $37\%$ of FLOPs kept). On the transformers they are MLP ratios of $20$--$60\%$ and FLOPs
+reductions of $20$, $30$ and $40\%$. An MLP ratio of $20/30/40/50/60\%$ keeps $87.3/80.9/74.6/68.2/61.9\%$ of the FLOPs on DeiT-B and ViT-B/16,
+$87.9/81.8/75.7/69.7/63.6\%$ on DeiT-S and $88.9/83.3/77.8/72.2/66.6\%$ on DeiT-T [HPC]. Pruned layers are physically sliced, and FLOPs are
 measured on the sliced network. The measured FLOPs kept is within $0.5$ points of the target for every reported
-configuration. Budgeted configurations land within $0.3$ points; uniform ones land up to $0.4$ points above the target. In ResNets only
+configuration. Budgeted configurations land within $0.3$ points, except the dynamic-programming allocator on ResNet-50, which keeps
+$0.5$ points more than the target; uniform ones land up to $0.4$ points above the target, and transformer FLOPs targets within $0.03$ points. In ResNets only
 block-internal channels are pruned; channels of the residual stream are never removed. In the CIFAR ResNet-18 this leaves the
 eight block-internal convolutions prunable. Appendix~\ref{app:units} additionally reports budgets in units kept, the
 metric of the earlier draft and of DeepAbstract.
@@ -374,6 +457,10 @@ budgeting.
 On ImageNet, all fitting data come from a seeded random subset of $4096$ training images (the seed is the run's seed; the checked
 subset covers $982$ of the $1000$ classes [HPC \texttt{imagenet\_check.json}]). Causal scores and profiles use $256$ of them, LSQ statistics and the
 sequential refit $2048$, and the other criteria the same side-sample counts as on CIFAR. Evaluation uses all $50{,}000$ validation images.
+For the transformers the subset has $8192$ images, the number DVBP uses. Causal scores use $256$ of them, LSQ and activation statistics
+(including the VBP and DVBP scores) all $8192$, and the sequential refit $2048$.
+% [HPC] results/deit_s_imagenet_seed0/vit_mlp{,_seq}/suite.json config: profile_samples 256, calib_samples 8192, imagenet_calib 8192,
+%       seq_refit ["all","stream",0.001,2048,"none"].
 
 \paragraph{Selection rules (baselines).}
 All rules run inside the same pipeline: either the per-layer FLOPs budget of ours (``budget'') or a uniform per-layer ratio
@@ -387,6 +474,8 @@ k-means on our activation profiles, DeepAbstract's clustering~\cite{ashok2020dee
 mean-pooled validation activations, used only as a selector, followed by our LSQ repair, budget and sequential refit. It exists only
 with the refit. DeepAbstract's own repair (summing outgoing columns) is run only under unit budgets (Appendix~\ref{app:units}).
 Top-score selection with the sensitivity budget and $s=1$ \emph{is} our pipeline, so it is not listed separately.
+On the transformers the convolution-specific rules (BN-$|\gamma|$, HRank, CHIP, FPGM, ThiNet) do not apply. There we run the causal score, activation
+variance, the DVBP score, L1-norm, Taylor-FO, ID and random, under the allocations listed in Tables~\ref{tab:vit-mlp} and~\ref{tab:vit-flops}.
 
 \paragraph{Fine-tuning.}
 For the pipeline without the refit, with causal selection and four strong criteria (Taylor-FO, CHIP, L1-norm, ID) on ResNet-56 and VGG-16 we additionally fine-tune the
@@ -402,7 +491,7 @@ We evaluate an exponential moving average of the weights and BatchNorm statistic
 We report zero-shot top-1 accuracy on the 10k CIFAR test set and on the 50k ImageNet validation set. Where reported, \emph{agreement} is
 $\Pr[\argmax f_S(x)=\argmax f_T(x)]$ on the same set. Every reported pair satisfies
 $\text{acc}-\text{agr}\le100-\text{acc}_T$. Tables show mean $\pm$ sample standard deviation over three teacher seeds
-(five for MLPs; three calibration seeds for ImageNet ResNet-50). With three seeds we do not claim significance for differences between selection
+(five for MLPs; three calibration seeds for ImageNet ResNet-50 and the transformers). With three seeds we do not claim significance for differences between selection
 rules smaller than about one standard deviation. Without the refit, we also ran paired $t$-tests and Wilcoxon signed-rank tests against ours over
 (seed, target) pairs, Holm-corrected over all configurations of a model--dataset pair. With $9$ pairs the smallest attainable Wilcoxon $p$ is
 $0.0039$, which cannot survive Holm correction over $58$--$63$ comparisons (Appendix~\ref{app:noseq}).
@@ -625,12 +714,13 @@ Random & 67.3{\scriptsize$\pm$0.6} & 59.8{\scriptsize$\pm$0.7} & 39.5{\scriptsiz
   \label{fig:selection}
 \end{figure}
 
-\subsection{ImageNet}
+\subsection{ImageNet CNNs}
 \label{sec:results-imagenet}
-Table~\ref{tab:imagenet} reports ImageNet. ResNet-50 has three calibration seeds and the full set of selection rules. ResNet-18 has one seed
-and only the main suite (causal-score variants, k-means and random).
+Table~\ref{tab:imagenet} reports ImageNet CNNs with the \emph{original} budget. ResNet-50 has three calibration seeds and the full set of selection rules. ResNet-18 has one seed
+and only the main suite (causal-score variants, k-means and random). Section~\ref{sec:results-r50} explains the ResNet-50 failure
+below and corrects it.
 \begin{itemize}
-  \item \textbf{ResNet-50: the sensitivity budget hurts.} Our pipeline reaches $50.7/30.5/14.0\%$ at $44/54/63\%$ reduction (teacher
+  \item \textbf{ResNet-50: the original sensitivity budget hurts.} Our pipeline reaches $50.7/30.5/14.0\%$ at $44/54/63\%$ reduction (teacher
         $76.1\%$). The same causal top-score selection with a uniform per-layer ratio and the refit reaches $55.4/41.3/27.4\%$. FPGM and ThiNet with a uniform ratio
         and the refit reach $57.5/42.5/26.4\%$ and $56.3/42.6/28.0\%$. The deficit holds across rules: with or without the refit, each
         rule's budgeted variant is below its uniform variant at every target, with a single exception (HRank with the refit at $44\%$,
@@ -639,29 +729,25 @@ and only the main suite (causal-score variants, k-means and random).
   \item \textbf{ResNet-50: the refit helps only at the highest reduction.} At $63\%$ it raises every uniform-ratio rule, by $2.7$--$5.9$ points [D]
         (FPGM $21.4\to26.4$, ThiNet $24.7\to28.0$, top-score $23.2\to27.4$). At $44\%$ and $54\%$ it lowers every one of them, mostly by
         $0.7$--$3.8$ points (at $44\%$: FPGM $59.3\to57.5$, ThiNet $57.9\to56.3$, top-score $57.1\to55.4$). Random and BN-$|\gamma|$ fall further
-        (up to $5.4$ and $11.9$ points) [D]. The best
-        ResNet-50 results are therefore FPGM with a uniform ratio and no refit at $44$ and $54\%$ ($59.3$, $44.5\%$), and ThiNet with a uniform ratio and
-        the refit at $63\%$ ($28.0\%$).
+        (up to $5.4$ and $11.9$ points) [D]. Among uniform-ratio configurations, the best
+        ResNet-50 results are FPGM without the refit at $44$ and $54\%$ ($59.3$, $44.5\%$) and ThiNet with
+        the refit at $63\%$ ($28.0\%$). These are the reference points for the corrected budget below.
   \item \textbf{ResNet-18 (one seed): the full pipeline is best.} It reaches $64.5/47.7/16.3\%$ at $30/50/70\%$ reduction (teacher $69.8\%$). That is
         the highest of all configurations we ran on this network, ahead of the uniform-ratio variant with the refit ($59.4/41.2/12.1\%$). Here the refit adds
         $4.8/12.1/9.9$ points over the no-refit pipeline [D].
 \end{itemize}
 In absolute terms, zero-shot restructuring at these reductions loses far more on ImageNet than on CIFAR. Even the best ResNet-50
-configuration loses $16.8$ points at $44\%$ reduction [D]. Our literature brief contains no verified training-free ResNet-50 result at matching FLOPs reductions,
+configuration with the corrected budget (Table~\ref{tab:r50fix}, $64.6\%$) loses $11.6$ points at $44\%$ reduction [D]. Our literature brief contains no verified training-free ResNet-50 result at matching FLOPs reductions,
 so we make no comparison to published ImageNet numbers.
-We do not yet know why the sensitivity budget fails on ResNet-50. It may over-prune layers whose single-layer sensitivity
-understates their effect in combination. It may also reflect that bottleneck blocks have three prunable layers per block, unlike the basic blocks of ResNet-18.
-% TODO(diagnosis): replace with the result of the ResNet-50 budget diagnosis in progress (per-layer keep ratios of budget vs. uniform,
-% and whether the single-layer KL profile mispredicts the joint effect); do not state a cause before it is confirmed.
-We have not tested either explanation (Section~\ref{sec:limitations}).
 
 \begin{table}[t]
 \centering
-\caption{ImageNet zero-shot top-1 accuracy (\%) on the 50k validation set; agreement with the teacher (\%) in parentheses.
+\caption{ImageNet CNNs with the \emph{original} sensitivity budget (no floor correction or minimum keep; the corrected budget is in Table~\ref{tab:r50fix}).
+Zero-shot top-1 accuracy (\%) on the 50k validation set; agreement with the teacher (\%) in parentheses.
 ResNet-50: mean $\pm$ std over 3 calibration seeds; targets $44/54/63\%$ FLOPs reduction; teacher $76.146\%$. ResNet-18: one seed;
 targets $30/50/70\%$; teacher $69.76\%$; main suite only. ``budget'' is our KL-sensitivity budget; ``uniform'' a uniform per-layer
 ratio; ``+ seq'' the sequential refit. Bold: best mean per column among the rows shown (at displayed precision); for ResNet-50 the
-rows include the best configuration of all those run at each target. Source: [HPC] \texttt{summary.json},
+rows include the best configuration of all those run at each target with the original budget. Source: [HPC] \texttt{summary.json},
 groups \texttt{tv\_resnet50\textbar{}imagenet\textbar{}flops} and \texttt{tv\_resnet18\textbar{}imagenet\textbar{}flops}.}
 \label{tab:imagenet}
 \setlength{\tabcolsep}{3pt}
@@ -705,10 +791,248 @@ Random + LSQ (uniform) + seq & 58.7 {\scriptsize(69.5)} & 38.4 {\scriptsize(43.4
   \centering
   \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_tv_resnet50_imagenet.png}\\[2pt]
   \includegraphics[width=\textwidth]{fig_selection_seq_tv_resnet50_imagenet.png}
-  \caption{ImageNet ResNet-50. Top: zero-shot accuracy against FLOPs kept for every rule under LSQ repair and the \emph{sensitivity budget}
+  \caption{ImageNet ResNet-50 with the \emph{original} budget (the corrected budget, Table~\ref{tab:r50fix}, is not drawn). Top: zero-shot accuracy against FLOPs kept for every rule under LSQ repair and the \emph{sensitivity budget}
   without the refit, with ours with the refit dashed (mean $\pm1$ std over 3 calibration seeds; dashed grey: teacher). The uniform-ratio variants, which are better on
   ResNet-50 (Table~\ref{tab:imagenet}), are not drawn. Bottom: every rule with the budget and the sequential refit. The legend's ``no repair (mask)'' marker does not apply.}
   \label{fig:imagenet}
+\end{figure}
+
+\subsection{ResNet-50: diagnosing and correcting the budget}
+\label{sec:results-r50}
+We analysed the stored ResNet-50 sensitivity profiles and the per-layer keep ratios the allocator produced from them [DIAG]. The
+analysis is offline and uses no new accuracy measurement. It identifies three effects.
+\begin{itemize}
+  \item \textbf{A layer-independent floor.} On seed 0 the profiled KL at keep ratio $0.9$ lies between $0.017$ and $0.026$ in all 32 prunable
+        layers, and its median over layers is $0.019$--$0.024$ on the three seeds. This is $65$--$72\%$ of the median KL at keep $0.5$, so between $0.9$ and $0.3$ most
+        curves are nearly flat. The jump comes from re-estimating all BatchNorm statistics of the pretrained teacher during profiling, not
+        from pruning. On ImageNet ResNet-18 the same jump is about a third of the KL at $0.5$, and the curves rise steeply after it. On CIFAR it
+        is at most $0.005$ in absolute terms.
+  \item \textbf{The greedy allocator starves a few layers.} The first cut of each layer pays the whole floor, and later cuts are almost free.
+        On seed 0 at $44\%$ reduction the budget leaves 19 of 32 layers untouched (all sixteen $3{\times}3$ convolutions and the last stage's
+        $1{\times}1$ reduce convolutions) and cuts several $1{\times}1$ reduce convolutions to keep ratios of $0.05$--$0.11$ (layer1.1.conv1 keeps 3 of 64
+        channels). The uniform ratio keeps $0.62$ in every layer. At $63\%$ reduction the mean keep ratio is $0.22$ for the reduce convolutions
+        and $0.79$ for the $3{\times}3$ convolutions. The per-channel FLOPs cost of the two layer types is comparable, so this preference comes
+        from the profiles, not from the cost model.
+  \item \textbf{Isolated profiles miss the interaction.} Each profile point cuts one layer with all others intact, and LSQ repair makes even
+        a $5\%$ keep of a single reduce convolution look cheap (KL $0.054$ against the floor of $0.017$ for layer1.1.conv1). Cutting about ten such
+        layers together compounds through the residual stream. Because the curves are flat, small calibration differences also change which
+        layers are starved: the per-layer keep ratios differ by $0.18$--$0.21$ on average between seeds, which matches the large
+        seed-to-seed spread of the budgeted rows (std up to $3.1$ without the refit).
+\end{itemize}
+The correction of Section~\ref{sec:method-budget} targets the first two effects directly. Offline, it leaves $7/2/0$ layers untouched at
+$44/54/63\%$ instead of $19/16/11$, with no layer below $0.3$. The seed-to-seed variation of the keep ratios falls about $2\times$ at $54\%$ and $9\times$ at
+$63\%$ [DIAG]. We then re-ran the budgeted causal configurations of ResNet-50 on the cluster with the stored profiles (no re-profiling).
+Table~\ref{tab:r50fix} gives the results.
+\begin{itemize}
+  \item \textbf{The corrected budget is the best configuration on ResNet-50.} It reaches $64.6/52.3/32.4\%$ at $44/54/63\%$ reduction, up from
+        $48.5/25.8/6.9\%$ with the original budget. It is $5.2$, $7.7$ and $4.4$ points above the best uniform-ratio configuration of any selection
+        rule at each target (FPGM without the refit at $44$ and $54\%$; ThiNet with the refit at $63\%$) [D]. The seed-to-seed standard deviation
+        falls to at most $1.4$.
+  \item \textbf{Most of the gain comes from the floor.} The floor correction alone gives $64.2/51.3/31.7\%$. The minimum keep adds $0.4$, $1.0$ and
+        $0.7$ points, which is within about one standard deviation. A dynamic-programming allocator with both corrections gives
+        $64.8/52.1/30.5\%$, at $0.5$ points more FLOPs kept.
+  \item \textbf{With the corrected budget the sequential refit adds nothing.} It changes accuracy by $-0.1$, $-1.2$ and $-1.3$ points [D], against
+        $+2.2$, $+4.6$ and $+7.1$ points with the original budget [D]. On ResNet-50 the refit mostly compensated for starved layers.
+  \item \textbf{Clustering still hurts.} With the corrected budget, reserve share $s=0.3$ reaches $61.1/43.4/20.6\%$, below $s=1$.
+\end{itemize}
+Only the causal-score configurations were re-run with the corrected budget. The other selection rules with the budget (Table~\ref{tab:imagenet},
+Figure~\ref{fig:imagenet}) still use the original budget. The CIFAR and ResNet-18 results also use the original budget, where the floor is a
+small part of the profile signal. The correction nevertheless moves some CIFAR keep ratios at mild targets (by up to $0.17$ on average and $0.88$ in
+single layers, offline [DIAG]), so its effect on CIFAR accuracy is unknown until those runs are repeated (Section~\ref{sec:limitations}).
+
+\begin{table}[t]
+\centering
+\caption{ImageNet ResNet-50 with the corrected budget (Section~\ref{sec:method-budget}): zero-shot top-1 accuracy (\%), mean $\pm$ std over 3 calibration
+seeds; agreement with the teacher (\%) in parentheses. Targets are FLOPs reductions; teacher $76.146\%$. All budget rows use causal top-score selection
+($s=1$ unless stated) and LSQ repair. ``floor'': floor correction; ``min 0.3'': minimum keep ratio $0.3$; DP: dynamic-programming allocator, which keeps
+$56.5/46.5/37.5\%$ of the FLOPs instead of $56/46/37\%$. Bold: best mean per column. Source: [HPC] \texttt{summary.json}, group
+\texttt{tv\_resnet50\textbar{}imagenet\textbar{}flops}, configs ``Causal + LSQ + budget (s=1) [\dots]'' (suites \texttt{main\_flops\_fix\{A,B,C\}} and
+\texttt{main\_flops\_seq\_fix\{A,B,C\}}) and the uniform rows of Table~\ref{tab:imagenet}.}
+\label{tab:r50fix}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{llll}
+\toprule
+Configuration & 44\% & 54\% & 63\% \\
+\midrule
+\multicolumn{4}{l}{\emph{Original budget}} \\
+Causal + LSQ + budget & 48.5{\scriptsize$\pm$0.3} {\scriptsize(53.2)} & 25.8{\scriptsize$\pm$3.1} {\scriptsize(27.9)} & 6.9{\scriptsize$\pm$1.0} {\scriptsize(7.5)} \\
+Causal + LSQ + budget + seq & 50.7{\scriptsize$\pm$2.9} {\scriptsize(55.9)} & 30.5{\scriptsize$\pm$1.3} {\scriptsize(33.1)} & 14.0{\scriptsize$\pm$0.9} {\scriptsize(15.2)} \\
+\midrule
+\multicolumn{4}{l}{\emph{Corrected budget}} \\
+floor + min 0.3, \textbf{ours} & 64.6{\scriptsize$\pm$0.3} {\scriptsize(73.0)} & \best{52.3}{\scriptsize$\pm$1.4} {\scriptsize(57.7)} & \best{32.4}{\scriptsize$\pm$0.7} {\scriptsize(35.3)} \\
+floor + min 0.3, + seq & 64.5{\scriptsize$\pm$0.9} {\scriptsize(73.2)} & 51.1{\scriptsize$\pm$0.6} {\scriptsize(56.4)} & 31.1{\scriptsize$\pm$0.8} {\scriptsize(33.8)} \\
+floor only & 64.2{\scriptsize$\pm$0.5} {\scriptsize(72.5)} & 51.3{\scriptsize$\pm$1.3} {\scriptsize(56.6)} & 31.7{\scriptsize$\pm$0.5} {\scriptsize(34.4)} \\
+floor only, + seq & 64.6{\scriptsize$\pm$0.5} {\scriptsize(73.3)} & 50.7{\scriptsize$\pm$0.6} {\scriptsize(55.9)} & 32.2{\scriptsize$\pm$0.9} {\scriptsize(35.0)} \\
+floor + min 0.3, DP & \best{64.8}{\scriptsize$\pm$0.2} {\scriptsize(73.5)} & 52.1{\scriptsize$\pm$0.8} {\scriptsize(57.7)} & 30.5{\scriptsize$\pm$0.4} {\scriptsize(33.1)} \\
+floor + min 0.3, DP, + seq & 64.3{\scriptsize$\pm$0.3} {\scriptsize(73.1)} & 50.9{\scriptsize$\pm$0.1} {\scriptsize(56.3)} & 32.0{\scriptsize$\pm$0.0} {\scriptsize(34.8)} \\
+floor + min 0.3, $s{=}0.3$ & 61.1{\scriptsize$\pm$0.6} {\scriptsize(68.2)} & 43.4{\scriptsize$\pm$1.0} {\scriptsize(47.4)} & 20.6{\scriptsize$\pm$1.7} {\scriptsize(22.1)} \\
+\midrule
+\multicolumn{4}{l}{\emph{Uniform ratio (best rows of Table~\ref{tab:imagenet})}} \\
+Top-score (causal) + LSQ & 57.1{\scriptsize$\pm$0.3} {\scriptsize(63.9)} & 42.1{\scriptsize$\pm$0.3} {\scriptsize(46.2)} & 23.2{\scriptsize$\pm$0.2} {\scriptsize(25.2)} \\
+Top-score (causal) + LSQ + seq & 55.4{\scriptsize$\pm$0.2} {\scriptsize(61.7)} & 41.3{\scriptsize$\pm$0.4} {\scriptsize(45.3)} & 27.4{\scriptsize$\pm$0.3} {\scriptsize(29.6)} \\
+FPGM + LSQ & 59.3{\scriptsize$\pm$0.2} {\scriptsize(66.2)} & 44.5{\scriptsize$\pm$0.1} {\scriptsize(48.5)} & 21.4{\scriptsize$\pm$0.1} {\scriptsize(23.0)} \\
+ThiNet + LSQ + seq & 56.3{\scriptsize$\pm$0.5} {\scriptsize(63.0)} & 42.6{\scriptsize$\pm$0.4} {\scriptsize(46.6)} & 28.0{\scriptsize$\pm$0.1} {\scriptsize(30.3)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Vision transformers}
+\label{sec:results-vit}
+Tables~\ref{tab:vit-mlp} and~\ref{tab:vit-flops} report DeiT-T/S/B and ViT-B/16 on ImageNet under MLP-ratio and FLOPs budgets, with three
+calibration seeds. The VBP and DVBP rows are our re-implementations (Section~\ref{sec:method-vit}). We do not compare with the numbers
+published for VBP and DVBP, because we did not reproduce their settings.
+\begin{itemize}
+  \item \textbf{LSQ repair beats mean-shift compensation everywhere.} With the same selection (activation variance) and the same global
+        allocation, replacing VBP's mean shift by LSQ repair raises accuracy in all $32$ settings, by $0.5$--$23.0$ points [D]. The gap grows with the
+        pruning ratio: at $60\%$ MLP pruning it is $21.8$ (ViT-B/16), $21.9$ (DeiT-T), $12.4$ (DeiT-S) and $15.4$ points (DeiT-B). With causal selection and
+        our budget the gap is $0.6$--$35.3$ points, again in all $32$ settings [D]. Without any repair the budgeted causal pipeline collapses at
+        $\ge50\%$ MLP pruning ($3.4$--$21.2\%$; [HPC] config ``Causal + mask + budget'').
+  \item \textbf{ViT-B/16: our pipeline is best up to $40\%$ MLP pruning.} Without the refit it reaches $80.8/80.0/78.3\%$ at $20/30/40\%$ (teacher
+        $81.1\%$), the best of all configurations we ran, and $1.6/2.4/2.2$ points above our DVBP re-implementation [D]. At $50\%$ it ties with the
+        best ($74.4$ vs.\ $74.5\%$ for causal selection with global allocation). At $60\%$ DVBP is best ($71.1\%$) and ours drops to $64.7\%$. Under FLOPs
+        budgets ours is best at $20$ and $30\%$ ($79.9$, $75.9\%$), and DVBP at $40\%$ ($69.8$ vs.\ $60.3\%$).
+  \item \textbf{DeiT-B: the budget helps up to $40\%$.} Without the refit ours ($81.7/81.4/80.0\%$) is level with or above the global rows
+        ($81.7/81.2/79.5\%$ for activation variance, $81.7/81.1/79.4\%$ for DVBP). With the refit, the budgeted rows are the best configurations
+        we ran at $20$--$40\%$: $81.8/81.6/80.4\%$ for ours and up to $81.9/81.7/80.6\%$ with activation-variance or DVBP scores in place of the causal score [HPC].
+        At $50$ and $60\%$ the global rows with the refit are best ($77.6$ and $72.3\%$).
+  \item \textbf{DeiT-T and DeiT-S: global rankings are better.} Ours is best only at $20\%$ MLP pruning ($70.1$ and $78.6\%$). Beyond that, activation variance
+        with LSQ and global allocation is the best row on DeiT-S at $30$--$60\%$ MLP pruning ($76.5/74.5/71.8/66.9\%$) and at every FLOPs target. On DeiT-T, Taylor-FO with global allocation is best at $50$ and $60\%$ and at the two highest FLOPs targets.
+  \item \textbf{The budget is unstable at high ratios.} At the highest ratios our budgeted rows fall behind and vary across seeds (DeiT-S:
+        $59.3\pm2.5$ and $51.3\pm4.7\%$ at $50$ and $60\%$, against $71.8\pm0.0$ and $66.9\pm0.1\%$ for the global activation-variance rows). The same
+        happens with the activation-variance and DVBP scores in place of the causal score, so the allocation, not the score, is responsible.
+        Replaying the allocator on the stored profiles [DIAG] shows the starvation pattern of ResNet-50 without its cause. Transformers have no
+        BatchNorm, so the estimated floor is $10^{-7}$--$2\times10^{-4}$, against a median KL of $2\times10^{-3}$--$3\times10^{-2}$ at keep $0.5$, and the floor
+        correction changes almost nothing. The additive isolated-block model alone leaves some blocks untouched and pushes others to keep $0.05$:
+        at $60\%$ MLP pruning, $5$--$7$ of the 12 blocks are starved (keep $<0.28$) on every model, and on ViT-B/16 none are starved up to
+        $40\%$, where the budget wins. Offline, the minimum keep of $0.3$ removes the starvation and reduces the seed variation. The corresponding
+        ImageNet runs are pending.
+  \item \textbf{The sequential refit mostly hurts on transformers.} On the global activation-variance rows it lowers accuracy in all $8$ settings on
+        ViT-B/16 (by up to $11.6$ points) and on DeiT-S (by up to $4.1$). It raises accuracy in all $8$ settings on DeiT-B (by up to $6.6$) and in $7$ of $8$ on
+        DeiT-T (by up to $3.8$) [D]. On our budgeted rows it
+        loses up to $28.1$ points on DeiT-S and gains at most $0.4$ (DeiT-B) [D]. The rows with starved blocks lose most.
+  \item \textbf{Denoising matters only at the highest ratios.} Our DVBP re-implementation and plain activation variance (both with LSQ and global
+        allocation) are within $0.9$ points of each other in $28$ of $32$ settings. The exceptions are the highest ratios ($60\%$ MLP, $40\%$ FLOPs) on ViT-B/16 and DeiT-B,
+        where the denoised score adds $3.3$--$6.9$ points [D].
+\end{itemize}
+Our hypothesis for the refit regression is overfitting. The classifier refit solves $(D{+}1)\times1000$ unknowns from the class tokens of only
+$2048$ images, while each block fit sees all tokens. In a proxy study (real DeiT weights, CIFAR-10 images resized to $224$, agreement with the
+teacher's 1000-way prediction) [DIAG], the refit with $2048$ images helped in every case. With $512$ images it fell below no refit (DeiT-S,
+budget at $60\%$: $37.4$ vs.\ $42.6\%$ agreement), and keeping the repaired classifier instead of refitting it recovered most of the loss ($42.2\%$).
+The proxy did not reproduce the ImageNet regression at $2048$ images, and the hypothesis does not explain why DeiT-B, which has the same width as
+ViT-B/16, benefits from the refit. Runs with $8192$ refit images, with and without the classifier refit, are pending.
+
+\begin{table}[p]
+\centering
+\caption{Vision transformers on ImageNet, MLP-ratio budgets: zero-shot top-1 accuracy (\%) on the 50k validation set, mean $\pm$ std over 3 calibration
+seeds. Columns are the percentage of MLP hidden neurons removed; FLOPs kept are given in Section~\ref{sec:setup}. ``budget'': our KL-sensitivity budget,
+\emph{original} version (no floor correction or minimum keep); ``global'': one ranking over all blocks; ``uniform'': the same ratio in every block;
+``+ seq'': sequential refit (Section~\ref{sec:method-vit}). $^{\dagger}$Our re-implementations from the papers' text (VBP~\cite{berisha2025vbp};
+DVBP with OB$^2$C~\cite{dvbp2026}, whose OB$^2$C update equals our LSQ repair up to the ridge). Bold: best mean per model and column among the rows
+shown, at displayed precision. On DeiT-B the activation-variance and DVBP scores with our budget and the refit (not shown) reach up to
+$81.9/81.7/80.6\%$ at $20$--$40\%$. Source: [HPC] \texttt{summary.json}, groups \texttt{\{deit\_t,deit\_s,deit\_b,vit\_b\_16\}\textbar{}imagenet\textbar{}mlp}.}
+\label{tab:vit-mlp}
+\setlength{\tabcolsep}{3pt}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Configuration & 20\% & 30\% & 40\% & 50\% & 60\% \\
+\midrule
+\multicolumn{6}{l}{\emph{DeiT-T} (teacher $72.13$)} \\
+Causal + LSQ + budget, ours (no refit) & \best{70.1}{\scriptsize$\pm$0.0} & 66.8{\scriptsize$\pm$0.2} & 61.7{\scriptsize$\pm$0.7} & 56.6{\scriptsize$\pm$1.9} & 44.7{\scriptsize$\pm$0.4} \\
+Causal + LSQ + budget + seq, ours & 69.9{\scriptsize$\pm$0.1} & 65.7{\scriptsize$\pm$0.3} & 59.1{\scriptsize$\pm$1.1} & 50.4{\scriptsize$\pm$4.8} & 31.3{\scriptsize$\pm$3.4} \\
+Causal + LSQ (global) & 68.9{\scriptsize$\pm$0.1} & 66.5{\scriptsize$\pm$0.2} & 63.2{\scriptsize$\pm$0.1} & 58.9{\scriptsize$\pm$0.2} & 51.9{\scriptsize$\pm$0.5} \\
+Causal + LSQ (uniform) & 69.9{\scriptsize$\pm$0.1} & 66.8{\scriptsize$\pm$0.1} & 62.5{\scriptsize$\pm$0.1} & 56.2{\scriptsize$\pm$0.3} & 46.6{\scriptsize$\pm$0.5} \\
+Act-variance + LSQ (global) & 69.4{\scriptsize$\pm$0.1} & \best{67.3}{\scriptsize$\pm$0.1} & 63.6{\scriptsize$\pm$0.1} & 57.6{\scriptsize$\pm$0.0} & 48.8{\scriptsize$\pm$0.2} \\
+Act-variance + LSQ (global) + seq & 69.5{\scriptsize$\pm$0.0} & \best{67.3}{\scriptsize$\pm$0.1} & \best{64.2}{\scriptsize$\pm$0.1} & 59.3{\scriptsize$\pm$0.1} & 52.1{\scriptsize$\pm$0.2} \\
+Taylor-FO + LSQ (global) & 68.7{\scriptsize$\pm$0.1} & 66.5{\scriptsize$\pm$0.2} & 63.6{\scriptsize$\pm$0.1} & \best{59.7}{\scriptsize$\pm$0.1} & \best{52.7}{\scriptsize$\pm$0.4} \\
+ID (pivoted QR) + LSQ (uniform) & 69.4{\scriptsize$\pm$0.0} & 66.2{\scriptsize$\pm$0.1} & 61.7{\scriptsize$\pm$0.2} & 54.7{\scriptsize$\pm$0.1} & 43.9{\scriptsize$\pm$0.2} \\
+VBP$^{\dagger}$ (act.\ variance + mean-shift, global) & 69.0{\scriptsize$\pm$0.0} & 65.4{\scriptsize$\pm$0.1} & 57.6{\scriptsize$\pm$0.1} & 43.1{\scriptsize$\pm$0.1} & 26.9{\scriptsize$\pm$1.0} \\
+DVBP + OB$^2$C$^{\dagger}$ (global) & 69.4{\scriptsize$\pm$0.1} & 67.1{\scriptsize$\pm$0.0} & 63.0{\scriptsize$\pm$0.1} & 57.2{\scriptsize$\pm$0.2} & 48.5{\scriptsize$\pm$0.2} \\
+Causal + mean-shift + budget & 67.5{\scriptsize$\pm$0.3} & 60.6{\scriptsize$\pm$0.6} & 52.6{\scriptsize$\pm$0.9} & 45.8{\scriptsize$\pm$1.5} & 33.6{\scriptsize$\pm$1.6} \\
+\midrule
+\multicolumn{6}{l}{\emph{DeiT-S} (teacher $79.83$)} \\
+Causal + LSQ + budget, ours (no refit) & \best{78.6}{\scriptsize$\pm$0.0} & 76.0{\scriptsize$\pm$0.2} & 69.9{\scriptsize$\pm$0.5} & 59.3{\scriptsize$\pm$2.5} & 51.3{\scriptsize$\pm$4.7} \\
+Causal + LSQ + budget + seq, ours & 78.4{\scriptsize$\pm$0.1} & 73.8{\scriptsize$\pm$0.4} & 57.8{\scriptsize$\pm$2.5} & 34.1{\scriptsize$\pm$5.9} & 23.1{\scriptsize$\pm$7.5} \\
+Causal + LSQ (global) & 74.8{\scriptsize$\pm$0.1} & 72.7{\scriptsize$\pm$0.1} & 70.1{\scriptsize$\pm$0.2} & 66.6{\scriptsize$\pm$0.1} & 61.4{\scriptsize$\pm$0.2} \\
+Causal + LSQ (uniform) & 76.2{\scriptsize$\pm$0.1} & 73.9{\scriptsize$\pm$0.2} & 71.0{\scriptsize$\pm$0.1} & 67.0{\scriptsize$\pm$0.2} & 60.9{\scriptsize$\pm$0.2} \\
+Act-variance + LSQ (global) & 77.9{\scriptsize$\pm$0.0} & \best{76.5}{\scriptsize$\pm$0.1} & \best{74.5}{\scriptsize$\pm$0.1} & \best{71.8}{\scriptsize$\pm$0.0} & \best{66.9}{\scriptsize$\pm$0.1} \\
+Act-variance + LSQ (global) + seq & 77.7{\scriptsize$\pm$0.1} & 76.2{\scriptsize$\pm$0.1} & 73.9{\scriptsize$\pm$0.1} & 70.3{\scriptsize$\pm$0.2} & 64.0{\scriptsize$\pm$0.2} \\
+Taylor-FO + LSQ (global) & 75.2{\scriptsize$\pm$0.2} & 73.2{\scriptsize$\pm$0.2} & 71.1{\scriptsize$\pm$0.2} & 68.1{\scriptsize$\pm$0.2} & 64.1{\scriptsize$\pm$0.4} \\
+ID (pivoted QR) + LSQ (uniform) & 77.0{\scriptsize$\pm$0.0} & 75.0{\scriptsize$\pm$0.1} & 72.6{\scriptsize$\pm$0.0} & 69.0{\scriptsize$\pm$0.1} & 62.6{\scriptsize$\pm$0.2} \\
+VBP$^{\dagger}$ (act.\ variance + mean-shift, global) & 77.2{\scriptsize$\pm$0.0} & 75.2{\scriptsize$\pm$0.1} & 72.0{\scriptsize$\pm$0.1} & 66.1{\scriptsize$\pm$0.1} & 54.5{\scriptsize$\pm$0.3} \\
+DVBP + OB$^2$C$^{\dagger}$ (global) & 77.9{\scriptsize$\pm$0.0} & 76.3{\scriptsize$\pm$0.0} & 74.1{\scriptsize$\pm$0.1} & 71.0{\scriptsize$\pm$0.1} & 66.1{\scriptsize$\pm$0.0} \\
+Causal + mean-shift + budget & 76.5{\scriptsize$\pm$0.1} & 70.0{\scriptsize$\pm$0.4} & 58.3{\scriptsize$\pm$2.1} & 45.1{\scriptsize$\pm$2.4} & 36.6{\scriptsize$\pm$5.7} \\
+\midrule
+\multicolumn{6}{l}{\emph{DeiT-B} (teacher $81.80$)} \\
+Causal + LSQ + budget, ours (no refit) & 81.7{\scriptsize$\pm$0.1} & 81.4{\scriptsize$\pm$0.1} & 80.0{\scriptsize$\pm$0.0} & 76.2{\scriptsize$\pm$0.3} & 63.6{\scriptsize$\pm$1.7} \\
+Causal + LSQ + budget + seq, ours & \best{81.8}{\scriptsize$\pm$0.0} & \best{81.6}{\scriptsize$\pm$0.0} & \best{80.4}{\scriptsize$\pm$0.1} & 76.5{\scriptsize$\pm$0.3} & 62.5{\scriptsize$\pm$1.7} \\
+Causal + LSQ (global) & 78.4{\scriptsize$\pm$0.2} & 76.9{\scriptsize$\pm$0.1} & 75.0{\scriptsize$\pm$0.0} & 72.8{\scriptsize$\pm$0.2} & 69.4{\scriptsize$\pm$0.2} \\
+Causal + LSQ (uniform) & 78.5{\scriptsize$\pm$0.2} & 76.6{\scriptsize$\pm$0.1} & 74.2{\scriptsize$\pm$0.1} & 71.3{\scriptsize$\pm$0.1} & 67.6{\scriptsize$\pm$0.2} \\
+Act-variance + LSQ (global) & 81.7{\scriptsize$\pm$0.0} & 81.2{\scriptsize$\pm$0.0} & 79.5{\scriptsize$\pm$0.0} & 76.0{\scriptsize$\pm$0.0} & 66.0{\scriptsize$\pm$0.1} \\
+Act-variance + LSQ (global) + seq & \best{81.8}{\scriptsize$\pm$0.0} & 81.5{\scriptsize$\pm$0.1} & 80.2{\scriptsize$\pm$0.1} & \best{77.6}{\scriptsize$\pm$0.2} & \best{71.1}{\scriptsize$\pm$0.2} \\
+Taylor-FO + LSQ (global) & 78.7{\scriptsize$\pm$0.1} & 77.3{\scriptsize$\pm$0.1} & 75.3{\scriptsize$\pm$0.3} & 73.3{\scriptsize$\pm$0.3} & 70.4{\scriptsize$\pm$0.2} \\
+ID (pivoted QR) + LSQ (uniform) & 79.1{\scriptsize$\pm$0.1} & 77.2{\scriptsize$\pm$0.0} & 74.9{\scriptsize$\pm$0.1} & 71.6{\scriptsize$\pm$0.2} & 67.2{\scriptsize$\pm$0.1} \\
+VBP$^{\dagger}$ (act.\ variance + mean-shift, global) & 81.2{\scriptsize$\pm$0.0} & 79.6{\scriptsize$\pm$0.1} & 76.6{\scriptsize$\pm$0.0} & 68.9{\scriptsize$\pm$0.2} & 50.6{\scriptsize$\pm$0.3} \\
+DVBP + OB$^2$C$^{\dagger}$ (global) & 81.7{\scriptsize$\pm$0.0} & 81.1{\scriptsize$\pm$0.1} & 79.4{\scriptsize$\pm$0.0} & 76.2{\scriptsize$\pm$0.1} & 70.4{\scriptsize$\pm$0.2} \\
+Causal + mean-shift + budget & 81.2{\scriptsize$\pm$0.1} & 80.0{\scriptsize$\pm$0.2} & 77.2{\scriptsize$\pm$0.2} & 69.0{\scriptsize$\pm$0.5} & 52.1{\scriptsize$\pm$0.4} \\
+\midrule
+\multicolumn{6}{l}{\emph{ViT-B/16} (teacher $81.07$)} \\
+Causal + LSQ + budget, ours (no refit) & \best{80.8}{\scriptsize$\pm$0.0} & \best{80.0}{\scriptsize$\pm$0.1} & \best{78.3}{\scriptsize$\pm$0.0} & 74.4{\scriptsize$\pm$0.1} & 64.7{\scriptsize$\pm$1.2} \\
+Causal + LSQ + budget + seq, ours & 80.7{\scriptsize$\pm$0.0} & 79.8{\scriptsize$\pm$0.0} & 77.5{\scriptsize$\pm$0.1} & 70.8{\scriptsize$\pm$0.2} & 52.4{\scriptsize$\pm$3.1} \\
+Causal + LSQ (global) & 80.7{\scriptsize$\pm$0.0} & 79.7{\scriptsize$\pm$0.1} & 77.9{\scriptsize$\pm$0.1} & \best{74.5}{\scriptsize$\pm$0.3} & 68.0{\scriptsize$\pm$0.6} \\
+Causal + LSQ (uniform) & 79.6{\scriptsize$\pm$0.1} & 78.0{\scriptsize$\pm$0.1} & 75.9{\scriptsize$\pm$0.1} & 73.0{\scriptsize$\pm$0.3} & 69.2{\scriptsize$\pm$0.2} \\
+Act-variance + LSQ (global) & 79.2{\scriptsize$\pm$0.0} & 77.9{\scriptsize$\pm$0.0} & 76.3{\scriptsize$\pm$0.0} & 73.9{\scriptsize$\pm$0.1} & 67.9{\scriptsize$\pm$0.0} \\
+Act-variance + LSQ (global) + seq & 79.0{\scriptsize$\pm$0.1} & 74.6{\scriptsize$\pm$0.0} & 71.1{\scriptsize$\pm$0.1} & 65.5{\scriptsize$\pm$0.3} & 56.9{\scriptsize$\pm$0.3} \\
+Taylor-FO + LSQ (global) & 80.1{\scriptsize$\pm$0.1} & 78.1{\scriptsize$\pm$0.2} & 75.8{\scriptsize$\pm$0.2} & 73.2{\scriptsize$\pm$0.1} & 69.8{\scriptsize$\pm$0.1} \\
+ID (pivoted QR) + LSQ (uniform) & 79.8{\scriptsize$\pm$0.0} & 78.3{\scriptsize$\pm$0.1} & 76.5{\scriptsize$\pm$0.0} & 74.2{\scriptsize$\pm$0.1} & 71.0{\scriptsize$\pm$0.1} \\
+VBP$^{\dagger}$ (act.\ variance + mean-shift, global) & 78.5{\scriptsize$\pm$0.0} & 74.3{\scriptsize$\pm$0.0} & 65.5{\scriptsize$\pm$0.1} & 58.6{\scriptsize$\pm$0.3} & 46.0{\scriptsize$\pm$0.1} \\
+DVBP + OB$^2$C$^{\dagger}$ (global) & 79.2{\scriptsize$\pm$0.0} & 77.7{\scriptsize$\pm$0.0} & 76.0{\scriptsize$\pm$0.0} & 73.9{\scriptsize$\pm$0.1} & \best{71.1}{\scriptsize$\pm$0.0} \\
+Causal + mean-shift + budget & 79.7{\scriptsize$\pm$0.1} & 76.9{\scriptsize$\pm$0.1} & 70.7{\scriptsize$\pm$0.4} & 56.4{\scriptsize$\pm$0.2} & 30.9{\scriptsize$\pm$1.0} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Vision transformers on ImageNet, FLOPs budgets (FLOPs reduction of the whole network, including attention): zero-shot top-1 accuracy (\%),
+mean $\pm$ std over 3 calibration seeds. Teachers: DeiT-T $72.13$, DeiT-S $79.83$, DeiT-B $81.80$, ViT-B/16 $81.07$. Rows and notation as in
+Table~\ref{tab:vit-mlp}. Bold: best mean per model and column among the rows shown. Source: [HPC] \texttt{summary.json}, groups
+\texttt{\{deit\_t,deit\_s,deit\_b,vit\_b\_16\}\textbar{}imagenet\textbar{}flops}.}
+\label{tab:vit-flops}
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccccc}
+\toprule
+& \multicolumn{3}{c}{DeiT-T} & \multicolumn{3}{c}{DeiT-S} & \multicolumn{3}{c}{DeiT-B} & \multicolumn{3}{c}{ViT-B/16} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Configuration & 20\% & 30\% & 40\% & 20\% & 30\% & 40\% & 20\% & 30\% & 40\% & 20\% & 30\% & 40\% \\
+\midrule
+Causal + LSQ + budget, ours (no refit) & 63.6{\scriptsize$\pm$0.1} & 52.5{\scriptsize$\pm$1.7} & 30.0{\scriptsize$\pm$2.3} & 74.8{\scriptsize$\pm$0.1} & 59.6{\scriptsize$\pm$2.5} & 47.3{\scriptsize$\pm$5.1} & 81.3{\scriptsize$\pm$0.0} & 77.7{\scriptsize$\pm$0.0} & 56.1{\scriptsize$\pm$1.2} & \best{79.9}{\scriptsize$\pm$0.1} & \best{75.9}{\scriptsize$\pm$0.1} & 60.3{\scriptsize$\pm$2.4} \\
+Causal + LSQ + budget + seq, ours & 61.4{\scriptsize$\pm$0.3} & 44.4{\scriptsize$\pm$4.8} & 18.8{\scriptsize$\pm$2.7} & 71.0{\scriptsize$\pm$0.4} & 34.6{\scriptsize$\pm$6.1} & 21.9{\scriptsize$\pm$7.6} & \best{81.5}{\scriptsize$\pm$0.1} & 78.1{\scriptsize$\pm$0.1} & 53.8{\scriptsize$\pm$0.4} & 79.6{\scriptsize$\pm$0.1} & 73.5{\scriptsize$\pm$0.0} & 44.9{\scriptsize$\pm$2.2} \\
+Causal + LSQ (global) & 64.6{\scriptsize$\pm$0.1} & 56.4{\scriptsize$\pm$0.4} & 38.1{\scriptsize$\pm$0.8} & 72.0{\scriptsize$\pm$0.1} & 66.8{\scriptsize$\pm$0.0} & 56.9{\scriptsize$\pm$0.3} & 76.6{\scriptsize$\pm$0.2} & 73.5{\scriptsize$\pm$0.1} & 67.9{\scriptsize$\pm$0.3} & 79.5{\scriptsize$\pm$0.1} & 75.7{\scriptsize$\pm$0.3} & 65.0{\scriptsize$\pm$0.5} \\
+Causal + LSQ (uniform) & 64.4{\scriptsize$\pm$0.1} & 53.1{\scriptsize$\pm$0.3} & 26.6{\scriptsize$\pm$0.3} & 73.1{\scriptsize$\pm$0.3} & 67.3{\scriptsize$\pm$0.3} & 55.8{\scriptsize$\pm$0.5} & 76.3{\scriptsize$\pm$0.0} & 72.2{\scriptsize$\pm$0.1} & 66.2{\scriptsize$\pm$0.3} & 77.7{\scriptsize$\pm$0.1} & 73.8{\scriptsize$\pm$0.2} & 67.7{\scriptsize$\pm$0.2} \\
+Act-variance + LSQ (global) & 65.3{\scriptsize$\pm$0.1} & 54.9{\scriptsize$\pm$0.3} & 32.4{\scriptsize$\pm$0.3} & \best{75.9}{\scriptsize$\pm$0.1} & \best{72.0}{\scriptsize$\pm$0.0} & \best{62.3}{\scriptsize$\pm$0.1} & 80.9{\scriptsize$\pm$0.0} & 77.3{\scriptsize$\pm$0.0} & 60.8{\scriptsize$\pm$0.1} & 77.6{\scriptsize$\pm$0.0} & 74.5{\scriptsize$\pm$0.0} & 65.8{\scriptsize$\pm$0.0} \\
+Act-variance + LSQ (global) + seq & \best{65.7}{\scriptsize$\pm$0.1} & 57.0{\scriptsize$\pm$0.1} & 36.3{\scriptsize$\pm$0.2} & 75.7{\scriptsize$\pm$0.1} & 70.5{\scriptsize$\pm$0.2} & 58.2{\scriptsize$\pm$0.3} & 81.4{\scriptsize$\pm$0.0} & \best{78.5}{\scriptsize$\pm$0.2} & 67.4{\scriptsize$\pm$0.1} & 74.1{\scriptsize$\pm$0.0} & 67.1{\scriptsize$\pm$0.2} & 54.2{\scriptsize$\pm$0.2} \\
+Taylor-FO + LSQ (global) & 64.9{\scriptsize$\pm$0.2} & \best{57.5}{\scriptsize$\pm$0.2} & \best{39.1}{\scriptsize$\pm$0.2} & 72.6{\scriptsize$\pm$0.2} & 68.2{\scriptsize$\pm$0.2} & 60.9{\scriptsize$\pm$0.3} & 77.0{\scriptsize$\pm$0.2} & 73.9{\scriptsize$\pm$0.3} & \best{69.3}{\scriptsize$\pm$0.1} & 77.8{\scriptsize$\pm$0.3} & 73.9{\scriptsize$\pm$0.2} & 68.4{\scriptsize$\pm$0.1} \\
+ID (pivoted QR) + LSQ (uniform) & 63.8{\scriptsize$\pm$0.1} & 51.1{\scriptsize$\pm$0.1} & 25.1{\scriptsize$\pm$0.2} & 74.3{\scriptsize$\pm$0.1} & 69.3{\scriptsize$\pm$0.1} & 57.2{\scriptsize$\pm$0.2} & 76.9{\scriptsize$\pm$0.1} & 72.5{\scriptsize$\pm$0.2} & 65.6{\scriptsize$\pm$0.1} & 78.1{\scriptsize$\pm$0.1} & 74.8{\scriptsize$\pm$0.1} & 69.7{\scriptsize$\pm$0.1} \\
+VBP$^{\dagger}$ (act.\ variance + mean-shift, global) & 61.4{\scriptsize$\pm$0.1} & 37.4{\scriptsize$\pm$0.4} & 13.4{\scriptsize$\pm$0.1} & 74.5{\scriptsize$\pm$0.0} & 66.5{\scriptsize$\pm$0.1} & 43.3{\scriptsize$\pm$0.4} & 79.2{\scriptsize$\pm$0.1} & 71.8{\scriptsize$\pm$0.1} & 42.5{\scriptsize$\pm$0.5} & 73.5{\scriptsize$\pm$0.0} & 60.3{\scriptsize$\pm$0.3} & 42.8{\scriptsize$\pm$0.1} \\
+DVBP + OB$^2$C$^{\dagger}$ (global) & 64.8{\scriptsize$\pm$0.1} & 54.0{\scriptsize$\pm$0.1} & 33.2{\scriptsize$\pm$0.2} & 75.7{\scriptsize$\pm$0.1} & 71.2{\scriptsize$\pm$0.1} & 62.2{\scriptsize$\pm$0.1} & 80.9{\scriptsize$\pm$0.0} & 77.3{\scriptsize$\pm$0.1} & 67.7{\scriptsize$\pm$0.2} & 77.7{\scriptsize$\pm$0.1} & 74.6{\scriptsize$\pm$0.0} & \best{69.8}{\scriptsize$\pm$0.1} \\
+Causal + mean-shift + budget & 55.0{\scriptsize$\pm$0.8} & 40.6{\scriptsize$\pm$1.2} & 19.7{\scriptsize$\pm$1.5} & 67.3{\scriptsize$\pm$0.2} & 45.5{\scriptsize$\pm$2.5} & 32.1{\scriptsize$\pm$5.6} & 79.9{\scriptsize$\pm$0.1} & 72.1{\scriptsize$\pm$0.1} & 43.5{\scriptsize$\pm$1.7} & 76.4{\scriptsize$\pm$0.2} & 61.6{\scriptsize$\pm$0.8} & 25.0{\scriptsize$\pm$3.4} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_vit_b_16_imagenet.png}\hfill
+  \includegraphics[width=0.49\textwidth]{fig_acc_vs_flops_deit_s_imagenet.png}
+  \caption{ViT-B/16 (left) and DeiT-S (right) under FLOPs budgets: zero-shot accuracy against FLOPs kept, mean $\pm1$ std over 3 calibration seeds
+  (dashed grey: teacher). Only the \emph{budgeted} rows are drawn: ours without (solid black) and with (dashed black) the sequential refit, and the
+  activation-variance and DVBP scores with our budget (overlapping). The global and uniform rows, which are better on DeiT-S, are in
+  Table~\ref{tab:vit-flops}.}
+  \label{fig:vit}
 \end{figure}
 
 \subsection{Ablations without the refit}
@@ -938,22 +1262,30 @@ On ResNet-56 the per-layer sensitivity profile dominates the cost ($243$\,s per 
 seconds, and CHIP scores take $82$\,s. Per configuration, the per-layer pipeline (repair, BatchNorm re-estimation and evaluation) takes about $2.5$\,s.
 LSQ repair plus sequential refit takes $9.9$\,s, and evaluation $1.1$\,s. On VGG-16 the profile takes $88$\,s and the repair plus refit $2.3$\,s.
 On ImageNet ResNet-50 the profile takes $1281$\,s, the causal scores $106$\,s and CHIP $2629$\,s. Repair plus refit takes $73$\,s per configuration, and evaluation on
-the 50k validation set $36$\,s [HPC \texttt{timings}].
+the 50k validation set $36$\,s [HPC \texttt{timings}]. On the transformers the causal scores dominate: $112$, $446$, $2244$ and $2245$\,s for
+DeiT-T, DeiT-S, DeiT-B and ViT-B/16. The sensitivity profile takes $28$--$172$\,s, the sequential refit $5$--$39$\,s per configuration, and
+evaluation $43$--$95$\,s [HPC \texttt{timings}].
 
 \section{Discussion}
 \label{sec:discussion}
 \paragraph{Roles of the components.} The results separate the pipeline into roles.
 \begin{itemize}
-  \item The \emph{repair} decides most of the zero-shot accuracy. The step from the original fold to per-layer LSQ is large, and the step from
+  \item The \emph{repair} decides most of the zero-shot accuracy. On CIFAR the step from the original fold to per-layer LSQ is large, and the step from
         per-layer LSQ to the sequential refit is larger still. The refit's gain grows with depth and compression, and it is largest on
         ResNet-56/CIFAR-100, where per-layer repair had collapsed.
   \item The \emph{budget} decides how many units each layer keeps. On CIFAR and on ImageNet ResNet-18 it matters most at high compression, with
-        and without the refit. On ImageNet ResNet-50 it is harmful. The single-layer KL-sensitivity profile is therefore not a reliable
-        allocator for every architecture.
+        and without the refit. On ImageNet ResNet-50 it was harmful until the BatchNorm-induced profile offset was removed. With the correction
+        it is the largest single factor there (up to $26.4$ points over the original budget). On transformers it helps on ViT-B/16 and DeiT-B at
+        moderate ratios and hurts at high ratios. In every failure we diagnosed, an additive model of isolated-layer profiles starved a few layers.
+        The allocator, more than the sensitivity measure, is the weak point.
   \item The \emph{selection rule} ranks units within a layer. Under per-layer LSQ, the causal score was the most reliable of the criteria on
         ResNets. Under the refit, it is one of six roughly equivalent rules (causal, L1-norm, ThiNet, Taylor-FO, FPGM, ID). ThiNet, which selects for
         reconstruction error, is the most consistent at CIFAR-100 and ImageNet ResNet-50 high reduction.
 \end{itemize}
+On transformers the repair is again the most robust component: LSQ beats mean-shift compensation in every setting. The selection rule matters more
+there than under the CNN refit (Taylor-FO and activation variance with global allocation lead on DeiT-T/S), and the sequential refit is not a
+reliable improvement.
+
 Clustering, which the original framework used to keep kept units diverse, is unnecessary. One explanation is self-repair:
 a unit duplicated by a kept unit receives a low causal score, because the duplicate compensates for its ablation. LSQ then
 reconstructs any remaining redundancy from all survivors. We have not tested this explanation directly.
@@ -961,7 +1293,8 @@ reconstructs any remaining redundancy from all survivors. We have not tested thi
 \paragraph{Why the refit helps most on ResNets.} On ResNet-56 the per-layer repair cannot correct the drift that
 accumulates along a 27-block residual stream. Recalibrating BatchNorm partly hides that drift. The refit matches each block's
 output to the teacher's and keeps the teacher's normalisation statistics. This is consistent with two observations: the refit's
-gain is largest on the deep, narrow ResNet-56, and the stream target matters most there at $70\%$ [LOCAL]. It also explains why the refit
+gain is largest on the deep, narrow ResNet-56, and the stream target matters most there at $70\%$ [LOCAL]. On ResNet-50 the refit's gain disappears once
+the budget no longer starves layers (Section~\ref{sec:results-r50}), so part of what it corrected there was the allocation, not accumulated drift. It also explains why the refit
 makes the selection rule matter less. A refit layer is fitted to reproduce the teacher's output from whatever units survive, so a weaker
 selection is partly compensated downstream.
 
@@ -974,17 +1307,29 @@ The refit is not uniformly better for certification, though: at light compressio
 \section{Limitations}
 \label{sec:limitations}
 \begin{itemize}
-  \item \textbf{The sensitivity budget fails on ImageNet ResNet-50.} With the budget, every selection rule is below its uniform-ratio counterpart at
-        every target except one (HRank with the refit at $44\%$), by up to $13.4$ points for ours with the refit (at $63\%$, vs.\ the causal uniform-ratio variant) [D]. The refit also slightly lowers uniform-ratio
-        accuracy at $44$ and $54\%$ reduction. A diagnosis is in progress, and until it is done the budget should not be used on bottleneck ResNets without
-        checking it against a uniform ratio.
+  \item \textbf{CIFAR not re-run with the corrected budget.} All CIFAR, MLP and ImageNet ResNet-18 numbers use the original budget, and the
+        floor/minimum-keep options are off by default in the code. Offline, the correction changes some CIFAR allocations, so its effect on
+        those results is unknown. Re-running CIFAR with the correction is pending.
+  \item \textbf{The corrected budget is a heuristic.} The floor is estimated as the smallest profiled KL at the largest keep ratio below one,
+        not measured (we did not profile BatchNorm re-estimation alone at keep $1$), and the minimum keep of $0.3$ is a guard chosen from the ResNet-50
+        diagnosis. Only the causal-score configurations were re-run with it on ResNet-50, so the other selection rules' budgeted rows still use the
+        original budget. With the original budget, every rule is below its uniform-ratio counterpart on ResNet-50 at every target except one (HRank with the
+        refit at $44\%$).
+  \item \textbf{Transformer budget fix pending.} On the transformers our budgeted rows are the original budget and are unstable at high ratios. The
+        minimum-keep runs on ImageNet are pending; the offline replay predicts less starvation, not that the budget will match global rankings on DeiT-T/S.
+  \item \textbf{The sequential refit on transformers.} It lowers accuracy on DeiT-S and ViT-B/16 and on most budgeted rows. Our overfitting hypothesis
+        (2048 refit images, chiefly the 1000-way classifier) is supported only by a CIFAR-based proxy and does not explain DeiT-B; runs with more
+        refit images and without the classifier refit are pending. The refit should not be used on transformers until then.
   \item \textbf{Single seed on ImageNet ResNet-18}, and only the main suite (no other selection rules). The ResNet-50 seeds vary only the calibration subset, not the teacher.
   \item \textbf{No fine-tuning with the refit.} The KD20 results (Section~\ref{sec:results-kd}) and the ablations (Table~\ref{tab:ablations}) use the pipeline without the refit.
         Whether the refit's zero-shot gain survives fine-tuning is untested.
   \item \textbf{No fine-tuned state-of-the-art comparison.} Fine-tuning uses only 20 epochs; published fine-tuned results use 200--480 epochs.
         Our zero-shot and KD20 numbers are below published fine-tuned ResNet-56 results, and we make no fine-tuned SOTA claim.
-  \item \textbf{Transformers not yet evaluated.} Experiments on transformer models are in progress. All conclusions here are for CNNs and MLPs.
-  \item \textbf{Re-implemented baselines.} The selection rules are re-implemented inside our pipeline. The FLOPs-budget DeepAbstract rows use only its clustering
+  \item \textbf{Transformer scope.} We prune only MLP neurons (no attention heads), on four ImageNet classifiers, with one teacher each and three
+        calibration seeds. Swin, ConvNeXt and language models are not evaluated.
+  \item \textbf{Re-implemented baselines.} The selection rules are re-implemented inside our pipeline. VBP and DVBP with OB$^2$C are re-implemented from
+        the papers' text without their code. Our DVBP rows include a ridge that OB$^2$C does not have, and we pool statistics over all tokens including the
+        class token. We do not compare with their published numbers. The FLOPs-budget DeepAbstract rows use only its clustering
         as a selector. Complete zero-shot methods (Chee et al.'s ID with low-rank factors, SNP, Neuron Merging) have not been reproduced end to end.
         Published numbers are quoted with their own teachers.
   \item \textbf{Statistics.} Three seeds give limited power, and most differences between the top selection rules are below one standard deviation.
