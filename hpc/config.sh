@@ -88,11 +88,14 @@ TIME_seqablations=${TIME_seqablations:-04:00:00}; MEM_seqablations=${MEM_seqabla
 # suite.json (--sens_from), else are recomputed (the bulk of the 2-day imagenet limit). UNMEASURED estimates:
 # main ~10-15 rows / baselines ~25 rows x ~5 min = 1-3 h; 1-12:00:00 leaves room for re-profiling.
 TIME_seqimagenet=${TIME_seqimagenet:-1-12:00:00}; MEM_seqimagenet=${MEM_seqimagenet:-60G}; CPUS_seqimagenet=${CPUS_seqimagenet:-12}
+# seqimagenet_fix: 18 tasks (ResNet-50 seeds 0-2 x fixA/B/C x {no seq, seq}), 9 budget rows each, profiles reused;
+# UNMEASURED ~1-2 h per task (re-profiling, if the source suite.json is missing, adds ~1 h)
+TIME_seqimagenet_fix=${TIME_seqimagenet_fix:-12:00:00}; MEM_seqimagenet_fix=${MEM_seqimagenet_fix:-60G}; CPUS_seqimagenet_fix=${CPUS_seqimagenet_fix:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
 # Opt-in phases (not in PHASES, so a bare submit_all.sh doesn't resubmit them): seqmain seqbaselines seqablations
-# seqimagenet
+# seqimagenet seqimagenet_fix
 DEPENDS_main="teachers"
 DEPENDS_baselines="teachers"
 DEPENDS_ablations="teachers"
@@ -105,3 +108,4 @@ DEPENDS_seqablations=""
 # submitted together with imagenet (hpc/imagenet_run.sh --submit) the seq runs wait for it, so --sens_from finds
 # the profiles; afterok means a failed imagenet task holds them (scancel or resubmit with --phase seqimagenet)
 DEPENDS_seqimagenet="imagenet"
+DEPENDS_seqimagenet_fix=""   # the imagenet profiles (--sens_from) already exist on the cluster

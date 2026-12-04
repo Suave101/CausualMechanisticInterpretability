@@ -144,6 +144,10 @@ def build_parser():
     p.add_argument("--bn_recal", default="full", choices=["full", "mean", "none"])
     p.add_argument("--budget_objective", default="kl", choices=["kl", "acc"])
     p.add_argument("--allocator", default="greedy", choices=["greedy", "dp"])
+    p.add_argument("--budget_floor", default="none", choices=["none", "auto"],
+                   help="sensitivity budget: subtract the layer-independent offset of the profiles (BN re-estimation floor, explore_results/R50_BUDGET.md) before allocating; none = paper behaviour")
+    p.add_argument("--budget_min_keep", type=float, default=0.0,
+                   help="sensitivity budget: per-layer keep-ratio floor (max prune 1 - x); 0 = paper behaviour")
     p.add_argument("--seq_refit", default="none", choices=["none", "consumers", "all"],
                    help="sequential (error-propagating) LSQ refit after the repair (src/utils/seqlsq.py); "
                         "none = paper behaviour")
@@ -312,6 +316,8 @@ def run_suite(args):
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
     if args.seq_refit != "none":  # only recorded when used, so earlier result files still resume
         run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, S(args.seq_samples, 64), args.seq_bn]
+    if args.budget_floor != "none" or args.budget_min_keep > 0:  # recorded only when used (resume)
+        run_config["budget_fix"] = [args.budget_floor, args.budget_min_keep]
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
              "budget_metric": args.budget_metric, "teacher_acc": teacher_acc, "teacher_macs": cost.full["macs"],
              "teacher_params": cost.full["params"], "config": run_config, "results": [], "sensitivity": {},
@@ -504,7 +510,8 @@ def run_suite(args):
         if budget == "uniform":
             return BUD.uniform_counts(cost, args.budget_metric, target)
         fn = BUD.dp_counts if allocator == "dp" else BUD.greedy_counts
-        return fn(cost, args.budget_metric, target, sens)
+        return fn(cost, args.budget_metric, target, sens,
+                  floor=None if args.budget_floor == "none" else args.budget_floor, min_keep=args.budget_min_keep)
 
     def fill_to_counts(kept, counts, fallback):
         """Top up selections that returned fewer than k units (empty clusters, dead units) by `fallback` score."""

@@ -13,6 +13,16 @@ Allocators (all return {layer: kept count}):
   dp_counts           SPDY-style dynamic program over the keep-ratio grid with additive per-layer MAC
                       costs (exact for MLP/ResNet-internal layers, a first-order approximation where two
                       consecutive layers are both pruned, as in VGG), followed by the same exact correction.
+Profile conditioning (`condition_sensitivity`; both allocators take `floor` and `min_keep`, defaults = off):
+  floor     subtract the layer-independent offset of the profiles before allocating. Every profiled point
+            re-estimates all BN statistics (bn_recal full) from a few calibration batches, so on a pretrained
+            ImageNet teacher KL(keep 0.9) is already ~0.02 in every layer (65% of KL(0.5) on ResNet-50; on CIFAR
+            the offset is 10-100x smaller in absolute terms); keep 1.0 is not profiled and stored as 0, so the first
+            cut of every layer looks expensive and the greedy deepens a few already-cut layers instead
+            (explore_results/R50_BUDGET.md). "auto" = min over layers of the loss at the largest profiled keep < 1;
+            a float is used as is. Losses are clipped at 0.
+  min_keep  per-layer keep-ratio floor (max prune 1 - min_keep): grid points below it are not offered, so no
+            layer is starved by the additive isolated-layer model (it ignores compounding across layers).
 Every FLOPs plan is finished by `match_flops`, which hits the target within `tol` (default 0.5%) of the
 unpruned MACs whenever one channel of granularity allows it.
 """
@@ -87,6 +97,32 @@ def uniform_counts(cost_model, metric, target, tol=0.005):
     return match_flops(cost_model, best, goal, layers, tol=tol)
 
 
+def sensitivity_floor(sensitivity, layers=None):
+    """min over layers of the loss at the largest profiled keep ratio < 1 (the BN-recalibration offset)."""
+    vals = []
+    for l, losses in sensitivity.items():
+        if layers is not None and l not in layers:
+            continue
+        sub = [r for r in losses if r < 1.0]
+        if sub:
+            vals.append(losses[max(sub)])
+    return max(0.0, min(vals)) if vals else 0.0
+
+
+def condition_sensitivity(sensitivity, floor=None, min_keep=0.0, layers=None):
+    """Profiles with the offset `floor` (None/0: off, "auto": sensitivity_floor, float) removed and the keep
+    ratios below `min_keep` dropped. Keep 1.0 stays 0. Returns a new {layer: {keep: loss}}."""
+    if floor == "auto":
+        floor = sensitivity_floor(sensitivity, layers)
+    floor = float(floor or 0.0)
+    out = {}
+    for l, losses in sensitivity.items():
+        c = {r: (0.0 if r >= 1.0 else max(0.0, v - floor)) for r, v in losses.items()
+             if r >= 1.0 or r >= min_keep - 1e-9}
+        out[l] = c
+    return out
+
+
 def _monotone_curves(sensitivity, layers):
     curves = {}
     for l in layers:
@@ -102,10 +138,12 @@ def _monotone_curves(sensitivity, layers):
     return curves
 
 
-def greedy_counts(cost_model, metric, target, sensitivity, tol=0.005):
+def greedy_counts(cost_model, metric, target, sensitivity, tol=0.005, floor=None, min_keep=0.0):
     """Sensitivity budget (generalizes CausalRestructuringMethod.allocate_layer_budget to FLOPs)."""
     sizes = cost_model.sizes
     layers = [l for l in prunable_layers(cost_model, metric) if l in sensitivity]
+    if floor or min_keep:
+        sensitivity = condition_sensitivity(sensitivity, floor, min_keep, layers)
     curves = _monotone_curves(sensitivity, layers)
     pos = {l: 0 for l in layers}
     counts = {l: sizes[l] for l in layers}
@@ -159,10 +197,12 @@ def greedy_counts(cost_model, metric, target, sensitivity, tol=0.005):
     return counts
 
 
-def dp_counts(cost_model, metric, target, sensitivity, bins=2000, tol=0.005):
+def dp_counts(cost_model, metric, target, sensitivity, bins=2000, tol=0.005, floor=None, min_keep=0.0):
     """SPDY-style DP: minimize sum_l loss_l(r_l) s.t. sum_l cost_l(r_l) <= budget over the keep grid."""
     sizes = cost_model.sizes
     layers = [l for l in prunable_layers(cost_model, metric) if l in sensitivity]
+    if floor or min_keep:
+        sensitivity = condition_sensitivity(sensitivity, floor, min_keep, layers)
     curves = _monotone_curves(sensitivity, layers)
     full_counts = {l: sizes[l] for l in layers}
     if metric == "units":

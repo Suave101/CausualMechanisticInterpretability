@@ -11,6 +11,7 @@ suite.json. Variants are given as comma-separated key=value strings, e.g.
 
 keys: sel     causal | kl | id | thinet | random | hybrid<a> (a*causal-rank + (1-a)*id-rank per layer)
       budget  uniform | sens ;  alloc greedy | dp ;  sensobj kl | acc
+      floor   none | auto (subtract the profiles' BN-recal offset) ;  mink  per-layer min keep ratio (default 0)
       repair  lsq | none (per-layer teacher-statistics LSQ, as in the suite)
       seq     none | cons | all  (sequential LSQ refit, src/utils/seqlsq.py) ; tgt local | stream
       sridge  ridge of the sequential refit (default 1e-3) ; ncal  calibration images for it (default 2048)
@@ -38,7 +39,7 @@ from src.utils.repro import seed_all, set_deterministic, file_digest
 from src.utils.seqlsq import sequential_refit
 
 DEFAULT = dict(sel="causal", budget="sens", alloc="greedy", sensobj="kl", repair="lsq", seq="none", tgt="local",
-               sridge="1e-3", ncal="2048", bn="full", iters="1")
+               sridge="1e-3", ncal="2048", bn="full", iters="1", floor="none", mink="0")
 
 
 def parse_variant(s):
@@ -198,7 +199,8 @@ def main():
             counts = BUD.uniform_counts(cost, "flops", target)
         else:
             fn = BUD.dp_counts if v["alloc"] == "dp" else BUD.greedy_counts
-            counts = fn(cost, "flops", target, sens)
+            counts = fn(cost, "flops", target, sens, floor=None if v["floor"] == "none" else v["floor"],
+                        min_keep=float(v["mink"]))
         iters = int(v["iters"])
         if iters <= 1:
             kept = SEL.topk_per_layer(get_scores(v["sel"]), sizes, counts)
