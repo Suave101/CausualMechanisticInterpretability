@@ -1,0 +1,83 @@
+=== 2026-12-03T23:24:11-05:00 job 309997_18 (310420) on gpu05 restart=0
+=== git b42950d894374ad33685e217cf7dbaf291f4d19d 78 dirty files
+=== plan hpc/plans/vit.txt line 18
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_b --dataset imagenet --seed 2 --suite vit --budget_metric flops --targets 20 30 40 --imagenet_calib 8192 --calib_samples 8192 --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Thu Dec  3 23:24:11 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   48C    P0             52W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[    128s] deit_b_imagenet_seed2: teacher test acc 81.80% (deit_fb); 17563.8M MACs, 86.568M params, 12/24 prunable layers
+[    133s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c8192 (12 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (46080 units)...
+ablation scores (fast):   0%|          | 0/13 [00:00<?, ?block/s]ablation scores (fast):  15%|█▌        | 2/13 [05:35<30:43, 167.59s/block]ablation scores (fast):  23%|██▎       | 3/13 [10:45<37:48, 226.87s/block]ablation scores (fast):  31%|███       | 4/13 [15:26<37:04, 247.17s/block]ablation scores (fast):  38%|███▊      | 5/13 [19:40<33:17, 249.66s/block]ablation scores (fast):  46%|████▌     | 6/13 [23:27<28:15, 242.22s/block]ablation scores (fast):  54%|█████▍    | 7/13 [26:48<22:53, 228.84s/block]ablation scores (fast):  62%|██████▏   | 8/13 [29:40<17:35, 211.08s/block]ablation scores (fast):  69%|██████▉   | 9/13 [32:06<12:43, 190.83s/block]ablation scores (fast):  77%|███████▋  | 10/13 [34:05<08:26, 168.77s/block]ablation scores (fast):  85%|████████▍ | 11/13 [35:38<04:51, 145.54s/block]ablation scores (fast):  92%|█████████▏| 12/13 [36:43<02:01, 121.09s/block]ablation scores (fast): 100%|██████████| 13/13 [37:21<00:00, 95.94s/block] ablation scores (fast): 100%|██████████| 13/13 [37:21<00:00, 172.40s/block]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/deit_b_imagenet_seed2_deit_fb_p256_int_causal_cache_fp32.pt
+[   2705s] Causal + LSQ + budget (s=1)                   20.0 -> acc 81.29 agr 95.29 | kept  74.8% FLOPs  80.0% params  79.4%
+[   2797s] Causal + LSQ + budget (s=1)                   30.0 -> acc 77.70 agr 87.49 | kept  62.2% FLOPs  70.0% params  69.1%
+[   2876s] Causal + LSQ + budget (s=1)                   40.0 -> acc 56.69 agr 60.87 | kept  49.6% FLOPs  60.0% params  58.8%
+[   2981s] Causal + LSQ (global)                         20.0 -> acc 76.73 agr 86.86 | kept  74.8% FLOPs  80.0% params  79.4%
+[   3073s] Causal + LSQ (global)                         30.0 -> acc 73.50 agr 81.88 | kept  62.2% FLOPs  70.0% params  69.1%
+[   3153s] Causal + LSQ (global)                         40.0 -> acc 67.74 agr 74.38 | kept  49.6% FLOPs  60.0% params  58.8%
+[   3258s] Top-score + LSQ (uniform)                     20.0 -> acc 76.25 agr 86.37 | kept  74.8% FLOPs  80.0% params  79.4%
+[   3348s] Top-score + LSQ (uniform)                     30.0 -> acc 72.16 agr 80.26 | kept  62.2% FLOPs  70.0% params  69.1%
+[   3427s] Top-score + LSQ (uniform)                     40.0 -> acc 65.96 agr 72.11 | kept  49.6% FLOPs  60.0% params  58.8%
+[   3530s] Causal + mask + budget                        20.0 -> acc 73.20 agr 79.86 | kept  74.8% FLOPs  80.0% params  79.4%
+[   3622s] Causal + mask + budget                        30.0 -> acc 31.03 agr 32.76 | kept  62.2% FLOPs  70.0% params  69.1%
+[   3701s] Causal + mask + budget                        40.0 -> acc  1.21 agr  1.27 | kept  49.6% FLOPs  60.0% params  58.8%
+[   3805s] VBP (Act-variance + mean-shift, global)       20.0 -> acc 79.27 agr 88.64 | kept  74.8% FLOPs  80.0% params  79.4%
+[   3897s] VBP (Act-variance + mean-shift, global)       30.0 -> acc 71.66 agr 78.26 | kept  62.2% FLOPs  70.0% params  69.1%
+[   3978s] VBP (Act-variance + mean-shift, global)       40.0 -> acc 42.13 agr 44.58 | kept  49.6% FLOPs  60.0% params  58.8%
+[   4083s] DVBP + OB2C (denoised var + LSQ, global)      20.0 -> acc 80.88 agr 93.77 | kept  74.8% FLOPs  80.0% params  79.4%
+[   4175s] DVBP + OB2C (denoised var + LSQ, global)      30.0 -> acc 77.29 agr 86.89 | kept  62.2% FLOPs  70.0% params  69.1%
+[   4256s] DVBP + OB2C (denoised var + LSQ, global)      40.0 -> acc 67.91 agr 74.20 | kept  49.6% FLOPs  60.0% params  58.8%
+[   4361s] Act-variance + LSQ (global)                   20.0 -> acc 80.97 agr 93.72 | kept  74.8% FLOPs  80.0% params  79.4%
+[   4452s] Act-variance + LSQ (global)                   30.0 -> acc 77.31 agr 86.49 | kept  62.2% FLOPs  70.0% params  69.1%
+[   4533s] Act-variance + LSQ (global)                   40.0 -> acc 60.82 agr 65.67 | kept  49.6% FLOPs  60.0% params  58.8%
+[   4635s] Act-variance + LSQ (budget)                   20.0 -> acc 81.40 agr 94.99 | kept  74.8% FLOPs  80.0% params  79.4%
+[   4726s] Act-variance + LSQ (budget)                   30.0 -> acc 77.86 agr 87.36 | kept  62.2% FLOPs  70.0% params  69.1%
+[   4805s] Act-variance + LSQ (budget)                   40.0 -> acc 57.23 agr 61.24 | kept  49.6% FLOPs  60.0% params  58.8%
+[   4908s] DVBP score + LSQ (budget)                     20.0 -> acc 81.41 agr 94.97 | kept  74.8% FLOPs  80.0% params  79.4%
+[   5000s] DVBP score + LSQ (budget)                     30.0 -> acc 77.89 agr 87.43 | kept  62.2% FLOPs  70.0% params  69.1%
+[   5080s] DVBP score + LSQ (budget)                     40.0 -> acc 57.40 agr 61.41 | kept  49.6% FLOPs  60.0% params  58.8%
+[   5183s] Causal + mean-shift + budget                  20.0 -> acc 79.93 agr 90.44 | kept  74.8% FLOPs  80.0% params  79.4%
+[   5275s] Causal + mean-shift + budget                  30.0 -> acc 72.17 agr 79.05 | kept  62.2% FLOPs  70.0% params  69.1%
+[   5355s] Causal + mean-shift + budget                  40.0 -> acc 44.35 agr 46.94 | kept  49.6% FLOPs  60.0% params  58.8%
+[   5459s] L1-norm + mask (global)                       20.0 -> acc 20.49 agr 21.34 | kept  74.8% FLOPs  80.0% params  79.4%
+[   5551s] L1-norm + mask (global)                       30.0 -> acc  0.51 agr  0.55 | kept  62.2% FLOPs  70.0% params  69.1%
+[   5631s] L1-norm + mask (global)                       40.0 -> acc  0.14 agr  0.15 | kept  49.6% FLOPs  60.0% params  58.8%
+[   5736s] L1-norm + LSQ (uniform)                       20.0 -> acc 78.45 agr 86.92 | kept  74.8% FLOPs  80.0% params  79.4%
+[   5827s] L1-norm + LSQ (uniform)                       30.0 -> acc 74.16 agr 80.53 | kept  62.2% FLOPs  70.0% params  69.1%
+[   5907s] L1-norm + LSQ (uniform)                       40.0 -> acc 65.35 agr 69.99 | kept  49.6% FLOPs  60.0% params  58.8%
+/home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/lib/python3.12/site-packages/torch/autograd/graph.py:823: UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm. To explicitly enable determinism call torch.use_deterministic_algorithms(True, warn_only=False). (Triggered internally at /pytorch/aten/src/ATen/native/transformers/cuda/attention_backward.cu:683.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[   6018s] Taylor-FO + mask (global)                     20.0 -> acc 72.12 agr 80.02 | kept  74.8% FLOPs  80.0% params  79.4%
+[   6111s] Taylor-FO + mask (global)                     30.0 -> acc 62.25 agr 67.75 | kept  62.2% FLOPs  70.0% params  69.1%
+[   6191s] Taylor-FO + mask (global)                     40.0 -> acc 35.74 agr 38.25 | kept  49.6% FLOPs  60.0% params  58.8%
+[   6296s] Taylor-FO + LSQ (global)                      20.0 -> acc 77.13 agr 87.89 | kept  74.8% FLOPs  80.0% params  79.4%
+[   6388s] Taylor-FO + LSQ (global)                      30.0 -> acc 74.15 agr 82.53 | kept  62.2% FLOPs  70.0% params  69.1%
+[   6469s] Taylor-FO + LSQ (global)                      40.0 -> acc 69.38 agr 76.03 | kept  49.6% FLOPs  60.0% params  58.8%
+[   6574s] Random + LSQ (uniform)                        20.0 -> acc 76.99 agr 85.48 | kept  74.8% FLOPs  80.0% params  79.4%
+[   6666s] Random + LSQ (uniform)                        30.0 -> acc 71.79 agr 78.25 | kept  62.2% FLOPs  70.0% params  69.1%
+[   6746s] Random + LSQ (uniform)                        40.0 -> acc 63.05 agr 67.62 | kept  49.6% FLOPs  60.0% params  58.8%
+[   6876s] ID (QR) + LSQ (uniform)                       20.0 -> acc 76.84 agr 86.85 | kept  74.8% FLOPs  80.0% params  79.4%
+[   6966s] ID (QR) + LSQ (uniform)                       30.0 -> acc 72.43 agr 80.08 | kept  62.2% FLOPs  70.0% params  69.1%
+[   7046s] ID (QR) + LSQ (uniform)                       40.0 -> acc 65.63 agr 71.28 | kept  49.6% FLOPs  60.0% params  58.8%
+[   7047s] done; results in results/deit_b_imagenet_seed2/vit_flops
+=== 2026-12-04T01:21:51-05:00 exit code 0

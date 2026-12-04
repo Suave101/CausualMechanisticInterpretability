@@ -1,0 +1,36 @@
+=== 2026-12-03T22:05:52-05:00 job 309999_18 (309999) on gpu05 restart=0
+=== git b42950d894374ad33685e217cf7dbaf291f4d19d 66 dirty files
+=== plan hpc/plans/seqimagenet_fix.txt line 18
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 2 --suite main --budget_metric flops --targets 44 54 63 --main_configs ours s03 budget --budget_floor auto --budget_min_keep 0.3 --allocator dp --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp --out_dir results/tv_resnet50_imagenet_seed2/main_flops_seq_fixC --sens_from results/tv_resnet50_imagenet_seed2/main_flops/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Thu Dec  3 22:05:52 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:81:00.0 Off |                    0 |
+| N/A   45C    P0             51W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 2, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 4096}
+[     40s] tv_resnet50_imagenet_seed2: teacher test acc 76.15% (tv_IMAGENET1K_V1); 4089.2M MACs, 25.557M params, 32/49 prunable layers
+[     40s] resuming: 5 results already in results/tv_resnet50_imagenet_seed2/main_flops_seq_fixC/suite.json
+[     40s] --sens_from results/tv_resnet50_imagenet_seed2/main_flops/suite.json: reused 0 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/tv_resnet50_imagenet_seed2_tv_IMAGENET1K_V1_p256_int_causal_cache_fp32.pt
+[    161s] Causal + LSQ + budget (s=0.3)                 63.0 -> acc 23.35 agr 25.04 | kept  81.4% FLOPs  37.5% params  45.1%
+[    272s] Causal + budget                               44.0 -> acc 59.11 agr 66.17 | kept  89.5% FLOPs  56.5% params  69.9%
+[    385s] Causal + budget                               54.0 -> acc 39.48 agr 43.09 | kept  85.7% FLOPs  46.5% params  57.2%
+[    496s] Causal + budget                               63.0 -> acc 21.69 agr 23.31 | kept  81.7% FLOPs  37.5% params  46.5%
+[    496s] done; results in results/tv_resnet50_imagenet_seed2/main_flops_seq_fixC
+=== 2026-12-03T22:14:19-05:00 exit code 0

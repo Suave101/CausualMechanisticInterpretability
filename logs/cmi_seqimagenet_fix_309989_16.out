@@ -1,0 +1,40 @@
+=== 2026-12-03T21:51:52-05:00 job 309989_16 (310371) on gpu06 restart=0
+=== git b42950d894374ad33685e217cf7dbaf291f4d19d 36 dirty files
+=== plan hpc/plans/seqimagenet_fix.txt line 16
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 2 --suite main --budget_metric flops --targets 44 54 63 --main_configs ours s03 budget --budget_floor auto --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp --out_dir results/tv_resnet50_imagenet_seed2/main_flops_seq_fixB --sens_from results/tv_resnet50_imagenet_seed2/main_flops/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Thu Dec  3 21:51:52 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:41:00.0 Off |                    0 |
+| N/A   43C    P0             53W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 2, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 4096}
+[     40s] tv_resnet50_imagenet_seed2: teacher test acc 76.15% (tv_IMAGENET1K_V1); 4089.2M MACs, 25.557M params, 32/49 prunable layers
+[     40s] --sens_from results/tv_resnet50_imagenet_seed2/main_flops/suite.json: reused 96 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/tv_resnet50_imagenet_seed2_tv_IMAGENET1K_V1_p256_int_causal_cache_fp32.pt
+[    162s] Causal + LSQ + budget (s=1)                   44.0 -> acc 64.65 agr 73.45 | kept  90.9% FLOPs  56.0% params  79.4%
+[    271s] Causal + LSQ + budget (s=1)                   54.0 -> acc 50.22 agr 55.29 | kept  87.2% FLOPs  46.0% params  68.9%
+[    381s] Causal + LSQ + budget (s=1)                   63.0 -> acc 31.95 agr 34.74 | kept  83.0% FLOPs  37.0% params  55.2%
+[    489s] Causal + LSQ + budget (s=0.3)                 44.0 -> acc 58.74 agr 65.63 | kept  90.5% FLOPs  56.0% params  77.2%
+[    599s] Causal + LSQ + budget (s=0.3)                 54.0 -> acc 39.23 agr 42.72 | kept  86.3% FLOPs  46.0% params  63.0%
+[    708s] Causal + LSQ + budget (s=0.3)                 63.0 -> acc 21.83 agr 23.53 | kept  83.0% FLOPs  37.0% params  53.7%
+[    821s] Causal + budget                               44.0 -> acc 59.41 agr 66.60 | kept  90.5% FLOPs  56.0% params  77.1%
+[    932s] Causal + budget                               54.0 -> acc 37.83 agr 41.11 | kept  86.8% FLOPs  46.0% params  65.7%
+[   1043s] Causal + budget                               63.0 -> acc 18.58 agr 19.88 | kept  83.0% FLOPs  37.0% params  55.1%
+[   1044s] done; results in results/tv_resnet50_imagenet_seed2/main_flops_seq_fixB
+=== 2026-12-03T22:09:29-05:00 exit code 0

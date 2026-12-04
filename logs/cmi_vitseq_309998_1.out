@@ -1,0 +1,91 @@
+=== 2026-12-04T04:16:32-05:00 job 309998_1 (310441) on gpu05 restart=0
+=== git b42950d894374ad33685e217cf7dbaf291f4d19d 98 dirty files
+=== plan hpc/plans/vitseq.txt line 1
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_t --dataset imagenet --seed 0 --suite vit --budget_metric mlp --targets 20 30 40 50 60 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours causal_global causal_uniform vbp dvbp actvar_lsq actvar_sens dvbp_sens l1 taylor random id --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --out_dir results/deit_t_imagenet_seed0/vit_mlp_seq --sens_from results/deit_t_imagenet_seed0/vit_mlp/suite.json --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Fri Dec  4 04:16:32 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   33C    P0             47W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[     47s] deit_t_imagenet_seed0: teacher test acc 72.13% (deit_fb); 1253.7M MACs, 5.717M params, 12/24 prunable layers
+[     47s] --sens_from results/deit_t_imagenet_seed0/vit_mlp/suite.json: reused 12 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/deit_t_imagenet_seed0_deit_fb_p256_int_causal_cache_fp32.pt
+[    117s] Causal + LSQ + budget (s=1)                   20.0 -> acc 69.86 agr 87.45 | kept  84.0% FLOPs  88.9% params  87.6%
+[    166s] Causal + LSQ + budget (s=1)                   30.0 -> acc 65.40 agr 78.37 | kept  76.0% FLOPs  83.3% params  81.4%
+[    215s] Causal + LSQ + budget (s=1)                   40.0 -> acc 57.82 agr 67.15 | kept  68.0% FLOPs  77.8% params  75.2%
+[    264s] Causal + LSQ + budget (s=1)                   50.0 -> acc 53.34 agr 61.13 | kept  60.0% FLOPs  72.2% params  69.0%
+[    313s] Causal + LSQ + budget (s=1)                   60.0 -> acc 32.27 agr 36.03 | kept  52.0% FLOPs  66.6% params  62.8%
+[    363s] Causal + LSQ (global)                         20.0 -> acc 68.90 agr 85.92 | kept  84.0% FLOPs  88.9% params  87.6%
+[    413s] Causal + LSQ (global)                         30.0 -> acc 66.55 agr 81.20 | kept  76.0% FLOPs  83.3% params  81.4%
+[    462s] Causal + LSQ (global)                         40.0 -> acc 63.26 agr 75.20 | kept  68.0% FLOPs  77.8% params  75.2%
+[    511s] Causal + LSQ (global)                         50.0 -> acc 58.20 agr 67.74 | kept  60.0% FLOPs  72.2% params  69.0%
+[    560s] Causal + LSQ (global)                         60.0 -> acc 50.52 agr 57.45 | kept  52.0% FLOPs  66.6% params  62.8%
+[    609s] Top-score + LSQ (uniform)                     20.0 -> acc 69.77 agr 87.80 | kept  84.0% FLOPs  88.8% params  87.6%
+[    658s] Top-score + LSQ (uniform)                     30.0 -> acc 66.71 agr 80.99 | kept  76.0% FLOPs  83.3% params  81.4%
+[    707s] Top-score + LSQ (uniform)                     40.0 -> acc 61.85 agr 73.08 | kept  68.0% FLOPs  77.8% params  75.2%
+[    756s] Top-score + LSQ (uniform)                     50.0 -> acc 55.34 agr 63.88 | kept  60.0% FLOPs  72.2% params  69.0%
+[    805s] Top-score + LSQ (uniform)                     60.0 -> acc 45.24 agr 51.09 | kept  52.0% FLOPs  66.6% params  62.7%
+[    854s] VBP (Act-variance + mean-shift, global)       20.0 -> acc 69.51 agr 87.36 | kept  84.0% FLOPs  88.9% params  87.6%
+[    903s] VBP (Act-variance + mean-shift, global)       30.0 -> acc 67.24 agr 82.05 | kept  76.0% FLOPs  83.3% params  81.4%
+[    952s] VBP (Act-variance + mean-shift, global)       40.0 -> acc 64.15 agr 76.42 | kept  68.0% FLOPs  77.8% params  75.2%
+[   1001s] VBP (Act-variance + mean-shift, global)       50.0 -> acc 59.32 agr 69.26 | kept  60.0% FLOPs  72.2% params  69.0%
+[   1050s] VBP (Act-variance + mean-shift, global)       60.0 -> acc 52.18 agr 59.46 | kept  52.0% FLOPs  66.6% params  62.8%
+[   1099s] DVBP + OB2C (denoised var + LSQ, global)      20.0 -> acc 69.41 agr 87.27 | kept  84.0% FLOPs  88.9% params  87.6%
+[   1148s] DVBP + OB2C (denoised var + LSQ, global)      30.0 -> acc 67.11 agr 81.84 | kept  76.0% FLOPs  83.3% params  81.4%
+[   1197s] DVBP + OB2C (denoised var + LSQ, global)      40.0 -> acc 63.65 agr 75.57 | kept  68.0% FLOPs  77.8% params  75.2%
+[   1246s] DVBP + OB2C (denoised var + LSQ, global)      50.0 -> acc 58.85 agr 68.52 | kept  60.0% FLOPs  72.2% params  69.0%
+[   1295s] DVBP + OB2C (denoised var + LSQ, global)      60.0 -> acc 51.50 agr 58.93 | kept  52.0% FLOPs  66.6% params  62.8%
+[   1344s] Act-variance + LSQ (global)                   20.0 -> acc 69.51 agr 87.36 | kept  84.0% FLOPs  88.9% params  87.6%
+[   1393s] Act-variance + LSQ (global)                   30.0 -> acc 67.24 agr 82.05 | kept  76.0% FLOPs  83.3% params  81.4%
+[   1441s] Act-variance + LSQ (global)                   40.0 -> acc 64.15 agr 76.42 | kept  68.0% FLOPs  77.8% params  75.2%
+[   1490s] Act-variance + LSQ (global)                   50.0 -> acc 59.32 agr 69.26 | kept  60.0% FLOPs  72.2% params  69.0%
+[   1539s] Act-variance + LSQ (global)                   60.0 -> acc 52.18 agr 59.46 | kept  52.0% FLOPs  66.6% params  62.8%
+[   1588s] Act-variance + LSQ (budget)                   20.0 -> acc 69.64 agr 86.39 | kept  84.0% FLOPs  88.9% params  87.6%
+[   1637s] Act-variance + LSQ (budget)                   30.0 -> acc 64.88 agr 77.46 | kept  76.0% FLOPs  83.3% params  81.4%
+[   1687s] Act-variance + LSQ (budget)                   40.0 -> acc 58.03 agr 67.54 | kept  68.0% FLOPs  77.8% params  75.2%
+[   1736s] Act-variance + LSQ (budget)                   50.0 -> acc 53.72 agr 61.53 | kept  60.0% FLOPs  72.2% params  69.0%
+[   1785s] Act-variance + LSQ (budget)                   60.0 -> acc 34.15 agr 38.03 | kept  52.0% FLOPs  66.6% params  62.8%
+[   1834s] DVBP score + LSQ (budget)                     20.0 -> acc 69.52 agr 86.21 | kept  84.0% FLOPs  88.9% params  87.6%
+[   1881s] DVBP score + LSQ (budget)                     30.0 -> acc 64.81 agr 77.30 | kept  76.0% FLOPs  83.3% params  81.4%
+[   1930s] DVBP score + LSQ (budget)                     40.0 -> acc 57.89 agr 67.44 | kept  68.0% FLOPs  77.8% params  75.2%
+[   1978s] DVBP score + LSQ (budget)                     50.0 -> acc 53.52 agr 61.29 | kept  60.0% FLOPs  72.2% params  69.0%
+[   2026s] DVBP score + LSQ (budget)                     60.0 -> acc 34.39 agr 38.30 | kept  52.0% FLOPs  66.6% params  62.8%
+[   2075s] L1-norm + LSQ (uniform)                       20.0 -> acc 67.14 agr 82.04 | kept  84.0% FLOPs  88.8% params  87.6%
+[   2124s] L1-norm + LSQ (uniform)                       30.0 -> acc 60.73 agr 71.14 | kept  76.0% FLOPs  83.3% params  81.4%
+[   2172s] L1-norm + LSQ (uniform)                       40.0 -> acc 51.06 agr 58.44 | kept  68.0% FLOPs  77.8% params  75.2%
+[   2220s] L1-norm + LSQ (uniform)                       50.0 -> acc 37.49 agr 41.95 | kept  60.0% FLOPs  72.2% params  69.0%
+[   2268s] L1-norm + LSQ (uniform)                       60.0 -> acc 23.20 agr 25.71 | kept  52.0% FLOPs  66.6% params  62.7%
+[   2316s] Taylor-FO + LSQ (global)                      20.0 -> acc 68.75 agr 85.71 | kept  84.0% FLOPs  88.9% params  87.6%
+[   2365s] Taylor-FO + LSQ (global)                      30.0 -> acc 66.47 agr 80.66 | kept  76.0% FLOPs  83.3% params  81.4%
+[   2414s] Taylor-FO + LSQ (global)                      40.0 -> acc 63.26 agr 75.22 | kept  68.0% FLOPs  77.8% params  75.2%
+[   2463s] Taylor-FO + LSQ (global)                      50.0 -> acc 58.81 agr 68.50 | kept  60.0% FLOPs  72.2% params  69.0%
+[   2512s] Taylor-FO + LSQ (global)                      60.0 -> acc 51.77 agr 59.33 | kept  52.0% FLOPs  66.6% params  62.8%
+[   2560s] Random + LSQ (uniform)                        20.0 -> acc 66.65 agr 80.39 | kept  84.0% FLOPs  88.8% params  87.6%
+[   2608s] Random + LSQ (uniform)                        30.0 -> acc 61.52 agr 72.58 | kept  76.0% FLOPs  83.3% params  81.4%
+[   2656s] Random + LSQ (uniform)                        40.0 -> acc 55.03 agr 63.37 | kept  68.0% FLOPs  77.8% params  75.2%
+[   2705s] Random + LSQ (uniform)                        50.0 -> acc 45.50 agr 51.51 | kept  60.0% FLOPs  72.2% params  69.0%
+[   2754s] Random + LSQ (uniform)                        60.0 -> acc 31.36 agr 34.83 | kept  52.0% FLOPs  66.6% params  62.7%
+[   2803s] ID (QR) + LSQ (uniform)                       20.0 -> acc 69.51 agr 87.09 | kept  84.0% FLOPs  88.8% params  87.6%
+[   2851s] ID (QR) + LSQ (uniform)                       30.0 -> acc 66.51 agr 80.60 | kept  76.0% FLOPs  83.3% params  81.4%
+[   2899s] ID (QR) + LSQ (uniform)                       40.0 -> acc 62.32 agr 73.50 | kept  68.0% FLOPs  77.8% params  75.2%
+[   2947s] ID (QR) + LSQ (uniform)                       50.0 -> acc 56.43 agr 65.25 | kept  60.0% FLOPs  72.2% params  69.0%
+[   2995s] ID (QR) + LSQ (uniform)                       60.0 -> acc 47.76 agr 54.21 | kept  52.0% FLOPs  66.6% params  62.7%
+[   2995s] done; results in results/deit_t_imagenet_seed0/vit_mlp_seq
+=== 2026-12-04T05:06:42-05:00 exit code 0
