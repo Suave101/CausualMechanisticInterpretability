@@ -1,0 +1,176 @@
+
+=== deit_t / mlp: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 1.21e-06 / 2.84e-02 / 1.50e-03, s1: 1.67e-06 / 3.05e-02 / 1.47e-03, s2: 9.58e-07 / 2.93e-02 / 1.64e-03
+    20% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.6, 0.5, 0.6]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.90 0.70 0.80 0.60 0.70 0.60 0.80 0.90 0.90 0.80 0.90 1.00
+    20% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.6, 0.5, 0.6]  seed spread (mean per-block std) 0.037
+    20% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.6, 0.5, 0.6]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.90 0.70 0.80 0.60 0.70 0.60 0.80 0.90 0.90 0.80 0.90 1.00
+    30% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.4, 0.4, 0.4]  seed spread (mean per-block std) 0.029
+        keep per block (seed 0): 0.80 0.60 0.70 0.60 0.40 0.40 0.50 0.80 0.90 0.80 0.90 1.00
+    30% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.4, 0.4, 0.4]  seed spread (mean per-block std) 0.029
+    30% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.4, 0.4, 0.4]  seed spread (mean per-block std) 0.029
+        keep per block (seed 0): 0.80 0.60 0.70 0.60 0.40 0.40 0.50 0.80 0.90 0.80 0.90 1.00
+    40% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [1, 1, 0]  min keep [0.1, 0.2, 0.3]  seed spread (mean per-block std) 0.060
+        keep per block (seed 0): 0.80 0.60 0.60 0.50 0.30 0.10 0.50 0.60 0.80 0.70 0.70 1.00
+    40% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [1, 1, 0]  min keep [0.1, 0.2, 0.3]  seed spread (mean per-block std) 0.060
+    40% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.056
+        keep per block (seed 0): 0.80 0.60 0.60 0.50 0.30 0.30 0.50 0.60 0.80 0.70 0.50 1.00
+    50% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [2, 4, 1]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.076
+        keep per block (seed 0): 0.80 0.50 0.60 0.35 0.30 0.10 0.50 0.60 0.80 0.40 0.05 1.00
+    50% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [2, 4, 1]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.076
+    50% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.018
+        keep per block (seed 0): 0.80 0.50 0.60 0.30 0.30 0.30 0.30 0.50 0.80 0.30 0.30 1.00
+    60% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [6, 4, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.048
+        keep per block (seed 0): 0.80 0.50 0.60 0.30 0.20 0.10 0.05 0.20 0.80 0.20 0.05 1.00
+    60% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [6, 4, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.048
+    60% fixA [floor+min0.3]    untouched/12 [0, 0, 0]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.010
+        keep per block (seed 0): 0.70 0.40 0.50 0.30 0.30 0.30 0.30 0.30 0.40 0.30 0.30 0.70
+
+=== deit_t / flops: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 1.21e-06 / 2.84e-02 / 1.50e-03, s1: 1.67e-06 / 3.05e-02 / 1.47e-03, s2: 9.58e-07 / 2.93e-02 / 1.64e-03
+    20% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [0, 1, 0]  min keep [0.28, 0.2, 0.3]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.80 0.60 0.70 0.50 0.30 0.28 0.50 0.60 0.80 0.70 0.90 1.00
+    20% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [0, 1, 0]  min keep [0.28, 0.2, 0.3]  seed spread (mean per-block std) 0.037
+    20% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.035
+        keep per block (seed 0): 0.80 0.60 0.68 0.50 0.30 0.30 0.50 0.60 0.80 0.70 0.90 1.00
+    30% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [4, 4, 2]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.059
+        keep per block (seed 0): 0.80 0.50 0.60 0.30 0.20 0.10 0.48 0.50 0.80 0.20 0.05 1.00
+    30% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [4, 4, 2]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.059
+    30% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.046
+        keep per block (seed 0): 0.70 0.43 0.50 0.30 0.30 0.30 0.30 0.30 0.80 0.30 0.30 1.00
+    40% orig                   untouched/12 [0, 0, 0]  starved(<0.28) [7, 7, 6]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.045
+        keep per block (seed 0): 0.70 0.40 0.50 0.20 0.05 0.05 0.05 0.05 0.40 0.05 0.05 0.87
+    40% fixB [floor]           untouched/12 [0, 0, 0]  starved(<0.28) [7, 7, 6]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.045
+    40% fixA [floor+min0.3]    untouched/12 [0, 0, 0]  starved(<0.28) [0, 0, 0]  min keep [0.29, 0.29, 0.29]  seed spread (mean per-block std) 0.000
+        keep per block (seed 0): 0.29 0.29 0.29 0.29 0.29 0.29 0.29 0.29 0.29 0.29 0.29 0.29
+
+=== deit_s / mlp: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 2.37e-04 / 1.62e-02 / 1.17e-03, s1: 2.12e-04 / 1.58e-02 / 1.77e-03, s2: 2.01e-04 / 1.80e-02 / 1.22e-03
+    20% orig                   untouched/12 [5, 6, 5]  starved(<0.28) [0, 0, 0]  min keep [0.5, 0.5, 0.5]  seed spread (mean per-block std) 0.019
+        keep per block (seed 0): 0.70 0.70 0.60 0.50 0.60 0.60 0.90 1.00 1.00 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [5, 5, 5]  starved(<0.28) [0, 0, 0]  min keep [0.5, 0.5, 0.5]  seed spread (mean per-block std) 0.010
+    20% fixA [floor+min0.3]    untouched/12 [5, 5, 5]  starved(<0.28) [0, 0, 0]  min keep [0.5, 0.5, 0.5]  seed spread (mean per-block std) 0.010
+        keep per block (seed 0): 0.70 0.70 0.60 0.50 0.60 0.60 0.90 1.00 1.00 1.00 1.00 1.00
+    30% orig                   untouched/12 [5, 5, 5]  starved(<0.28) [1, 0, 0]  min keep [0.2, 0.3, 0.3]  seed spread (mean per-block std) 0.044
+        keep per block (seed 0): 0.70 0.50 0.30 0.20 0.50 0.40 0.80 1.00 1.00 1.00 1.00 1.00
+    30% fixB [floor]           untouched/12 [5, 5, 5]  starved(<0.28) [1, 0, 0]  min keep [0.2, 0.3, 0.3]  seed spread (mean per-block std) 0.044
+    30% fixA [floor+min0.3]    untouched/12 [5, 5, 5]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.70 0.50 0.30 0.30 0.50 0.40 0.70 1.00 1.00 1.00 1.00 1.00
+    40% orig                   untouched/12 [5, 5, 4]  starved(<0.28) [3, 3, 2]  min keep [0.2, 0.1, 0.1]  seed spread (mean per-block std) 0.069
+        keep per block (seed 0): 0.60 0.40 0.30 0.20 0.20 0.20 0.30 1.00 1.00 1.00 1.00 1.00
+    40% fixB [floor]           untouched/12 [4, 5, 4]  starved(<0.28) [2, 3, 2]  min keep [0.2, 0.1, 0.1]  seed spread (mean per-block std) 0.075
+    40% fixA [floor+min0.3]    untouched/12 [3, 4, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.056
+        keep per block (seed 0): 0.60 0.40 0.30 0.30 0.30 0.30 0.30 1.00 0.80 0.90 1.00 1.00
+    50% orig                   untouched/12 [3, 4, 3]  starved(<0.28) [4, 5, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.111
+        keep per block (seed 0): 0.60 0.40 0.30 0.05 0.10 0.20 0.30 1.00 0.15 0.90 1.00 1.00
+    50% fixB [floor]           untouched/12 [3, 4, 3]  starved(<0.28) [4, 5, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.111
+    50% fixA [floor+min0.3]    untouched/12 [2, 3, 2]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.127
+        keep per block (seed 0): 0.60 0.40 0.30 0.30 0.30 0.30 0.30 1.00 0.30 0.90 0.30 1.00
+    60% orig                   untouched/12 [2, 3, 2]  starved(<0.28) [6, 6, 6]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.194
+        keep per block (seed 0): 0.60 0.40 0.20 0.05 0.10 0.05 0.30 1.00 0.05 0.90 0.15 1.00
+    60% fixB [floor]           untouched/12 [2, 3, 2]  starved(<0.28) [6, 6, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.172
+    60% fixA [floor+min0.3]    untouched/12 [1, 1, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.109
+        keep per block (seed 0): 0.50 0.30 0.30 0.30 0.30 0.30 0.30 0.60 0.30 0.30 0.30 1.00
+
+=== deit_s / flops: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 2.37e-04 / 1.62e-02 / 1.17e-03, s1: 2.12e-04 / 1.58e-02 / 1.77e-03, s2: 2.01e-04 / 1.80e-02 / 1.22e-03
+    20% orig                   untouched/12 [5, 5, 4]  starved(<0.28) [1, 0, 0]  min keep [0.2, 0.3, 0.3]  seed spread (mean per-block std) 0.044
+        keep per block (seed 0): 0.70 0.50 0.30 0.20 0.50 0.40 0.44 1.00 1.00 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [5, 5, 4]  starved(<0.28) [1, 0, 0]  min keep [0.2, 0.3, 0.3]  seed spread (mean per-block std) 0.044
+    20% fixA [floor+min0.3]    untouched/12 [5, 5, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.045
+        keep per block (seed 0): 0.70 0.50 0.30 0.30 0.50 0.40 0.34 1.00 1.00 1.00 1.00 1.00
+    30% orig                   untouched/12 [3, 4, 3]  starved(<0.28) [4, 5, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.105
+        keep per block (seed 0): 0.60 0.40 0.30 0.05 0.10 0.20 0.30 1.00 0.21 0.90 1.00 1.00
+    30% fixB [floor]           untouched/12 [3, 4, 3]  starved(<0.28) [4, 5, 5]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.105
+    30% fixA [floor+min0.3]    untouched/12 [2, 3, 2]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.125
+        keep per block (seed 0): 0.60 0.40 0.30 0.30 0.30 0.30 0.30 1.00 0.30 0.90 0.36 1.00
+    40% orig                   untouched/12 [2, 2, 2]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.173
+        keep per block (seed 0): 0.60 0.40 0.20 0.05 0.10 0.05 0.30 1.00 0.05 0.23 0.10 1.00
+    40% fixB [floor]           untouched/12 [2, 2, 2]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.167
+    40% fixA [floor+min0.3]    untouched/12 [0, 0, 0]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.034
+        keep per block (seed 0): 0.50 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.58
+
+=== deit_b / mlp: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 7.97e-06 / 2.38e-03 / 4.04e-05, s1: 9.83e-06 / 2.17e-03 / 3.42e-05, s2: 7.92e-06 / 2.50e-03 / 4.09e-05
+    20% orig                   untouched/12 [5, 5, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.4, 0.4]  seed spread (mean per-block std) 0.014
+        keep per block (seed 0): 0.50 0.30 0.60 0.70 0.80 0.80 0.90 1.00 1.00 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [5, 5, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.4, 0.4]  seed spread (mean per-block std) 0.014
+    20% fixA [floor+min0.3]    untouched/12 [5, 5, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.4, 0.4]  seed spread (mean per-block std) 0.014
+        keep per block (seed 0): 0.50 0.30 0.60 0.70 0.80 0.80 0.90 1.00 1.00 1.00 1.00 1.00
+    30% orig                   untouched/12 [4, 4, 4]  starved(<0.28) [1, 1, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.40 0.20 0.50 0.60 0.60 0.50 0.70 0.90 1.00 1.00 1.00 1.00
+    30% fixB [floor]           untouched/12 [4, 4, 4]  starved(<0.28) [1, 1, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.024
+    30% fixA [floor+min0.3]    untouched/12 [4, 4, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.40 0.30 0.50 0.60 0.60 0.50 0.60 0.90 1.00 1.00 1.00 1.00
+    40% orig                   untouched/12 [3, 4, 4]  starved(<0.28) [1, 1, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.014
+        keep per block (seed 0): 0.40 0.20 0.40 0.40 0.40 0.40 0.40 0.70 0.90 1.00 1.00 1.00
+    40% fixB [floor]           untouched/12 [3, 4, 4]  starved(<0.28) [1, 1, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.014
+    40% fixA [floor+min0.3]    untouched/12 [3, 4, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.40 0.30 0.40 0.40 0.40 0.30 0.40 0.70 0.90 1.00 1.00 1.00
+    50% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [3, 5, 2]  min keep [0.1, 0.2, 0.2]  seed spread (mean per-block std) 0.036
+        keep per block (seed 0): 0.40 0.20 0.30 0.30 0.30 0.10 0.20 0.40 0.80 1.00 1.00 1.00
+    50% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [3, 5, 2]  min keep [0.1, 0.2, 0.2]  seed spread (mean per-block std) 0.036
+    50% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.000
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.60 1.00 1.00 1.00
+    60% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.023
+        keep per block (seed 0): 0.30 0.20 0.20 0.20 0.05 0.05 0.10 0.10 0.60 1.00 1.00 1.00
+    60% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.023
+    60% fixA [floor+min0.3]    untouched/12 [0, 1, 0]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.010
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.80 1.00 0.30
+
+=== deit_b / flops: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 7.97e-06 / 2.38e-03 / 4.04e-05, s1: 9.83e-06 / 2.17e-03 / 3.42e-05, s2: 7.92e-06 / 2.50e-03 / 4.09e-05
+    20% orig                   untouched/12 [4, 4, 4]  starved(<0.28) [1, 1, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.40 0.20 0.50 0.52 0.60 0.50 0.60 0.90 1.00 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [4, 4, 4]  starved(<0.28) [1, 1, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.024
+    20% fixA [floor+min0.3]    untouched/12 [4, 4, 4]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.40 0.30 0.50 0.42 0.60 0.50 0.60 0.90 1.00 1.00 1.00 1.00
+    30% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [3, 3, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.40 0.20 0.30 0.30 0.40 0.20 0.20 0.53 0.80 1.00 1.00 1.00
+    30% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [3, 3, 1]  min keep [0.2, 0.2, 0.2]  seed spread (mean per-block std) 0.037
+    30% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.020
+        keep per block (seed 0): 0.40 0.30 0.30 0.30 0.30 0.30 0.30 0.33 0.80 1.00 1.00 1.00
+    40% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.029
+        keep per block (seed 0): 0.30 0.20 0.20 0.10 0.05 0.05 0.10 0.10 0.34 1.00 1.00 1.00
+    40% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [7, 7, 7]  min keep [0.05, 0.05, 0.05]  seed spread (mean per-block std) 0.029
+    40% fixA [floor+min0.3]    untouched/12 [0, 1, 0]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.017
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.64 0.80 0.30
+
+=== vit_b_16 / mlp: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 1.53e-07 / 3.49e-03 / 9.87e-05, s1: 1.44e-07 / 3.55e-03 / 1.21e-04, s2: 1.82e-07 / 4.24e-03 / 1.32e-04
+    20% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.019
+        keep per block (seed 0): 0.30 0.60 0.70 0.70 0.80 0.90 0.90 0.90 0.80 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.019
+    20% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.019
+        keep per block (seed 0): 0.30 0.60 0.70 0.70 0.80 0.90 0.90 0.90 0.80 1.00 1.00 1.00
+    30% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.010
+        keep per block (seed 0): 0.30 0.50 0.60 0.60 0.50 0.60 0.70 0.80 0.80 1.00 1.00 1.00
+    30% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.010
+    30% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.010
+        keep per block (seed 0): 0.30 0.50 0.60 0.60 0.50 0.60 0.70 0.80 0.80 1.00 1.00 1.00
+    40% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.034
+        keep per block (seed 0): 0.30 0.40 0.40 0.40 0.40 0.30 0.50 0.70 0.80 1.00 1.00 1.00
+    40% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.034
+    40% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.034
+        keep per block (seed 0): 0.30 0.40 0.40 0.40 0.40 0.30 0.50 0.70 0.80 1.00 1.00 1.00
+    50% orig                   untouched/12 [2, 2, 3]  starved(<0.28) [2, 2, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.043
+        keep per block (seed 0): 0.30 0.30 0.40 0.30 0.20 0.20 0.50 0.40 0.50 0.90 1.00 1.00
+    50% fixB [floor]           untouched/12 [2, 2, 3]  starved(<0.28) [2, 2, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.043
+    50% fixA [floor+min0.3]    untouched/12 [2, 2, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.024
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.50 0.30 0.50 0.90 1.00 1.00
+    60% orig                   untouched/12 [2, 1, 1]  starved(<0.28) [6, 5, 5]  min keep [0.1, 0.1, 0.1]  seed spread (mean per-block std) 0.034
+        keep per block (seed 0): 0.20 0.30 0.30 0.20 0.20 0.20 0.10 0.20 0.30 0.80 1.00 1.00
+    60% fixB [floor]           untouched/12 [2, 1, 1]  starved(<0.28) [6, 5, 5]  min keep [0.1, 0.1, 0.1]  seed spread (mean per-block std) 0.034
+    60% fixA [floor+min0.3]    untouched/12 [0, 0, 1]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.000
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.80 1.00
+
+=== vit_b_16 / flops: floor(auto) vs median KL(0.5), median KL(0.9) per seed: s0: 1.53e-07 / 3.49e-03 / 9.87e-05, s1: 1.44e-07 / 3.55e-03 / 1.21e-04, s2: 1.82e-07 / 4.24e-03 / 1.32e-04
+    20% orig                   untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.025
+        keep per block (seed 0): 0.30 0.50 0.52 0.60 0.50 0.60 0.60 0.80 0.80 1.00 1.00 1.00
+    20% fixB [floor]           untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.025
+    20% fixA [floor+min0.3]    untouched/12 [3, 3, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.025
+        keep per block (seed 0): 0.30 0.50 0.52 0.60 0.50 0.60 0.60 0.80 0.80 1.00 1.00 1.00
+    30% orig                   untouched/12 [2, 2, 3]  starved(<0.28) [1, 1, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.044
+        keep per block (seed 0): 0.30 0.40 0.40 0.30 0.20 0.30 0.50 0.43 0.60 0.90 1.00 1.00
+    30% fixB [floor]           untouched/12 [2, 2, 3]  starved(<0.28) [1, 1, 0]  min keep [0.2, 0.2, 0.3]  seed spread (mean per-block std) 0.044
+    30% fixA [floor+min0.3]    untouched/12 [2, 2, 3]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.029
+        keep per block (seed 0): 0.30 0.33 0.40 0.30 0.30 0.30 0.50 0.40 0.60 0.90 1.00 1.00
+    40% orig                   untouched/12 [1, 1, 1]  starved(<0.28) [6, 6, 7]  min keep [0.1, 0.05, 0.1]  seed spread (mean per-block std) 0.037
+        keep per block (seed 0): 0.20 0.30 0.30 0.20 0.20 0.20 0.10 0.20 0.30 0.54 0.90 1.00
+    40% fixB [floor]           untouched/12 [1, 1, 1]  starved(<0.28) [6, 6, 7]  min keep [0.1, 0.05, 0.1]  seed spread (mean per-block std) 0.037
+    40% fixA [floor+min0.3]    untouched/12 [0, 0, 0]  starved(<0.28) [0, 0, 0]  min keep [0.3, 0.3, 0.3]  seed spread (mean per-block std) 0.027
+        keep per block (seed 0): 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.30 0.80 0.64

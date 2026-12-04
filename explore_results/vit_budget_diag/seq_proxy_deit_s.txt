@@ -1,0 +1,28 @@
+[    9s] data (2048, 3, 224, 224) / (1000, 3, 224, 224)
+
+== deit_s global:60: keep per block 0.28 0.30 0.45 0.36 0.45 0.55 0.60 0.58 0.57 0.42 0.15 0.09
+  none                                     agr  61.2  KL  0.486  head resid nan  (   1s)
+  default (all, stream, 1e-3)              agr  64.3  KL  0.326  head resid 0.084  (  60s)
+  samples 512                              agr  58.7  KL  0.508  head resid 0.021  (  17s)
+  samples 512, no head                     agr  62.5  KL  0.426  head resid nan  (  17s)
+  no head refit                            agr  63.0  KL  0.393  head resid nan  (  61s)
+  scope consumers (fc2 of pruned blocks)   agr  63.5  KL  0.322  head resid 0.085  (  41s)
+  cls weight = #patches                    agr  64.6  KL  0.308  head resid 0.064  (  62s)
+
+== deit_s sens:60: keep per block 0.60 0.40 0.20 0.05 0.10 0.05 0.30 1.00 0.05 0.90 0.15 1.00
+  none                                     agr  42.6  KL  0.955  head resid nan  (   1s)
+  default (all, stream, 1e-3)              agr  47.4  KL  0.807  head resid 0.187  (  61s)
+  samples 512                              agr  37.4  KL  1.347  head resid 0.047  (  17s)
+  samples 512, no head                     agr  42.2  KL  1.022  head resid nan  (  18s)
+  no head refit                            agr  47.2  KL  0.824  head resid nan  (  61s)
+  scope consumers (fc2 of pruned blocks)   agr  48.7  KL  0.750  head resid 0.191  (  37s)
+  cls weight = #patches                    agr  50.9  KL  0.694  head resid 0.084  (  62s)
+
+== deit_s sensfix:60: keep per block 0.50 0.30 0.30 0.30 0.30 0.30 0.30 0.60 0.30 0.30 0.30 1.00
+  none                                     agr  53.0  KL  0.583  head resid nan  (   1s)
+  default (all, stream, 1e-3)              agr  58.3  KL  0.488  head resid 0.119  (  61s)
+  samples 512                              agr  50.3  KL  0.789  head resid 0.030  (  18s)
+  samples 512, no head                     agr  55.4  KL  0.578  head resid nan  (  18s)
+  no head refit                            agr  57.4  KL  0.492  head resid nan  (  61s)
+  scope consumers (fc2 of pruned blocks)   agr  57.7  KL  0.459  head resid 0.115  (  39s)
+  cls weight = #patches                    agr  59.8  KL  0.440  head resid 0.060  (  62s)

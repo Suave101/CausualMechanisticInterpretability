@@ -206,6 +206,11 @@ def build_parser():
     p.add_argument("--repairs", nargs="+", default=["lsq", "none"], choices=["lsq", "none", "meanshift"])
     p.add_argument("--vit_configs", nargs="+", default=None, choices=[c["id"] for c in VIT_CONFIGS],
                    help="--suite vit: run only these configs (default all)")
+    p.add_argument("--seq_head", default="refit", choices=["refit", "keep"],
+                   help="ViT sequential refit: refit the classifier on the student's cls features (refit) or keep the "
+                        "repaired one (keep: no 1000-way fit from --seq_samples cls rows, explore_results/VIT_BUDGET_SEQ.md)")
+    p.add_argument("--seq_cls_weight", type=float, default=1.0,
+                   help="ViT sequential refit: weight of the cls-token rows in the block fits (1 = paper behaviour)")
     p.add_argument("--seq_offload", action="store_true",
                    help="ViT sequential refit: keep the residual streams of the calibration images on the CPU")
     p.add_argument("--ablations", nargs="+", default=None, help=f"subset of {' '.join(ABLATION_GRID)}")
@@ -368,6 +373,8 @@ def run_suite(args):
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
     if args.seq_refit != "none":  # only recorded when used, so earlier result files still resume
         run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, S(args.seq_samples, 64), args.seq_bn]
+        if args.seq_head != "refit" or args.seq_cls_weight != 1.0:  # appended only when used (resume, aggregate)
+            run_config["seq_refit"] += [args.seq_head, args.seq_cls_weight]
     if args.budget_floor != "none" or args.budget_min_keep > 0:  # recorded only when used (resume)
         run_config["budget_fix"] = [args.budget_floor, args.budget_min_keep]
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
@@ -539,7 +546,8 @@ def run_suite(args):
         if is_vit:
             from src.utils.vit_prune import vit_sequential_refit
             vit_sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
-                                 ridge=args.seq_ridge, offload=args.seq_offload)
+                                 ridge=args.seq_ridge, offload=args.seq_offload, classifier=args.seq_head == "refit",
+                                 cls_weight=args.seq_cls_weight)
             return
         from src.utils.seqlsq import sequential_refit
         sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
@@ -597,7 +605,9 @@ def run_suite(args):
             return global_counts(global_scores(sel, target), sizes, prunable, args.budget_metric, target, cost)
         if args.budget_metric == "mlp":
             from src.utils.vit_prune import mlp_counts
-            return mlp_counts(cost, prunable, target, budget, sens, allocator)
+            return mlp_counts(cost, prunable, target, budget, sens, allocator,
+                              floor=None if args.budget_floor == "none" else args.budget_floor,
+                              min_keep=args.budget_min_keep)
         if budget == "uniform":
             return BUD.uniform_counts(cost, args.budget_metric, target)
         fn = BUD.dp_counts if allocator == "dp" else BUD.greedy_counts

@@ -15,6 +15,7 @@ this repository talks to the cluster by itself. Cluster facts come from FIT's KB
 | `imagenet` | `plans/imagenet.txt` | 7 | torchvision ResNet-50 (3 calibration seeds; main + baselines with LSQ) and ResNet-18, zero-shot, 50k val | 4-12 h (I/O-bound on shards) |
 | `seqimagenet` | `plans/seqimagenet.txt` | 7 | opt-in: the `imagenet` runs with the sequential LSQ refit (profiles reused via `--sens_from`; waits for `imagenet`) | 2-12 h (UNMEASURED; 50k-image eval per pruned model) |
 | `seqimagenet_fix` | `plans/seqimagenet_fix.txt` | 18 | opt-in: ResNet-50 sensitivity-budget rows with the profile-conditioning fix (`--budget_floor auto [--budget_min_keep 0.3] [--allocator dp]`), without/with seq refit; see `explore_results/R50_BUDGET.md` | 1-2 h per task (UNMEASURED) |
+| `vitfix` | `plans/vitfix.txt` | 96 | opt-in: DeiT-T/S/B + ViT-B/16 sensitivity-budget rows with the allocator fix (fixA/fixB) and the sequential refit on 8192 images with/without the head refit; see `explore_results/VIT_BUDGET_SEQ.md` | 0.3-2 h per task (UNMEASURED) |
 | `mlp` | `plans/mlp.txt` | 2 | UCI-digits MLP-3/MLP-5, 5 seeds each, all suites | < 15 min |
 
 These times are estimates from CPU smoke runs and published model costs; they were not measured on the
@@ -148,6 +149,12 @@ unit-tested on a random tv_resnet50 (`tests/test_seqlsq_tv.py`).
 `--allocator dp`; each without and with the sequential refit. Out_dirs `main_flops[_seq]_fix{A,B,C}`; profiles
 reused from `main_flops/suite.json`. Compare with the uniform rows of `main_flops` / `main_flops_seq`:
 `hpc/submit_all.sh --phase seqimagenet_fix`.
+
+`vitfix` (opt-in, 96 tasks) applies the same allocator fix to the transformer budget rows (`--vit_configs ours
+actvar_sens dvbp_sens`; out_dirs `vit_{mlp,flops}_fixA` / `_fixB`) and tests the refit diagnosis of
+`explore_results/VIT_BUDGET_SEQ.md` (`vit_{metric}_seq8k_fixA`: `--seq_samples 8192 --seq_offload`;
+`vit_{metric}_seq8knohead_fixA`: additionally `--seq_head keep`; both also run the global `actvar_lsq` control).
+Profiles reused from `vit_{metric}/suite.json`: `hpc/submit_all.sh --phase vitfix`.
 
 Synthetic ImageNet smoke on a GPU node (random weights, fake 224x224 data; no access needed):
 

@@ -12,6 +12,12 @@ Rows produced with the sequential LSQ refit (--seq_refit != none; the row carrie
 never merge with the paper rows: "<config> + seq" for the recommended setting (all, stream, ridge 1e-3, 2048
 samples, bn none), otherwise "abl:seq[<differing settings>] <config>" (reported with the ablations).
 
+Rows produced with the budget profile-conditioning fix (suite config "budget_fix" = [floor, min_keep], from
+--budget_floor/--budget_min_keep; fallback: out_dir suffix _fixA/_fixB/_fixC) get a suffix so they never merge with
+the original rows: "<config> [floor+min0.3]", "[floor]", "[floor+min0.3, DP]" (suite allocator dp). Only rows
+whose allocation the fix changes (budget "sens") are renamed; uniform/global rows keep their names. They are
+variants of our method and are left out of the paired-test family (the tests of the other rows are unchanged).
+
 Statistics: for every (model, dataset, metric) our configuration (--ours) is compared with every other
 config on the pairs (seed, target) where both exist: paired t-test and Wilcoxon signed-rank on the
 accuracy differences, Holm-corrected over the configs compared within the group (scipy.stats).
@@ -34,19 +40,60 @@ DISPLAY = {"resnet18": "ResNet-18", "resnet50": "ResNet-50", "resnet56": "ResNet
            "cifar10": "CIFAR-10", "cifar100": "CIFAR-100", "uci_digits": "UCI digits", "imagenet": "ImageNet"}
 
 
-SEQ_DEFAULT = {"scope": "all", "target": "stream", "ridge": 1e-3, "samples": 2048, "bn": "none"}
+SEQ_DEFAULT = {"scope": "all", "target": "stream", "ridge": 1e-3, "samples": 2048, "bn": "none", "head": "refit",
+               "clsw": 1.0}  # head / clsw: ViT refit, recorded only when not default
 
 
 def seq_config_name(config, seq):
-    """Display name of a row produced with the sequential refit; seq = [scope, target, ridge, samples, bn]."""
+    """Display name of a row produced with the sequential refit; seq = [scope, target, ridge, samples, bn(, head, clsw)]."""
     if not seq:
         return config
-    vals = dict(zip(("scope", "target", "ridge", "samples", "bn"), seq))
+    vals = dict(zip(("scope", "target", "ridge", "samples", "bn", "head", "clsw"), seq))
     diff = [f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in vals.items() if SEQ_DEFAULT[k] != v]
     if not diff:
         return f"{config} + seq"
     base = config[4:] if config.startswith("abl:") else config
     return f"abl:seq[{','.join(diff)}] {base}"
+
+
+# out_dir suffix -> budget_fix (fallback for suite.json files written before run_config["budget_fix"] existed)
+FIX_SUFFIX = {"fixA": (["auto", 0.3], "greedy"), "fixB": (["auto", 0.0], "greedy"), "fixC": (["auto", 0.3], "dp")}
+
+
+def budget_fix_of(st, path=""):
+    """(floor, min_keep, allocator) of a suite run with the budget fix, else None."""
+    cfg = st.get("config", {})
+    bf, alloc = cfg.get("budget_fix"), cfg.get("allocator", "greedy")
+    if not bf:
+        d = os.path.basename(os.path.dirname(os.path.abspath(path))) if path else ""
+        for sfx, (fx, al) in FIX_SUFFIX.items():
+            if d.endswith("_" + sfx):
+                bf, alloc = fx, ("dp" if "dp" in (al, alloc) else alloc)  # the suffix names the allocator
+                break
+    if not bf:
+        return None
+    floor, mink = bf
+    if (floor in (None, "none")) and not mink:
+        return None
+    return floor, float(mink or 0.0), alloc
+
+
+def budget_fix_tag(fix):
+    """(floor, min_keep, allocator) -> ' [floor+min0.3, DP]' etc."""
+    floor, mink, alloc = fix
+    parts = []
+    if floor not in (None, "none"):
+        parts.append("floor" if floor == "auto" else f"floor={float(floor):g}")
+    if mink:
+        parts.append(f"min{mink:g}")
+    tag = "+".join(parts)
+    if alloc and alloc != "greedy":
+        tag += f", {alloc.upper()}"
+    return f" [{tag}]"
+
+
+def is_fix_variant(cfg):
+    return " [floor" in cfg or " [min" in cfg
 
 
 def load_states(roots, include_smoke=False):
@@ -63,10 +110,15 @@ def load_states(roots, include_smoke=False):
             if st.get("config", {}).get("smoke") and not include_smoke:
                 continue
             st["_path"] = p
+            fix = budget_fix_of(st, p)
             for r in st.get("results", []):
                 if r.get("seq_refit") and not r.get("_seq_named"):
                     r["config"] = seq_config_name(r["config"], r["seq_refit"])
                     r["_seq_named"] = True
+                if fix and r.get("budget") == "sens" and not r.get("_fix_named"):
+                    r["budget_fix"] = [fix[0], fix[1], fix[2]]
+                    r["config"] += budget_fix_tag(fix)
+                    r["_fix_named"] = True
             st.setdefault("suite", "main")
             st.setdefault("budget_metric", "units")
             st.setdefault("dataset", "cifar10")
@@ -144,8 +196,8 @@ def build_summary(states, ours=OURS):
             ov = values(cfgs[ours_name])
             names, tests = [], []
             for cfg, cells in cfgs.items():
-                if cfg == ours_name or cfg.startswith("abl:"):
-                    continue
+                if cfg == ours_name or cfg.startswith("abl:") or is_fix_variant(cfg):
+                    continue  # budget-fix rows are variants of ours: kept out of the Holm family
                 tst = paired_tests(ov, values(cells))
                 if tst["n_pairs"] >= 2:
                     names.append(cfg)

@@ -152,8 +152,9 @@ class _UnitsView:
         self.sizes = list(sizes)
 
 
-def mlp_counts(cost_model, layers, target, budget, sensitivity=None, allocator="greedy"):
-    """budget_metric 'mlp': remove target% of the hidden units of `layers` (uniform: in every layer)."""
+def mlp_counts(cost_model, layers, target, budget, sensitivity=None, allocator="greedy", floor=None, min_keep=0.0):
+    """budget_metric 'mlp': remove target% of the hidden units of `layers` (uniform: in every layer).
+    floor / min_keep: profile conditioning of the sensitivity allocators (src/utils/budget.py; default off)."""
     layers = sorted(layers)
     sizes = cost_model.sizes
     if budget == "uniform":
@@ -161,7 +162,7 @@ def mlp_counts(cost_model, layers, target, budget, sensitivity=None, allocator="
     view = _UnitsView([sizes[l] for l in layers])
     sens = {i: sensitivity[l] for i, l in enumerate(layers)}
     fn = BUD.dp_counts if allocator == "dp" else BUD.greedy_counts
-    c = fn(view, "units", 100.0 - target, sens)
+    c = fn(view, "units", 100.0 - target, sens, floor=floor, min_keep=min_keep)
     return {l: int(c.get(i, sizes[l])) for i, l in enumerate(layers)}
 
 
@@ -173,12 +174,16 @@ class _LSQ:
         self.G = self.C = None
         self.ysq = 0.0
 
-    def add(self, X, Y):
+    def add(self, X, Y, w=None):
+        """w: optional per-row weights (rows of the flattened X), i.e. min sum_i w_i ||[x_i 1] Wb - y_i||^2."""
         X = X.reshape(-1, X.shape[-1])
         Y = Y.reshape(-1, Y.shape[-1])
         X = X if X.dtype == torch.float64 else X.float()
         X = torch.cat([X, torch.ones(X.shape[0], 1, device=X.device, dtype=X.dtype)], 1)
         Y = Y.to(X.dtype)
+        if w is not None:
+            sw = w.reshape(-1, 1).to(X.dtype).sqrt()
+            X, Y = X * sw, Y * sw
         g, c = (X.T @ X).double(), (X.T @ Y).double()
         self.G = g if self.G is None else self.G + g
         self.C = c if self.C is None else self.C + c
@@ -198,8 +203,20 @@ class _LSQ:
 
 
 @torch.no_grad()
+def _token_rows(t, stride, cls_weight):
+    """(B, T, C) -> the token rows used in a fit (cls + every stride-th patch token) and their weights."""
+    if stride > 1:
+        t = torch.cat([t[:, :1], t[:, 1::stride]], 1)
+    if cls_weight == 1.0:
+        return t, None
+    w = torch.ones(t.shape[0], t.shape[1], device=t.device)
+    w[:, 0] = cls_weight
+    return t, w
+
+
+@torch.no_grad()
 def vit_sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers", target="stream", ridge=1e-3,
-                         batch=64, classifier=True, offload=False):
+                         batch=64, classifier=True, offload=False, cls_weight=1.0, token_stride=1, head_ridge=None):
     """
     Block-by-block least-squares refit of a pruned ViT on the inputs it actually receives (student stream x^S,
     masked) against the teacher (stream x^T):
@@ -214,8 +231,13 @@ def vit_sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers
       student's final LayerNorm'ed cls token. Dropped hidden units are zero inputs, so their fc2 weights are 0.
     student: masked model (any prior repair, overwritten where refit); mask: full-length unit mask.
     offload: keep the two residual streams on the CPU (large calibration sets on small GPUs).
+    cls_weight: weight of the cls-token rows in the block fits (1 = every token alike; the classifier only reads
+                the cls token). token_stride: fit on the cls token and every stride-th patch token.
+    classifier=False keeps the (repaired) classifier; head_ridge: ridge of the classifier fit (default `ridge`).
+    Defaults reproduce the original behaviour.
     Returns {name: relative residual} for diagnostics.
     """
+    sub = lambda t: _token_rows(t, token_stride, cls_weight)
     student.eval()
     teacher.eval()
     sizes = student.layer_sizes()
@@ -243,12 +265,14 @@ def vit_sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers
                     s_, t_ = load(s_), load(t_)
                     ctx_t = bt.attn_context(t_)
                     y = bt.attn_out(t_, ctx_t) - (s_ if stream else t_)  # x^T + out_proj(ctx^T) - x^S
-                    fit.add(bs.attn_context(s_), y)
+                    X, w = sub(bs.attn_context(s_))
+                    fit.add(X, sub(y)[0], w)
                 report[f"b{b}.out_proj"] = fit.solve_into(bs.blk.self_attention.out_proj, ridge)
                 fit = _LSQ()
                 for s_, t_ in zip(xs, xt):
                     s_, t_ = load(s_), load(t_)
-                    fit.add(bs.blk.ln_2(bs.mid(s_)), bt.fc1(bt.blk.ln_2(bt.mid(t_))))
+                    X, w = sub(bs.blk.ln_2(bs.mid(s_)))
+                    fit.add(X, sub(bt.fc1(bt.blk.ln_2(bt.mid(t_))))[0], w)
                 report[f"b{b}.fc1"] = fit.solve_into(bs.fc1, ridge)
             if scope == "all" or b in pruned_blocks:
                 fit = _LSQ()
@@ -256,7 +280,8 @@ def vit_sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers
                     s_, t_ = load(s_), load(t_)
                     xm_s, xm_t = bs.mid(s_), bt.mid(t_)
                     y = bt.fc2(bt.hidden(xm_t)) + ((xm_t - xm_s) if stream else 0.0)
-                    fit.add(bs.hidden(xm_s) * mh, y)
+                    X, w = sub(bs.hidden(xm_s) * mh)
+                    fit.add(X, sub(y)[0], w)
                 report[f"b{b}.fc2"] = fit.solve_into(bs.fc2, ridge)
         for i, (s_, t_) in enumerate(zip(xs, xt)):
             s_, t_ = load(s_), load(t_)
@@ -267,5 +292,5 @@ def vit_sequential_refit(student, teacher, mask, calib_x, kept, scope="consumers
         fit = _LSQ()
         for s_, t_ in zip(xs, xt):
             fit.add(student.features(load(s_)), teacher.head(load(t_)))
-        report["head"] = fit.solve_into(student.classifier, ridge)
+        report["head"] = fit.solve_into(student.classifier, ridge if head_ridge is None else head_ridge)
     return report

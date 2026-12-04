@@ -100,11 +100,15 @@ TIME_seqimagenet_fix=${TIME_seqimagenet_fix:-12:00:00}; MEM_seqimagenet_fix=${ME
 # 3-5x headroom and a requeued task resumes from its suite.json.
 TIME_vit=${TIME_vit:-1-00:00:00};       MEM_vit=${MEM_vit:-60G};       CPUS_vit=${CPUS_vit:-12}
 TIME_vitseq=${TIME_vitseq:-1-00:00:00}; MEM_vitseq=${MEM_vitseq:-60G}; CPUS_vitseq=${CPUS_vitseq:-12}
+# vitfix (explore_results/VIT_BUDGET_SEQ.md): 96 tasks (4 models x seeds 0-2 x {mlp, flops} x {fixA, fixB,
+# seq8k_fixA, seq8knohead_fixA}); 3-4 budgeted configs x 3-5 targets, profiles reused (--sens_from); the seq lines
+# refit on 8192 images with the streams offloaded to the CPU. UNMEASURED: ~0.3-2 h per task for the Base models.
+TIME_vitfix=${TIME_vitfix:-12:00:00}; MEM_vitfix=${MEM_vitfix:-96G}; CPUS_vitfix=${CPUS_vitfix:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
 # Opt-in phases (not in PHASES, so a bare submit_all.sh doesn't resubmit them): seqmain seqbaselines seqablations
-# seqimagenet seqimagenet_fix
+# seqimagenet seqimagenet_fix vit vitseq vitfix
 DEPENDS_main="teachers"
 DEPENDS_baselines="teachers"
 DEPENDS_ablations="teachers"
@@ -120,4 +124,5 @@ DEPENDS_seqimagenet="imagenet"
 # opt-in: hpc/submit_all.sh --phase vit --phase vitseq (vitseq waits for vit, whose suite.json has the profiles)
 DEPENDS_vit=""
 DEPENDS_vitseq="vit"
+DEPENDS_vitfix=""            # the vit profiles (--sens_from) already exist on the cluster
 DEPENDS_seqimagenet_fix=""   # the imagenet profiles (--sens_from) already exist on the cluster

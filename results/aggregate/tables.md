@@ -1583,6 +1583,15 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Top-score + LSQ (uniform) | 57.1 ± 0.3 [56] | 42.1 ± 0.3 [46] | 23.2 ± 0.2 [37] | 3 | 0.262 |
 | k-means + LSQ | 51.0 ± 0.6 [56] | 33.6 ± 0.4 [46] | 15.5 ± 0.4 [37] | 3 | 0.262 |
 | Random + LSQ | 54.6 ± 0.6 [56] | 38.6 ± 0.4 [46] | 16.7 ± 0.4 [37] | 3 | 0.262 |
+| Causal + LSQ + budget (s=1) [floor+min0.3] | 64.6 ± 0.3 [56] | 52.3 ± 1.4 [46] | 32.4 ± 0.7 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) [floor+min0.3] | 61.0 ± 0.6 [56] | 43.4 ± 1.0 [46] | 20.5 ± 1.7 [37] | 3 |  |
+| Causal + budget [floor+min0.3] | 21.2 ± 1.2 [56] | 5.3 ± 0.4 [46] | 2.0 ± 0.4 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) [floor] | 64.2 ± 0.5 [56] | 51.3 ± 1.3 [46] | 31.7 ± 0.5 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) [floor] | 60.7 ± 0.5 [56] | 42.7 ± 0.2 [46] | 18.0 ± 2.0 [37] | 3 |  |
+| Causal + budget [floor] | 22.6 ± 1.3 [56] | 5.9 ± 0.6 [46] | 2.0 ± 0.0 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) [floor+min0.3, DP] | 64.8 ± 0.2 [56] | 52.1 ± 0.8 [46] | 30.5 ± 0.4 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) [floor+min0.3, DP] | 61.4 ± 0.3 [56] | 45.2 ± 0.2 [46] | 20.6 ± 0.6 [37] | 3 |  |
+| Causal + budget [floor+min0.3, DP] | 23.0 ± 1.3 [56] | 5.7 ± 0.9 [46] | 1.4 ± 0.1 [37] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 50.7 ± 2.9 [56] | 30.5 ± 1.3 [46] | 14.0 ± 0.9 [37] | 3 | 0.262 |
 | Causal + LSQ + budget (s=0.3) + seq | 37.6 ± 2.9 [56] | 21.2 ± 1.3 [46] | 10.7 ± 0.2 [37] | 3 | 1 |
 | Causal + LSQ + seq | 52.6 ± 0.2 [56] | 35.7 ± 0.3 [46] | 21.5 ± 0.0 [37] | 3 | 0.262 |
@@ -1591,6 +1600,15 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Top-score + LSQ (uniform) + seq | 55.4 ± 0.2 [56] | 41.3 ± 0.4 [46] | 27.4 ± 0.3 [37] | 3 | 0.262 |
 | k-means + LSQ + seq | 48.4 ± 0.3 [56] | 32.6 ± 0.3 [46] | 20.6 ± 0.5 [37] | 3 | 0.43 |
 | Random + LSQ + seq | 50.7 ± 0.8 [56] | 33.2 ± 0.4 [46] | 19.4 ± 0.4 [37] | 3 | 0.262 |
+| Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 64.5 ± 0.9 [56] | 51.1 ± 0.6 [46] | 31.1 ± 0.8 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 58.8 ± 0.9 [56] | 38.8 ± 1.0 [46] | 21.2 ± 0.4 [37] | 3 |  |
+| Causal + budget + seq [floor+min0.3] | 56.8 ± 1.8 [56] | 36.8 ± 0.9 [46] | 19.7 ± 0.7 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [floor] | 64.6 ± 0.5 [56] | 50.7 ± 0.6 [46] | 32.2 ± 0.9 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) + seq [floor] | 58.8 ± 0.8 [56] | 39.1 ± 0.4 [46] | 21.7 ± 0.2 [37] | 3 |  |
+| Causal + budget + seq [floor] | 57.0 ± 1.9 [56] | 36.8 ± 0.6 [46] | 18.4 ± 0.6 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [floor+min0.3, DP] | 64.3 ± 0.3 [56] | 50.9 ± 0.1 [46] | 32.0 ± 0.0 [37] | 3 |  |
+| Causal + LSQ + budget (s=0.3) + seq [floor+min0.3, DP] | 59.8 ± 0.9 [56] | 41.3 ± 0.6 [46] | 23.6 ± 0.3 [37] | 3 |  |
+| Causal + budget + seq [floor+min0.3, DP] | 59.2 ± 0.5 [56] | 39.3 ± 0.4 [46] | 22.4 ± 0.6 [37] | 3 |  |
 | L1-norm + LSQ (uniform) | 57.9 ± 0.2 [56] | 42.1 ± 0.1 [46] | 19.3 ± 0.1 [37] | 3 | 0.262 |
 | L1-norm + LSQ (budget) | 40.0 ± 3.5 [56] | 15.2 ± 3.2 [46] | 2.4 ± 0.4 [37] | 3 | 0.262 |
 | BN-|gamma| + LSQ (uniform) | 49.3 ± 0.1 [56] | 27.0 ± 0.2 [46] | 5.8 ± 0.1 [37] | 3 | 1 |

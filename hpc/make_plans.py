@@ -38,6 +38,19 @@ R50_FIX_VARIANTS = {"fixA": " --budget_floor auto --budget_min_keep 0.3",       
                     "fixC": " --budget_floor auto --budget_min_keep 0.3 --allocator dp"}
 
 
+# vitfix (explore_results/VIT_BUDGET_SEQ.md): the transformer sensitivity-budget rows with the R50 allocator fix, and
+# the refit with 4x the images (+ offload), with / without the 1000-way head refit; out_dir suffix -> suite flags
+VIT_FIX_CONFIGS = "ours actvar_sens dvbp_sens"
+VIT_FIX_VARIANTS = {
+    "fixA": R50_FIX_VARIANTS["fixA"],
+    "fixB": R50_FIX_VARIANTS["fixB"],
+    "seq8k_fixA": R50_FIX_VARIANTS["fixA"] + " --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3"
+                  " --seq_samples 8192 --seq_offload",
+    "seq8knohead_fixA": R50_FIX_VARIANTS["fixA"] + " --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3"
+                        " --seq_samples 8192 --seq_offload --seq_head keep",
+}
+
+
 def seq_flags(**override):
     return "".join(f" --{k} {v}" for k, v in dict(SEQ_DEFAULT, **override).items())
 
@@ -131,6 +144,11 @@ def plans():
                             f" --out_dir results/{m}_imagenet_seed{s}/vit_{metric}_seq"
                             f" --sens_from results/{m}_imagenet_seed{s}/vit_{metric}/suite.json")
                    for m, s, metric, t in vit_runs]
+    # vitfix: budgeted rows only (+ the global act-variance control in the refit lines), profiles reused
+    P["vitfix"] = [vit_line(m, s, metric, t, f" --vit_configs {VIT_FIX_CONFIGS}{' actvar_lsq' if 'seq' in v else ''}{flags}"
+                            f" --out_dir results/{m}_imagenet_seed{s}/vit_{metric}_{v}"
+                            f" --sens_from results/{m}_imagenet_seed{s}/vit_{metric}/suite.json")
+                   for m, s, metric, t in vit_runs for v, flags in VIT_FIX_VARIANTS.items()]
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P
