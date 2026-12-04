@@ -1,5 +1,407 @@
 # Aggregated results
 
+## deit_b / ImageNet — FLOPs reduction (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | n | p (Holm) |
+|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 81.3 ± 0.0 [80] | 77.7 ± 0.0 [70] | 56.1 ± 1.2 [60] | 3 | ours |
+| Causal + LSQ (global) | 76.6 ± 0.2 [80] | 73.5 ± 0.1 [70] | 67.9 ± 0.3 [60] | 3 | 1 |
+| Top-score + LSQ (uniform) | 76.3 ± 0.0 [80] | 72.2 ± 0.1 [70] | 66.2 ± 0.3 [60] | 3 | 1 |
+| Causal + mask + budget | 73.9 ± 0.8 [80] | 30.0 ± 4.2 [70] | 1.5 ± 0.8 [60] | 3 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 79.2 ± 0.1 [80] | 71.8 ± 0.1 [70] | 42.5 ± 0.5 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 80.9 ± 0.0 [80] | 77.3 ± 0.1 [70] | 67.7 ± 0.2 [60] | 3 | 1 |
+| Act-variance + LSQ (global) | 80.9 ± 0.0 [80] | 77.3 ± 0.0 [70] | 60.8 ± 0.1 [60] | 3 | 1 |
+| Act-variance + LSQ (budget) | 81.5 ± 0.1 [80] | 77.9 ± 0.1 [70] | 57.2 ± 1.5 [60] | 3 | 0.156 |
+| DVBP score + LSQ (budget) | 81.4 ± 0.0 [80] | 77.9 ± 0.1 [70] | 57.4 ± 1.4 [60] | 3 | 0.156 |
+| Causal + mean-shift + budget | 79.9 ± 0.1 [80] | 72.1 ± 0.1 [70] | 43.5 ± 1.7 [60] | 3 | 0.105 |
+| L1-norm + mask (global) | 20.5 ± 0.0 [80] | 0.5 ± 0.0 [70] | 0.1 ± 0.0 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) | 78.4 ± 0.1 [80] | 74.1 ± 0.0 [70] | 65.4 ± 0.1 [60] | 3 | 1 |
+| Taylor-FO + mask (global) | 71.7 ± 0.4 [80] | 62.1 ± 0.3 [70] | 34.6 ± 1.0 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) | 77.0 ± 0.2 [80] | 73.9 ± 0.3 [70] | 69.3 ± 0.1 [60] | 3 | 1 |
+| Random + LSQ (uniform) | 76.9 ± 0.1 [80] | 71.9 ± 0.1 [70] | 62.5 ± 0.8 [60] | 3 | 1 |
+| ID (QR) + LSQ (uniform) | 76.9 ± 0.1 [80] | 72.5 ± 0.2 [70] | 65.6 ± 0.1 [60] | 3 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 81.5 ± 0.1 [80] | 78.1 ± 0.1 [70] | 53.8 ± 0.4 [60] | 3 | 1 |
+| Causal + LSQ (global) + seq | 76.0 ± 0.1 [80] | 72.4 ± 0.1 [70] | 65.9 ± 0.1 [60] | 3 | 1 |
+| Top-score + LSQ (uniform) + seq | 75.7 ± 0.2 [80] | 70.7 ± 0.1 [70] | 63.1 ± 0.0 [60] | 3 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 81.4 ± 0.0 [80] | 78.5 ± 0.2 [70] | 67.4 ± 0.1 [60] | 3 | 0.156 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 81.3 ± 0.0 [80] | 78.3 ± 0.1 [70] | 70.2 ± 0.1 [60] | 3 | 0.875 |
+| Act-variance + LSQ (global) + seq | 81.4 ± 0.0 [80] | 78.5 ± 0.2 [70] | 67.4 ± 0.1 [60] | 3 | 0.156 |
+| Act-variance + LSQ (budget) + seq | 81.6 ± 0.0 [80] | 78.5 ± 0.2 [70] | 58.0 ± 0.7 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 81.6 ± 0.0 [80] | 78.5 ± 0.2 [70] | 58.0 ± 0.8 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 77.8 ± 0.1 [80] | 71.2 ± 0.4 [70] | 57.7 ± 0.3 [60] | 3 | 0.875 |
+| Taylor-FO + LSQ (global) + seq | 76.4 ± 0.1 [80] | 72.6 ± 0.3 [70] | 66.5 ± 0.3 [60] | 3 | 1 |
+| Random + LSQ (uniform) + seq | 76.0 ± 0.0 [80] | 69.5 ± 0.4 [70] | 57.4 ± 0.2 [60] | 3 | 0.875 |
+| ID (QR) + LSQ (uniform) + seq | 77.1 ± 0.1 [80] | 72.6 ± 0.2 [70] | 65.3 ± 0.2 [60] | 3 | 1 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 9 | -0.90 | 0.751 | 1 | 0.91 | 1 |
+| Top-score + LSQ (uniform) | 9 | +0.18 | 0.945 | 1 | 0.887 | 1 |
+| Causal + mask + budget | 9 | +36.61 | 0.00113 | 0.0282 | 0.00391 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 9 | +7.24 | 0.00277 | 0.0664 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 9 | -3.57 | 0.114 | 1 | 0.91 | 1 |
+| Act-variance + LSQ (global) | 9 | -1.28 | 0.183 | 1 | 0.91 | 1 |
+| Act-variance + LSQ (budget) | 9 | -0.43 | 0.0488 | 0.878 | 0.00781 | 0.156 |
+| DVBP score + LSQ (budget) | 9 | -0.49 | 0.0546 | 0.928 | 0.00781 | 0.156 |
+| Causal + mean-shift + budget | 9 | +6.57 | 0.0037 | 0.085 | 0.00391 | 0.105 |
+| L1-norm + mask (global) | 9 | +64.70 | 3.92e-08 | 1.06e-06 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) | 9 | -0.92 | 0.674 | 1 | 0.91 | 1 |
+| Taylor-FO + mask (global) | 9 | +15.62 | 1.85e-05 | 0.000482 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) | 9 | -1.69 | 0.574 | 1 | 0.91 | 1 |
+| Random + LSQ (uniform) | 9 | +1.32 | 0.519 | 1 | 0.91 | 1 |
+| ID (QR) + LSQ (uniform) | 9 | +0.06 | 0.979 | 1 | 0.91 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 9 | +0.61 | 0.225 | 1 | 0.91 | 1 |
+| Causal + LSQ (global) + seq | 9 | +0.30 | 0.909 | 1 | 0.91 | 1 |
+| Top-score + LSQ (uniform) + seq | 9 | +1.89 | 0.423 | 1 | 0.652 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 9 | -4.04 | 0.0579 | 0.928 | 0.00781 | 0.156 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 9 | -4.86 | 0.0687 | 0.962 | 0.0547 | 0.875 |
+| Act-variance + LSQ (global) + seq | 9 | -4.04 | 0.0579 | 0.928 | 0.00781 | 0.156 |
+| Act-variance + LSQ (budget) + seq | 9 | -0.96 | 0.00834 | 0.183 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 9 | -0.97 | 0.00872 | 0.183 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 9 | +2.85 | 0.0437 | 0.83 | 0.0547 | 0.875 |
+| Taylor-FO + LSQ (global) + seq | 9 | -0.11 | 0.967 | 1 | 0.91 | 1 |
+| Random + LSQ (uniform) + seq | 9 | +4.13 | 0.0197 | 0.395 | 0.0547 | 0.875 |
+| ID (QR) + LSQ (uniform) + seq | 9 | +0.09 | 0.971 | 1 | 0.91 | 1 |
+
+## deit_b / ImageNet — units kept (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | 50 | 60 | n | p (Holm) |
+|---|---|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 81.7 ± 0.1 [87] | 81.4 ± 0.1 [81] | 80.0 ± 0.0 [75] | 76.2 ± 0.3 [68] | 63.6 ± 1.7 [62] | 3 | ours |
+| Causal + LSQ (global) | 78.4 ± 0.2 [87] | 76.9 ± 0.1 [81] | 75.0 ± 0.0 [75] | 72.8 ± 0.2 [68] | 69.4 ± 0.2 [62] | 3 | 0.938 |
+| Top-score + LSQ (uniform) | 78.5 ± 0.2 [87] | 76.6 ± 0.1 [81] | 74.2 ± 0.1 [75] | 71.3 ± 0.1 [68] | 67.6 ± 0.2 [62] | 3 | 0.137 |
+| Causal + mask + budget | 79.3 ± 0.2 [87] | 75.2 ± 1.3 [81] | 56.8 ± 4.0 [75] | 21.2 ± 3.6 [68] | 3.4 ± 1.0 [62] | 3 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 81.2 ± 0.0 [87] | 79.6 ± 0.1 [81] | 76.6 ± 0.0 [75] | 68.9 ± 0.2 [68] | 50.6 ± 0.3 [62] | 3 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 81.7 ± 0.0 [87] | 81.1 ± 0.1 [81] | 79.4 ± 0.0 [75] | 76.2 ± 0.1 [68] | 70.4 ± 0.2 [62] | 3 | 1 |
+| Act-variance + LSQ (global) | 81.7 ± 0.0 [87] | 81.2 ± 0.0 [81] | 79.5 ± 0.0 [75] | 76.0 ± 0.0 [68] | 66.0 ± 0.1 [62] | 3 | 1 |
+| Act-variance + LSQ (budget) | 81.7 ± 0.0 [87] | 81.5 ± 0.0 [81] | 80.2 ± 0.0 [75] | 76.5 ± 0.3 [68] | 64.6 ± 0.8 [62] | 3 | 0.123 |
+| DVBP score + LSQ (budget) | 81.8 ± 0.0 [87] | 81.5 ± 0.0 [81] | 80.1 ± 0.0 [75] | 76.5 ± 0.2 [68] | 64.7 ± 0.8 [62] | 3 | 0.0128 |
+| Causal + mean-shift + budget | 81.2 ± 0.1 [87] | 80.0 ± 0.2 [81] | 77.2 ± 0.2 [75] | 69.0 ± 0.5 [68] | 52.1 ± 0.4 [62] | 3 | 0.00165 |
+| L1-norm + mask (global) | 49.9 ± 0.0 [87] | 24.3 ± 0.0 [81] | 1.9 ± 0.0 [75] | 0.4 ± 0.0 [68] | 0.2 ± 0.0 [62] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) | 80.2 ± 0.0 [87] | 78.8 ± 0.1 [81] | 76.5 ± 0.0 [75] | 73.0 ± 0.0 [68] | 67.6 ± 0.0 [62] | 3 | 0.812 |
+| Taylor-FO + mask (global) | 76.3 ± 0.3 [87] | 72.5 ± 0.4 [81] | 66.8 ± 0.3 [75] | 59.5 ± 0.4 [68] | 42.4 ± 0.8 [62] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) | 78.7 ± 0.1 [87] | 77.3 ± 0.1 [81] | 75.3 ± 0.3 [75] | 73.3 ± 0.3 [68] | 70.4 ± 0.2 [62] | 3 | 1 |
+| Random + LSQ (uniform) | 79.4 ± 0.0 [87] | 77.3 ± 0.3 [81] | 74.5 ± 0.2 [75] | 70.6 ± 0.2 [68] | 64.7 ± 0.2 [62] | 3 | 0.0214 |
+| ID (QR) + LSQ (uniform) | 79.1 ± 0.1 [87] | 77.2 ± 0.0 [81] | 74.9 ± 0.1 [75] | 71.6 ± 0.2 [68] | 67.2 ± 0.1 [62] | 3 | 0.181 |
+| Causal + LSQ + budget (s=1) + seq | 81.8 ± 0.0 [87] | 81.6 ± 0.0 [81] | 80.4 ± 0.1 [75] | 76.5 ± 0.3 [68] | 62.5 ± 1.7 [62] | 3 | 1 |
+| Causal + LSQ (global) + seq | 78.0 ± 0.1 [87] | 76.4 ± 0.1 [81] | 74.2 ± 0.2 [75] | 71.7 ± 0.2 [68] | 67.7 ± 0.2 [62] | 3 | 0.181 |
+| Top-score + LSQ (uniform) + seq | 78.3 ± 0.2 [87] | 76.1 ± 0.2 [81] | 73.2 ± 0.1 [75] | 69.6 ± 0.0 [68] | 65.0 ± 0.2 [62] | 3 | 0.00977 |
+| VBP (Act-variance + mean-shift, global) + seq | 81.8 ± 0.0 [87] | 81.5 ± 0.1 [81] | 80.2 ± 0.1 [75] | 77.6 ± 0.2 [68] | 71.1 ± 0.2 [62] | 3 | 0.00769 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 81.8 ± 0.0 [87] | 81.5 ± 0.1 [81] | 80.0 ± 0.1 [75] | 77.3 ± 0.1 [68] | 72.3 ± 0.1 [62] | 3 | 0.0698 |
+| Act-variance + LSQ (global) + seq | 81.8 ± 0.0 [87] | 81.5 ± 0.1 [81] | 80.2 ± 0.1 [75] | 77.6 ± 0.2 [68] | 71.1 ± 0.2 [62] | 3 | 0.00769 |
+| Act-variance + LSQ (budget) + seq | 81.8 ± 0.1 [87] | 81.7 ± 0.0 [81] | 80.6 ± 0.1 [75] | 77.3 ± 0.3 [68] | 65.3 ± 1.3 [62] | 3 | 0.00244 |
+| DVBP score + LSQ (budget) + seq | 81.9 ± 0.1 [87] | 81.7 ± 0.1 [81] | 80.6 ± 0.0 [75] | 77.2 ± 0.3 [68] | 65.4 ± 1.1 [62] | 3 | 0.00244 |
+| L1-norm + LSQ (uniform) + seq | 80.1 ± 0.0 [87] | 78.1 ± 0.0 [81] | 74.7 ± 0.1 [75] | 69.5 ± 0.5 [68] | 61.0 ± 0.3 [62] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 78.3 ± 0.1 [87] | 76.7 ± 0.1 [81] | 74.5 ± 0.2 [75] | 71.7 ± 0.2 [68] | 68.0 ± 0.2 [62] | 3 | 0.388 |
+| Random + LSQ (uniform) + seq | 79.1 ± 0.0 [87] | 76.6 ± 0.4 [81] | 72.7 ± 0.4 [75] | 67.7 ± 0.5 [68] | 60.2 ± 0.2 [62] | 3 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 79.2 ± 0.2 [87] | 77.3 ± 0.1 [81] | 74.9 ± 0.2 [75] | 71.7 ± 0.2 [68] | 66.9 ± 0.2 [62] | 3 | 0.181 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 15 | +2.12 | 0.0696 | 0.417 | 0.188 | 0.938 |
+| Top-score + LSQ (uniform) | 15 | +2.96 | 0.00863 | 0.127 | 0.0125 | 0.137 |
+| Causal + mask + budget | 15 | +29.44 | 0.000451 | 0.00948 | 6.1e-05 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 15 | +5.22 | 0.000719 | 0.0129 | 6.1e-05 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 15 | -1.17 | 0.152 | 0.608 | 0.72 | 1 |
+| Act-variance + LSQ (global) | 15 | -0.28 | 0.419 | 0.839 | 0.359 | 1 |
+| Act-variance + LSQ (budget) | 15 | -0.29 | 0.0469 | 0.375 | 0.0103 | 0.123 |
+| DVBP score + LSQ (budget) | 15 | -0.34 | 0.0396 | 0.373 | 0.000854 | 0.0128 |
+| Causal + mean-shift + budget | 15 | +4.68 | 0.000892 | 0.0152 | 6.1e-05 | 0.00165 |
+| L1-norm + mask (global) | 15 | +61.29 | 1.54e-09 | 4.16e-08 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) | 15 | +1.36 | 0.0946 | 0.473 | 0.135 | 0.812 |
+| Taylor-FO + mask (global) | 15 | +13.10 | 4.62e-07 | 1.2e-05 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) | 15 | +1.61 | 0.185 | 0.608 | 0.303 | 1 |
+| Random + LSQ (uniform) | 15 | +3.30 | 0.000277 | 0.0061 | 0.00153 | 0.0214 |
+| ID (QR) + LSQ (uniform) | 15 | +2.61 | 0.00985 | 0.128 | 0.0181 | 0.181 |
+| Causal + LSQ + budget (s=1) + seq | 15 | +0.04 | 0.795 | 0.839 | 0.33 | 1 |
+| Causal + LSQ (global) + seq | 15 | +2.99 | 0.00845 | 0.127 | 0.0215 | 0.181 |
+| Top-score + LSQ (uniform) + seq | 15 | +4.15 | 0.000204 | 0.00469 | 0.00061 | 0.00977 |
+| VBP (Act-variance + mean-shift, global) + seq | 15 | -1.85 | 0.0339 | 0.373 | 0.000427 | 0.00769 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 15 | -2.00 | 0.0484 | 0.375 | 0.00537 | 0.0698 |
+| Act-variance + LSQ (global) + seq | 15 | -1.85 | 0.0339 | 0.373 | 0.000427 | 0.00769 |
+| Act-variance + LSQ (budget) + seq | 15 | -0.75 | 0.000513 | 0.0103 | 0.000122 | 0.00244 |
+| DVBP score + LSQ (budget) + seq | 15 | -0.76 | 0.000678 | 0.0129 | 0.000122 | 0.00244 |
+| L1-norm + LSQ (uniform) + seq | 15 | +3.92 | 3.22e-06 | 7.73e-05 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 15 | +2.75 | 0.015 | 0.181 | 0.0554 | 0.388 |
+| Random + LSQ (uniform) + seq | 15 | +5.35 | 5.98e-07 | 1.49e-05 | 6.1e-05 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 15 | +2.61 | 0.00776 | 0.124 | 0.0181 | 0.181 |
+
+## deit_s / ImageNet — FLOPs reduction (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | n | p (Holm) |
+|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 74.8 ± 0.1 [80] | 59.6 ± 2.5 [70] | 47.3 ± 5.1 [60] | 3 | ours |
+| Causal + LSQ (global) | 72.0 ± 0.1 [80] | 66.8 ± 0.0 [70] | 56.9 ± 0.3 [60] | 3 | 0.711 |
+| Top-score + LSQ (uniform) | 73.1 ± 0.3 [80] | 67.3 ± 0.3 [70] | 55.8 ± 0.5 [60] | 3 | 0.711 |
+| Causal + mask + budget | 46.3 ± 4.9 [80] | 19.2 ± 6.6 [70] | 11.8 ± 5.3 [60] | 3 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 74.5 ± 0.0 [80] | 66.5 ± 0.1 [70] | 43.3 ± 0.4 [60] | 3 | 1 |
+| DVBP + OB2C (denoised var + LSQ, global) | 75.7 ± 0.1 [80] | 71.2 ± 0.1 [70] | 62.2 ± 0.1 [60] | 3 | 0.105 |
+| Act-variance + LSQ (global) | 75.9 ± 0.1 [80] | 72.0 ± 0.0 [70] | 62.3 ± 0.1 [60] | 3 | 0.105 |
+| Act-variance + LSQ (budget) | 74.6 ± 0.1 [80] | 59.2 ± 1.8 [70] | 47.6 ± 5.4 [60] | 3 | 1 |
+| DVBP score + LSQ (budget) | 74.6 ± 0.2 [80] | 59.3 ± 1.9 [70] | 47.7 ± 5.5 [60] | 3 | 1 |
+| Causal + mean-shift + budget | 67.3 ± 0.2 [80] | 45.5 ± 2.5 [70] | 32.1 ± 5.6 [60] | 3 | 0.105 |
+| L1-norm + mask (global) | 36.6 ± 0.0 [80] | 4.4 ± 0.0 [70] | 0.4 ± 0.0 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) | 72.8 ± 0.0 [80] | 63.6 ± 0.1 [70] | 45.4 ± 0.1 [60] | 3 | 1 |
+| Taylor-FO + mask (global) | 63.7 ± 1.3 [80] | 47.9 ± 1.3 [70] | 28.7 ± 1.5 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) | 72.6 ± 0.2 [80] | 68.2 ± 0.2 [70] | 60.9 ± 0.3 [60] | 3 | 0.711 |
+| Random + LSQ (uniform) | 72.4 ± 0.1 [80] | 63.6 ± 1.0 [70] | 46.1 ± 1.7 [60] | 3 | 1 |
+| ID (QR) + LSQ (uniform) | 74.3 ± 0.1 [80] | 69.3 ± 0.1 [70] | 57.2 ± 0.2 [60] | 3 | 0.711 |
+| Causal + LSQ + budget (s=1) + seq | 71.0 ± 0.4 [80] | 34.6 ± 6.1 [70] | 21.9 ± 7.6 [60] | 3 | 0.105 |
+| Causal + LSQ (global) + seq | 70.8 ± 0.1 [80] | 62.3 ± 0.2 [70] | 44.4 ± 0.3 [60] | 3 | 1 |
+| Top-score + LSQ (uniform) + seq | 72.3 ± 0.2 [80] | 63.1 ± 0.2 [70] | 45.8 ± 0.3 [60] | 3 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 75.7 ± 0.1 [80] | 70.5 ± 0.2 [70] | 58.2 ± 0.3 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 75.4 ± 0.1 [80] | 69.6 ± 0.2 [70] | 57.3 ± 0.0 [60] | 3 | 0.105 |
+| Act-variance + LSQ (global) + seq | 75.7 ± 0.1 [80] | 70.5 ± 0.2 [70] | 58.2 ± 0.3 [60] | 3 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 72.0 ± 0.5 [80] | 40.2 ± 5.2 [70] | 27.9 ± 8.7 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 71.9 ± 0.5 [80] | 40.3 ± 5.4 [70] | 27.8 ± 8.7 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 68.6 ± 0.1 [80] | 51.1 ± 0.1 [70] | 26.8 ± 0.6 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 70.9 ± 0.1 [80] | 63.9 ± 0.2 [70] | 51.4 ± 0.4 [60] | 3 | 1 |
+| Random + LSQ (uniform) + seq | 68.7 ± 0.3 [80] | 52.3 ± 0.2 [70] | 28.2 ± 1.1 [60] | 3 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 74.2 ± 0.1 [80] | 67.1 ± 0.3 [70] | 52.5 ± 0.1 [60] | 3 | 1 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 9 | -4.67 | 0.061 | 0.549 | 0.0547 | 0.711 |
+| Top-score + LSQ (uniform) | 9 | -4.81 | 0.0332 | 0.352 | 0.0547 | 0.711 |
+| Causal + mask + budget | 9 | +34.80 | 2.46e-07 | 6.39e-06 | 0.00391 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 9 | -0.83 | 0.664 | 1 | 0.82 | 1 |
+| DVBP + OB2C (denoised var + LSQ, global) | 9 | -9.13 | 0.00432 | 0.0734 | 0.00391 | 0.105 |
+| Act-variance + LSQ (global) | 9 | -9.48 | 0.00376 | 0.0677 | 0.00391 | 0.105 |
+| Act-variance + LSQ (budget) | 9 | +0.08 | 0.701 | 1 | 0.734 | 1 |
+| DVBP score + LSQ (budget) | 9 | +0.05 | 0.79 | 1 | 0.734 | 1 |
+| Causal + mean-shift + budget | 9 | +12.29 | 6.58e-06 | 0.000165 | 0.00391 | 0.105 |
+| L1-norm + mask (global) | 9 | +46.76 | 1e-07 | 2.71e-06 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) | 9 | -0.03 | 0.98 | 1 | 1 | 1 |
+| Taylor-FO + mask (global) | 9 | +13.79 | 9.58e-06 | 0.00023 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) | 9 | -6.67 | 0.0293 | 0.352 | 0.0547 | 0.711 |
+| Random + LSQ (uniform) | 9 | -0.10 | 0.943 | 1 | 0.91 | 1 |
+| ID (QR) + LSQ (uniform) | 9 | -6.37 | 0.0115 | 0.149 | 0.0547 | 0.711 |
+| Causal + LSQ + budget (s=1) + seq | 9 | +18.08 | 0.00113 | 0.0259 | 0.00391 | 0.105 |
+| Causal + LSQ (global) + seq | 9 | +1.42 | 0.352 | 1 | 0.426 | 1 |
+| Top-score + LSQ (uniform) + seq | 9 | +0.16 | 0.91 | 1 | 1 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 9 | -7.53 | 0.00457 | 0.0734 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 9 | -6.90 | 0.00567 | 0.0793 | 0.00391 | 0.105 |
+| Act-variance + LSQ (global) + seq | 9 | -7.53 | 0.00457 | 0.0734 | 0.00391 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 9 | +13.91 | 0.00136 | 0.0272 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 9 | +13.89 | 0.00137 | 0.0272 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 9 | +11.71 | 0.00115 | 0.0259 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 9 | -1.49 | 0.387 | 1 | 0.301 | 1 |
+| Random + LSQ (uniform) + seq | 9 | +10.82 | 0.00125 | 0.0263 | 0.00391 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 9 | -4.03 | 0.0319 | 0.352 | 0.164 | 1 |
+
+## deit_s / ImageNet — units kept (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | 50 | 60 | n | p (Holm) |
+|---|---|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 78.6 ± 0.0 [88] | 76.0 ± 0.2 [82] | 69.9 ± 0.5 [76] | 59.3 ± 2.5 [70] | 51.3 ± 4.7 [64] | 3 | ours |
+| Causal + LSQ (global) | 74.8 ± 0.1 [88] | 72.7 ± 0.1 [82] | 70.1 ± 0.2 [76] | 66.6 ± 0.1 [70] | 61.4 ± 0.2 [64] | 3 | 1 |
+| Top-score + LSQ (uniform) | 76.2 ± 0.1 [88] | 73.9 ± 0.2 [82] | 71.0 ± 0.1 [76] | 67.0 ± 0.2 [70] | 60.9 ± 0.2 [64] | 3 | 1 |
+| Causal + mask + budget | 66.6 ± 2.5 [88] | 50.7 ± 1.8 [82] | 35.0 ± 5.7 [76] | 19.4 ± 7.1 [70] | 13.9 ± 4.9 [64] | 3 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 77.2 ± 0.0 [88] | 75.2 ± 0.1 [82] | 72.0 ± 0.1 [76] | 66.1 ± 0.1 [70] | 54.5 ± 0.3 [64] | 3 | 0.704 |
+| DVBP + OB2C (denoised var + LSQ, global) | 77.9 ± 0.0 [88] | 76.3 ± 0.0 [82] | 74.1 ± 0.1 [76] | 71.0 ± 0.1 [70] | 66.1 ± 0.0 [64] | 3 | 0.142 |
+| Act-variance + LSQ (global) | 77.9 ± 0.0 [88] | 76.5 ± 0.1 [82] | 74.5 ± 0.1 [76] | 71.8 ± 0.0 [70] | 66.9 ± 0.1 [64] | 3 | 0.0967 |
+| Act-variance + LSQ (budget) | 78.6 ± 0.0 [88] | 75.9 ± 0.0 [82] | 69.5 ± 0.7 [76] | 59.1 ± 1.8 [70] | 50.9 ± 5.1 [64] | 3 | 0.217 |
+| DVBP score + LSQ (budget) | 78.5 ± 0.0 [88] | 75.9 ± 0.1 [82] | 69.5 ± 0.7 [76] | 59.1 ± 2.0 [70] | 50.9 ± 5.2 [64] | 3 | 0.196 |
+| Causal + mean-shift + budget | 76.5 ± 0.1 [88] | 70.0 ± 0.4 [82] | 58.3 ± 2.1 [76] | 45.1 ± 2.4 [70] | 36.6 ± 5.7 [64] | 3 | 0.00165 |
+| L1-norm + mask (global) | 57.0 ± 0.0 [88] | 42.9 ± 0.0 [82] | 20.7 ± 0.0 [76] | 4.3 ± 0.0 [70] | 1.2 ± 0.0 [64] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) | 76.6 ± 0.0 [88] | 73.9 ± 0.1 [82] | 70.1 ± 0.0 [76] | 63.2 ± 0.0 [70] | 53.1 ± 0.0 [64] | 3 | 1 |
+| Taylor-FO + mask (global) | 73.4 ± 0.2 [88] | 67.3 ± 1.5 [82] | 56.8 ± 2.1 [76] | 47.3 ± 0.9 [70] | 36.8 ± 2.2 [64] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) | 75.2 ± 0.2 [88] | 73.2 ± 0.2 [82] | 71.1 ± 0.2 [76] | 68.1 ± 0.2 [70] | 64.1 ± 0.4 [64] | 3 | 1 |
+| Random + LSQ (uniform) | 76.4 ± 0.1 [88] | 73.7 ± 0.3 [82] | 69.8 ± 0.2 [76] | 63.4 ± 1.4 [70] | 53.1 ± 1.5 [64] | 3 | 1 |
+| ID (QR) + LSQ (uniform) | 77.0 ± 0.0 [88] | 75.0 ± 0.1 [82] | 72.6 ± 0.0 [76] | 69.0 ± 0.1 [70] | 62.6 ± 0.2 [64] | 3 | 0.294 |
+| Causal + LSQ + budget (s=1) + seq | 78.4 ± 0.1 [88] | 73.8 ± 0.4 [82] | 57.8 ± 2.5 [76] | 34.1 ± 5.9 [70] | 23.1 ± 7.5 [64] | 3 | 0.00165 |
+| Causal + LSQ (global) + seq | 74.5 ± 0.2 [88] | 71.8 ± 0.1 [82] | 68.0 ± 0.1 [76] | 61.8 ± 0.1 [70] | 52.3 ± 0.1 [64] | 3 | 1 |
+| Top-score + LSQ (uniform) + seq | 76.3 ± 0.1 [88] | 73.4 ± 0.2 [82] | 69.2 ± 0.4 [76] | 62.7 ± 0.2 [70] | 52.9 ± 0.1 [64] | 3 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 77.7 ± 0.1 [88] | 76.2 ± 0.1 [82] | 73.9 ± 0.1 [76] | 70.3 ± 0.2 [70] | 64.0 ± 0.2 [64] | 3 | 0.164 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 77.7 ± 0.1 [88] | 76.1 ± 0.0 [82] | 73.4 ± 0.1 [76] | 69.3 ± 0.2 [70] | 62.8 ± 0.3 [64] | 3 | 0.164 |
+| Act-variance + LSQ (global) + seq | 77.7 ± 0.1 [88] | 76.2 ± 0.1 [82] | 73.9 ± 0.1 [76] | 70.3 ± 0.2 [70] | 64.0 ± 0.2 [64] | 3 | 0.164 |
+| Act-variance + LSQ (budget) + seq | 78.4 ± 0.1 [88] | 74.2 ± 0.4 [82] | 60.3 ± 2.2 [76] | 39.7 ± 4.9 [70] | 27.7 ± 8.3 [64] | 3 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 78.4 ± 0.1 [88] | 74.3 ± 0.4 [82] | 60.4 ± 2.2 [76] | 39.8 ± 5.0 [70] | 27.9 ± 8.4 [64] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 75.6 ± 0.1 [88] | 70.7 ± 0.2 [82] | 62.8 ± 0.3 [76] | 50.3 ± 0.2 [70] | 35.2 ± 0.4 [64] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 74.6 ± 0.1 [88] | 71.9 ± 0.0 [82] | 68.3 ± 0.1 [76] | 63.6 ± 0.4 [70] | 56.9 ± 0.6 [64] | 3 | 1 |
+| Random + LSQ (uniform) + seq | 75.4 ± 0.1 [88] | 70.4 ± 0.0 [82] | 62.8 ± 0.3 [76] | 52.5 ± 1.4 [70] | 37.8 ± 0.5 [64] | 3 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 77.2 ± 0.1 [88] | 75.1 ± 0.1 [82] | 71.6 ± 0.1 [76] | 66.8 ± 0.3 [70] | 58.6 ± 0.2 [64] | 3 | 0.479 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 15 | -2.12 | 0.204 | 1 | 0.277 | 1 |
+| Top-score + LSQ (uniform) | 15 | -2.80 | 0.0727 | 0.582 | 0.252 | 1 |
+| Causal + mask + budget | 15 | +29.88 | 5.54e-08 | 1.39e-06 | 6.1e-05 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 15 | -1.98 | 0.0588 | 0.529 | 0.0782 | 0.704 |
+| DVBP + OB2C (denoised var + LSQ, global) | 15 | -6.05 | 0.00367 | 0.0624 | 0.00836 | 0.142 |
+| Act-variance + LSQ (global) | 15 | -6.48 | 0.00307 | 0.0552 | 0.00537 | 0.0967 |
+| Act-variance + LSQ (budget) | 15 | +0.24 | 0.0184 | 0.203 | 0.0181 | 0.217 |
+| DVBP score + LSQ (budget) | 15 | +0.24 | 0.0155 | 0.197 | 0.0151 | 0.196 |
+| Causal + mean-shift + budget | 15 | +9.72 | 3.55e-06 | 8.51e-05 | 6.1e-05 | 0.00165 |
+| L1-norm + mask (global) | 15 | +41.81 | 6.28e-09 | 1.69e-07 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) | 15 | -0.34 | 0.678 | 1 | 0.847 | 1 |
+| Taylor-FO + mask (global) | 15 | +10.67 | 4.02e-08 | 1.05e-06 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) | 15 | -3.34 | 0.0839 | 0.588 | 0.252 | 1 |
+| Random + LSQ (uniform) | 15 | -0.24 | 0.773 | 1 | 0.762 | 1 |
+| ID (QR) + LSQ (uniform) | 15 | -4.24 | 0.0152 | 0.197 | 0.0267 | 0.294 |
+| Causal + LSQ + budget (s=1) + seq | 15 | +13.57 | 0.00063 | 0.0132 | 6.1e-05 | 0.00165 |
+| Causal + LSQ (global) + seq | 15 | +1.34 | 0.161 | 0.966 | 0.208 | 1 |
+| Top-score + LSQ (uniform) + seq | 15 | +0.15 | 0.861 | 1 | 0.561 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 15 | -5.39 | 0.00416 | 0.0666 | 0.0103 | 0.164 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 15 | -4.85 | 0.00496 | 0.0694 | 0.0103 | 0.164 |
+| Act-variance + LSQ (global) + seq | 15 | -5.39 | 0.00416 | 0.0666 | 0.0103 | 0.164 |
+| Act-variance + LSQ (budget) + seq | 15 | +10.93 | 0.000717 | 0.0143 | 6.1e-05 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 15 | +10.86 | 0.000744 | 0.0143 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 15 | +8.11 | 2.04e-05 | 0.000449 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 15 | -0.05 | 0.97 | 1 | 0.955 | 1 |
+| Random + LSQ (uniform) + seq | 15 | +7.23 | 6.44e-06 | 0.000148 | 6.1e-05 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 15 | -2.83 | 0.03 | 0.3 | 0.0479 | 0.479 |
+
+## deit_t / ImageNet — FLOPs reduction (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | n | p (Holm) |
+|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 63.6 ± 0.1 [80] | 52.5 ± 1.7 [70] | 30.0 ± 2.3 [60] | 3 | ours |
+| Causal + LSQ (global) | 64.6 ± 0.1 [80] | 56.4 ± 0.4 [70] | 38.1 ± 0.8 [60] | 3 | 0.105 |
+| Top-score + LSQ (uniform) | 64.4 ± 0.1 [80] | 53.1 ± 0.3 [70] | 26.6 ± 0.3 [60] | 3 | 0.852 |
+| Causal + mask + budget | 32.1 ± 4.4 [80] | 15.1 ± 2.4 [70] | 4.1 ± 1.4 [60] | 3 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 61.4 ± 0.1 [80] | 37.4 ± 0.4 [70] | 13.4 ± 0.1 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 64.8 ± 0.1 [80] | 54.0 ± 0.1 [70] | 33.2 ± 0.2 [60] | 3 | 0.105 |
+| Act-variance + LSQ (global) | 65.3 ± 0.1 [80] | 54.9 ± 0.3 [70] | 32.4 ± 0.3 [60] | 3 | 0.105 |
+| Act-variance + LSQ (budget) | 61.2 ± 0.1 [80] | 48.3 ± 1.8 [70] | 24.0 ± 2.3 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) | 61.0 ± 0.1 [80] | 48.1 ± 2.0 [70] | 23.9 ± 2.1 [60] | 3 | 0.105 |
+| Causal + mean-shift + budget | 55.0 ± 0.8 [80] | 40.6 ± 1.2 [70] | 19.7 ± 1.5 [60] | 3 | 0.105 |
+| L1-norm + mask (global) | 20.7 ± 0.0 [80] | 1.6 ± 0.0 [70] | 0.4 ± 0.0 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) | 56.1 ± 0.0 [80] | 29.5 ± 0.2 [70] | 6.1 ± 0.0 [60] | 3 | 0.105 |
+| Taylor-FO + mask (global) | 59.3 ± 0.3 [80] | 35.6 ± 2.6 [70] | 7.0 ± 0.7 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) | 64.9 ± 0.2 [80] | 57.5 ± 0.2 [70] | 39.1 ± 0.2 [60] | 3 | 0.105 |
+| Random + LSQ (uniform) | 58.5 ± 0.1 [80] | 42.8 ± 1.0 [70] | 15.9 ± 0.9 [60] | 3 | 0.105 |
+| ID (QR) + LSQ (uniform) | 63.8 ± 0.1 [80] | 51.1 ± 0.1 [70] | 25.1 ± 0.2 [60] | 3 | 0.492 |
+| Causal + LSQ + budget (s=1) + seq | 61.4 ± 0.3 [80] | 44.4 ± 4.8 [70] | 18.8 ± 2.7 [60] | 3 | 0.105 |
+| Causal + LSQ (global) + seq | 64.6 ± 0.2 [80] | 55.4 ± 0.3 [70] | 34.2 ± 0.2 [60] | 3 | 0.105 |
+| Top-score + LSQ (uniform) + seq | 64.2 ± 0.2 [80] | 51.8 ± 0.1 [70] | 28.2 ± 0.3 [60] | 3 | 0.852 |
+| VBP (Act-variance + mean-shift, global) + seq | 65.7 ± 0.1 [80] | 57.0 ± 0.1 [70] | 36.3 ± 0.2 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 65.2 ± 0.2 [80] | 56.2 ± 0.1 [70] | 37.2 ± 0.1 [60] | 3 | 0.105 |
+| Act-variance + LSQ (global) + seq | 65.7 ± 0.1 [80] | 57.0 ± 0.1 [70] | 36.3 ± 0.2 [60] | 3 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 60.9 ± 0.4 [80] | 45.4 ± 3.6 [70] | 21.4 ± 2.4 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 61.0 ± 0.3 [80] | 45.4 ± 3.5 [70] | 21.3 ± 2.5 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 55.2 ± 0.2 [80] | 31.1 ± 0.6 [70] | 12.4 ± 0.4 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 64.5 ± 0.4 [80] | 56.5 ± 0.3 [70] | 37.1 ± 0.4 [60] | 3 | 0.105 |
+| Random + LSQ (uniform) + seq | 57.5 ± 0.4 [80] | 40.9 ± 0.9 [70] | 18.2 ± 0.8 [60] | 3 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 64.3 ± 0.1 [80] | 53.5 ± 0.1 [70] | 33.0 ± 0.4 [60] | 3 | 0.105 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 9 | -4.34 | 0.00474 | 0.0324 | 0.00391 | 0.105 |
+| Top-score + LSQ (uniform) | 9 | +0.64 | 0.46 | 0.648 | 0.734 | 0.852 |
+| Causal + mask + budget | 9 | +31.58 | 1.36e-07 | 3.54e-06 | 0.00391 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 9 | +11.30 | 0.00132 | 0.0159 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 9 | -2.00 | 0.00884 | 0.0442 | 0.00391 | 0.105 |
+| Act-variance + LSQ (global) | 9 | -2.17 | 0.00134 | 0.0159 | 0.00391 | 0.105 |
+| Act-variance + LSQ (budget) | 9 | +4.20 | 6.4e-05 | 0.00134 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) | 9 | +4.36 | 6.01e-05 | 0.00132 | 0.00391 | 0.105 |
+| Causal + mean-shift + budget | 9 | +10.26 | 1.25e-07 | 3.37e-06 | 0.00391 | 0.105 |
+| L1-norm + mask (global) | 9 | +41.11 | 1.09e-06 | 2.72e-05 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) | 9 | +18.14 | 0.000157 | 0.00299 | 0.00391 | 0.105 |
+| Taylor-FO + mask (global) | 9 | +14.69 | 0.000851 | 0.0119 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) | 9 | -5.15 | 0.00317 | 0.0254 | 0.00391 | 0.105 |
+| Random + LSQ (uniform) | 9 | +9.61 | 0.000109 | 0.00219 | 0.00391 | 0.105 |
+| ID (QR) + LSQ (uniform) | 9 | +2.04 | 0.0482 | 0.145 | 0.164 | 0.492 |
+| Causal + LSQ + budget (s=1) + seq | 9 | +7.17 | 0.0011 | 0.0143 | 0.00391 | 0.105 |
+| Causal + LSQ (global) + seq | 9 | -2.72 | 0.0027 | 0.0243 | 0.00391 | 0.105 |
+| Top-score + LSQ (uniform) + seq | 9 | +0.59 | 0.324 | 0.648 | 0.426 | 0.852 |
+| VBP (Act-variance + mean-shift, global) + seq | 9 | -4.29 | 0.000517 | 0.00827 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 9 | -4.20 | 0.00209 | 0.0209 | 0.00391 | 0.105 |
+| Act-variance + LSQ (global) + seq | 9 | -4.29 | 0.000517 | 0.00827 | 0.00391 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 9 | +6.09 | 0.000252 | 0.00453 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 9 | +6.13 | 0.000272 | 0.00462 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 9 | +15.77 | 4.59e-05 | 0.00106 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 9 | -3.99 | 0.00463 | 0.0324 | 0.00391 | 0.105 |
+| Random + LSQ (uniform) + seq | 9 | +9.78 | 1.07e-05 | 0.000257 | 0.00391 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 9 | -1.58 | 0.0256 | 0.103 | 0.0117 | 0.105 |
+
+## deit_t / ImageNet — units kept (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | 50 | 60 | n | p (Holm) |
+|---|---|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 70.1 ± 0.0 [89] | 66.8 ± 0.2 [83] | 61.7 ± 0.7 [78] | 56.6 ± 1.9 [72] | 44.7 ± 0.4 [67] | 3 | ours |
+| Causal + LSQ (global) | 68.9 ± 0.1 [89] | 66.5 ± 0.2 [83] | 63.2 ± 0.1 [78] | 58.9 ± 0.2 [72] | 51.9 ± 0.5 [67] | 3 | 0.511 |
+| Top-score + LSQ (uniform) | 69.9 ± 0.1 [89] | 66.8 ± 0.1 [83] | 62.5 ± 0.1 [78] | 56.2 ± 0.3 [72] | 46.6 ± 0.5 [67] | 3 | 1 |
+| Causal + mask + budget | 60.0 ± 2.0 [89] | 42.6 ± 1.7 [83] | 27.6 ± 1.5 [78] | 19.2 ± 2.7 [72] | 10.7 ± 0.6 [67] | 3 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 69.0 ± 0.0 [89] | 65.4 ± 0.1 [83] | 57.6 ± 0.1 [78] | 43.1 ± 0.1 [72] | 26.9 ± 1.0 [67] | 3 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 69.4 ± 0.1 [89] | 67.1 ± 0.0 [83] | 63.0 ± 0.1 [78] | 57.2 ± 0.2 [72] | 48.5 ± 0.2 [67] | 3 | 0.723 |
+| Act-variance + LSQ (global) | 69.4 ± 0.1 [89] | 67.3 ± 0.1 [83] | 63.6 ± 0.1 [78] | 57.6 ± 0.0 [72] | 48.8 ± 0.2 [67] | 3 | 0.318 |
+| Act-variance + LSQ (budget) | 69.6 ± 0.1 [89] | 65.1 ± 0.2 [83] | 59.1 ± 0.5 [78] | 53.0 ± 1.6 [72] | 40.1 ± 0.0 [67] | 3 | 0.00165 |
+| DVBP score + LSQ (budget) | 69.5 ± 0.1 [89] | 65.1 ± 0.3 [83] | 59.0 ± 0.6 [78] | 52.9 ± 1.7 [72] | 39.7 ± 0.2 [67] | 3 | 0.00165 |
+| Causal + mean-shift + budget | 67.5 ± 0.3 [89] | 60.6 ± 0.6 [83] | 52.6 ± 0.9 [78] | 45.8 ± 1.5 [72] | 33.6 ± 1.6 [67] | 3 | 0.00165 |
+| L1-norm + mask (global) | 46.5 ± 0.0 [89] | 30.0 ± 0.0 [83] | 14.5 ± 0.0 [78] | 3.6 ± 0.0 [72] | 0.8 ± 0.0 [67] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) | 67.1 ± 0.0 [89] | 60.8 ± 0.0 [83] | 52.0 ± 0.0 [78] | 36.2 ± 0.2 [72] | 19.8 ± 0.0 [67] | 3 | 0.00165 |
+| Taylor-FO + mask (global) | 68.4 ± 0.1 [89] | 63.9 ± 0.2 [83] | 55.1 ± 1.2 [78] | 42.0 ± 2.1 [72] | 25.1 ± 1.8 [67] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) | 68.7 ± 0.1 [89] | 66.5 ± 0.2 [83] | 63.6 ± 0.1 [78] | 59.7 ± 0.1 [72] | 52.7 ± 0.4 [67] | 3 | 0.33 |
+| Random + LSQ (uniform) | 66.6 ± 0.1 [89] | 62.5 ± 0.2 [83] | 55.9 ± 0.3 [78] | 47.1 ± 0.4 [72] | 31.3 ± 4.0 [67] | 3 | 0.00165 |
+| ID (QR) + LSQ (uniform) | 69.4 ± 0.0 [89] | 66.2 ± 0.1 [83] | 61.7 ± 0.2 [78] | 54.7 ± 0.1 [72] | 43.9 ± 0.2 [67] | 3 | 0.092 |
+| Causal + LSQ + budget (s=1) + seq | 69.9 ± 0.1 [89] | 65.7 ± 0.3 [83] | 59.1 ± 1.1 [78] | 50.4 ± 4.8 [72] | 31.3 ± 3.4 [67] | 3 | 0.00165 |
+| Causal + LSQ (global) + seq | 68.8 ± 0.1 [89] | 66.4 ± 0.1 [83] | 63.1 ± 0.2 [78] | 58.1 ± 0.2 [72] | 50.3 ± 0.2 [67] | 3 | 0.757 |
+| Top-score + LSQ (uniform) + seq | 69.8 ± 0.0 [89] | 66.7 ± 0.1 [83] | 62.1 ± 0.2 [78] | 55.3 ± 0.1 [72] | 45.2 ± 0.1 [67] | 3 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 69.5 ± 0.0 [89] | 67.3 ± 0.1 [83] | 64.2 ± 0.1 [78] | 59.3 ± 0.1 [72] | 52.1 ± 0.2 [67] | 3 | 0.0698 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 69.5 ± 0.0 [89] | 67.1 ± 0.1 [83] | 63.7 ± 0.1 [78] | 58.9 ± 0.2 [72] | 51.5 ± 0.1 [67] | 3 | 0.092 |
+| Act-variance + LSQ (global) + seq | 69.5 ± 0.0 [89] | 67.3 ± 0.1 [83] | 64.2 ± 0.1 [78] | 59.3 ± 0.1 [72] | 52.1 ± 0.2 [67] | 3 | 0.0698 |
+| Act-variance + LSQ (budget) + seq | 69.6 ± 0.1 [89] | 65.4 ± 0.7 [83] | 58.8 ± 1.0 [78] | 50.8 ± 3.9 [72] | 33.8 ± 3.7 [67] | 3 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 69.6 ± 0.1 [89] | 65.3 ± 0.6 [83] | 58.8 ± 1.0 [78] | 50.7 ± 3.9 [72] | 33.9 ± 3.6 [67] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 67.2 ± 0.1 [89] | 60.7 ± 0.1 [83] | 51.0 ± 0.0 [78] | 37.1 ± 0.4 [72] | 23.1 ± 0.2 [67] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 68.5 ± 0.2 [89] | 66.2 ± 0.2 [83] | 63.0 ± 0.2 [78] | 58.7 ± 0.2 [72] | 51.7 ± 0.4 [67] | 3 | 0.831 |
+| Random + LSQ (uniform) + seq | 66.3 ± 0.3 [89] | 61.5 ± 0.1 [83] | 54.6 ± 0.4 [78] | 45.3 ± 0.1 [72] | 32.4 ± 1.0 [67] | 3 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 69.6 ± 0.0 [89] | 66.6 ± 0.1 [83] | 62.3 ± 0.1 [78] | 56.4 ± 0.1 [72] | 47.6 ± 0.2 [67] | 3 | 1 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 15 | -1.90 | 0.0369 | 0.258 | 0.073 | 0.511 |
+| Top-score + LSQ (uniform) | 15 | -0.40 | 0.217 | 0.623 | 0.389 | 1 |
+| Causal + mask + budget | 15 | +27.95 | 5.89e-08 | 1.53e-06 | 6.1e-05 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 15 | +7.61 | 0.000971 | 0.0165 | 6.1e-05 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 15 | -1.07 | 0.0375 | 0.258 | 0.121 | 0.723 |
+| Act-variance + LSQ (global) | 15 | -1.36 | 0.0135 | 0.121 | 0.0353 | 0.318 |
+| Act-variance + LSQ (budget) | 15 | +2.59 | 1.38e-05 | 0.000303 | 6.1e-05 | 0.00165 |
+| DVBP score + LSQ (budget) | 15 | +2.76 | 1.7e-05 | 0.000357 | 6.1e-05 | 0.00165 |
+| Causal + mean-shift + budget | 15 | +7.94 | 2.85e-07 | 7.12e-06 | 6.1e-05 | 0.00165 |
+| L1-norm + mask (global) | 15 | +40.89 | 4.64e-10 | 1.25e-08 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) | 15 | +12.80 | 5.95e-05 | 0.00113 | 6.1e-05 | 0.00165 |
+| Taylor-FO + mask (global) | 15 | +9.07 | 0.000282 | 0.00507 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) | 15 | -2.24 | 0.0265 | 0.212 | 0.0413 | 0.33 |
+| Random + LSQ (uniform) | 15 | +7.31 | 7.94e-06 | 0.000183 | 6.1e-05 | 0.00165 |
+| ID (QR) + LSQ (uniform) | 15 | +0.79 | 0.0113 | 0.113 | 0.00836 | 0.092 |
+| Causal + LSQ + budget (s=1) + seq | 15 | +4.71 | 0.00354 | 0.0496 | 6.1e-05 | 0.00165 |
+| Causal + LSQ (global) + seq | 15 | -1.36 | 0.0612 | 0.306 | 0.151 | 0.757 |
+| Top-score + LSQ (uniform) + seq | 15 | +0.15 | 0.569 | 0.623 | 0.978 | 1 |
+| VBP (Act-variance + mean-shift, global) + seq | 15 | -2.50 | 0.00548 | 0.0713 | 0.00537 | 0.0698 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 15 | -2.16 | 0.00999 | 0.11 | 0.00836 | 0.092 |
+| Act-variance + LSQ (global) + seq | 15 | -2.50 | 0.00548 | 0.0713 | 0.00537 | 0.0698 |
+| Act-variance + LSQ (budget) + seq | 15 | +4.31 | 0.00129 | 0.0193 | 6.1e-05 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 15 | +4.33 | 0.00113 | 0.0181 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 15 | +12.17 | 2.36e-05 | 0.000472 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 15 | -1.65 | 0.0667 | 0.306 | 0.208 | 0.831 |
+| Random + LSQ (uniform) + seq | 15 | +7.97 | 4.72e-07 | 1.13e-05 | 6.1e-05 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 15 | -0.54 | 0.208 | 0.623 | 0.57 | 1 |
+
 ## MLP-3 / UCI digits — FLOPs reduction (%)
 
 Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
@@ -1786,7 +2188,369 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | k-means + LSQ | 15 | +23.62 | 0.000162 | 0.000867 | 6.1e-05 | 0.000488 |
 | Random + LSQ | 15 | +26.20 | 0.000183 | 0.000867 | 6.1e-05 | 0.000488 |
 
+## vit_b_16 / ImageNet — FLOPs reduction (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | n | p (Holm) |
+|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 79.9 ± 0.1 [80] | 75.9 ± 0.1 [70] | 60.3 ± 2.4 [60] | 3 | ours |
+| Causal + LSQ (global) | 79.5 ± 0.1 [80] | 75.7 ± 0.3 [70] | 65.0 ± 0.5 [60] | 3 | 1 |
+| Top-score + LSQ (uniform) | 77.7 ± 0.1 [80] | 73.8 ± 0.2 [70] | 67.7 ± 0.2 [60] | 3 | 1 |
+| Causal + mask + budget | 69.5 ± 1.2 [80] | 27.9 ± 2.4 [70] | 2.8 ± 1.0 [60] | 3 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 73.5 ± 0.0 [80] | 60.3 ± 0.3 [70] | 42.8 ± 0.1 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 77.7 ± 0.1 [80] | 74.6 ± 0.0 [70] | 69.8 ± 0.1 [60] | 3 | 1 |
+| Act-variance + LSQ (global) | 77.6 ± 0.0 [80] | 74.5 ± 0.0 [70] | 65.8 ± 0.0 [60] | 3 | 1 |
+| Act-variance + LSQ (budget) | 79.3 ± 0.1 [80] | 74.5 ± 0.2 [70] | 52.2 ± 2.1 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) | 79.3 ± 0.1 [80] | 74.6 ± 0.2 [70] | 52.5 ± 1.7 [60] | 3 | 0.105 |
+| Causal + mean-shift + budget | 76.4 ± 0.2 [80] | 61.6 ± 0.8 [70] | 25.0 ± 3.4 [60] | 3 | 0.105 |
+| L1-norm + mask (global) | 0.3 ± 0.0 [80] | 0.2 ± 0.0 [70] | 0.2 ± 0.0 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) | 73.4 ± 0.0 [80] | 64.7 ± 0.0 [70] | 43.6 ± 0.1 [60] | 3 | 0.105 |
+| Taylor-FO + mask (global) | 74.7 ± 0.4 [80] | 62.0 ± 2.5 [70] | 34.9 ± 7.3 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) | 77.8 ± 0.3 [80] | 73.9 ± 0.2 [70] | 68.4 ± 0.1 [60] | 3 | 1 |
+| Random + LSQ (uniform) | 76.6 ± 0.1 [80] | 72.3 ± 0.1 [70] | 58.5 ± 2.9 [60] | 3 | 0.594 |
+| ID (QR) + LSQ (uniform) | 78.1 ± 0.1 [80] | 74.8 ± 0.1 [70] | 69.7 ± 0.1 [60] | 3 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 79.6 ± 0.1 [80] | 73.5 ± 0.0 [70] | 44.9 ± 2.2 [60] | 3 | 0.105 |
+| Causal + LSQ (global) + seq | 79.1 ± 0.1 [80] | 73.2 ± 0.3 [70] | 52.1 ± 0.8 [60] | 3 | 0.105 |
+| Top-score + LSQ (uniform) + seq | 76.8 ± 0.1 [80] | 70.9 ± 0.2 [70] | 59.1 ± 0.5 [60] | 3 | 0.105 |
+| VBP (Act-variance + mean-shift, global) + seq | 74.1 ± 0.0 [80] | 67.1 ± 0.2 [70] | 54.2 ± 0.2 [60] | 3 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 73.9 ± 0.2 [80] | 67.3 ± 0.2 [70] | 57.1 ± 0.3 [60] | 3 | 0.105 |
+| Act-variance + LSQ (global) + seq | 74.1 ± 0.0 [80] | 67.1 ± 0.2 [70] | 54.2 ± 0.2 [60] | 3 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 79.1 ± 0.1 [80] | 72.6 ± 0.3 [70] | 43.0 ± 2.1 [60] | 3 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 79.1 ± 0.1 [80] | 72.7 ± 0.3 [70] | 44.3 ± 2.1 [60] | 3 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 70.7 ± 0.3 [80] | 55.1 ± 0.2 [70] | 29.3 ± 0.2 [60] | 3 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 76.6 ± 0.2 [80] | 69.7 ± 0.5 [70] | 57.3 ± 0.6 [60] | 3 | 0.105 |
+| Random + LSQ (uniform) + seq | 74.5 ± 0.2 [80] | 66.4 ± 0.3 [70] | 47.7 ± 1.0 [60] | 3 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 77.1 ± 0.1 [80] | 71.3 ± 0.4 [70] | 62.1 ± 0.3 [60] | 3 | 0.684 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 9 | -1.38 | 0.164 | 0.985 | 0.82 | 1 |
+| Top-score + LSQ (uniform) | 9 | -1.04 | 0.542 | 1 | 0.91 | 1 |
+| Causal + mask + budget | 9 | +38.65 | 0.000677 | 0.0122 | 0.00391 | 0.105 |
+| VBP (Act-variance + mean-shift, global) | 9 | +13.18 | 6.88e-05 | 0.00158 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) | 9 | -1.99 | 0.33 | 1 | 0.91 | 1 |
+| Act-variance + LSQ (global) | 9 | -0.63 | 0.641 | 1 | 0.91 | 1 |
+| Act-variance + LSQ (budget) | 9 | +3.36 | 0.0219 | 0.263 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) | 9 | +3.26 | 0.0225 | 0.263 | 0.00391 | 0.105 |
+| Causal + mean-shift + budget | 9 | +17.68 | 0.00536 | 0.0804 | 0.00391 | 0.105 |
+| L1-norm + mask (global) | 9 | +71.80 | 1e-08 | 2.71e-07 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) | 9 | +11.50 | 6.86e-05 | 0.00158 | 0.00391 | 0.105 |
+| Taylor-FO + mask (global) | 9 | +14.86 | 0.00194 | 0.0311 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) | 9 | -1.35 | 0.461 | 1 | 0.91 | 1 |
+| Random + LSQ (uniform) | 9 | +2.89 | 0.00981 | 0.137 | 0.0742 | 0.594 |
+| ID (QR) + LSQ (uniform) | 9 | -2.17 | 0.275 | 1 | 0.91 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 9 | +6.04 | 0.0339 | 0.271 | 0.00391 | 0.105 |
+| Causal + LSQ (global) + seq | 9 | +3.91 | 0.01 | 0.137 | 0.00391 | 0.105 |
+| Top-score + LSQ (uniform) + seq | 9 | +3.11 | 0.00161 | 0.0274 | 0.00781 | 0.105 |
+| VBP (Act-variance + mean-shift, global) + seq | 9 | +6.91 | 3.15e-06 | 8.2e-05 | 0.00391 | 0.105 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 9 | +5.92 | 0.000125 | 0.00263 | 0.00391 | 0.105 |
+| Act-variance + LSQ (global) + seq | 9 | +6.91 | 3.15e-06 | 8.2e-05 | 0.00391 | 0.105 |
+| Act-variance + LSQ (budget) + seq | 9 | +7.12 | 0.0242 | 0.263 | 0.00391 | 0.105 |
+| DVBP score + LSQ (budget) + seq | 9 | +6.65 | 0.0226 | 0.263 | 0.00391 | 0.105 |
+| L1-norm + LSQ (uniform) + seq | 9 | +20.32 | 0.000211 | 0.00421 | 0.00391 | 0.105 |
+| Taylor-FO + LSQ (global) + seq | 9 | +4.16 | 0.000433 | 0.00822 | 0.00781 | 0.105 |
+| Random + LSQ (uniform) + seq | 9 | +9.20 | 3.29e-05 | 0.00079 | 0.00391 | 0.105 |
+| ID (QR) + LSQ (uniform) + seq | 9 | +1.86 | 0.105 | 0.737 | 0.0977 | 0.684 |
+
+## vit_b_16 / ImageNet — units kept (%)
+
+Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wilcoxon vs ours, Holm-corrected.
+
+| Config | 20 | 30 | 40 | 50 | 60 | n | p (Holm) |
+|---|---|---|---|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 80.8 ± 0.0 [87] | 80.0 ± 0.1 [81] | 78.3 ± 0.0 [75] | 74.4 ± 0.1 [68] | 64.7 ± 1.2 [62] | 3 | ours |
+| Causal + LSQ (global) | 80.7 ± 0.0 [87] | 79.7 ± 0.1 [81] | 77.9 ± 0.1 [75] | 74.5 ± 0.3 [68] | 68.0 ± 0.6 [62] | 3 | 1 |
+| Top-score + LSQ (uniform) | 79.6 ± 0.1 [87] | 78.0 ± 0.1 [81] | 75.9 ± 0.1 [75] | 73.0 ± 0.3 [68] | 69.2 ± 0.2 [62] | 3 | 1 |
+| Causal + mask + budget | 79.1 ± 0.1 [87] | 71.7 ± 0.1 [81] | 48.6 ± 1.4 [75] | 19.0 ± 3.5 [68] | 3.6 ± 1.0 [62] | 3 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 78.5 ± 0.0 [87] | 74.3 ± 0.0 [81] | 65.5 ± 0.1 [75] | 58.6 ± 0.3 [68] | 46.0 ± 0.1 [62] | 3 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 79.2 ± 0.0 [87] | 77.7 ± 0.0 [81] | 76.0 ± 0.0 [75] | 73.9 ± 0.1 [68] | 71.1 ± 0.0 [62] | 3 | 1 |
+| Act-variance + LSQ (global) | 79.2 ± 0.0 [87] | 77.9 ± 0.0 [81] | 76.3 ± 0.0 [75] | 73.9 ± 0.1 [68] | 67.9 ± 0.0 [62] | 3 | 0.933 |
+| Act-variance + LSQ (budget) | 80.6 ± 0.0 [87] | 79.6 ± 0.0 [81] | 77.3 ± 0.1 [75] | 72.9 ± 0.1 [68] | 55.8 ± 1.0 [62] | 3 | 0.00165 |
+| DVBP score + LSQ (budget) | 80.6 ± 0.0 [87] | 79.6 ± 0.0 [81] | 77.3 ± 0.1 [75] | 72.9 ± 0.2 [68] | 56.2 ± 1.2 [62] | 3 | 0.00165 |
+| Causal + mean-shift + budget | 79.7 ± 0.1 [87] | 76.9 ± 0.1 [81] | 70.7 ± 0.4 [75] | 56.4 ± 0.2 [68] | 30.9 ± 1.0 [62] | 3 | 0.00165 |
+| L1-norm + mask (global) | 4.6 ± 0.0 [87] | 0.3 ± 0.0 [81] | 0.3 ± 0.0 [75] | 0.2 ± 0.0 [68] | 0.2 ± 0.0 [62] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) | 77.2 ± 0.0 [87] | 73.9 ± 0.0 [81] | 69.7 ± 0.1 [75] | 62.0 ± 0.0 [68] | 48.2 ± 0.0 [62] | 3 | 0.00165 |
+| Taylor-FO + mask (global) | 79.1 ± 0.0 [87] | 75.4 ± 0.3 [81] | 68.9 ± 0.9 [75] | 58.9 ± 4.2 [68] | 41.0 ± 8.1 [62] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) | 80.1 ± 0.1 [87] | 78.1 ± 0.2 [81] | 75.8 ± 0.2 [75] | 73.2 ± 0.1 [68] | 69.8 ± 0.1 [62] | 3 | 1 |
+| Random + LSQ (uniform) | 78.7 ± 0.0 [87] | 76.8 ± 0.1 [81] | 74.3 ± 0.4 [75] | 71.1 ± 0.3 [68] | 65.4 ± 0.6 [62] | 3 | 0.00488 |
+| ID (QR) + LSQ (uniform) | 79.8 ± 0.0 [87] | 78.3 ± 0.1 [81] | 76.5 ± 0.0 [75] | 74.2 ± 0.1 [68] | 71.0 ± 0.1 [62] | 3 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 80.7 ± 0.0 [87] | 79.8 ± 0.0 [81] | 77.5 ± 0.1 [75] | 70.8 ± 0.2 [68] | 52.4 ± 3.1 [62] | 3 | 0.00165 |
+| Causal + LSQ (global) + seq | 80.6 ± 0.0 [87] | 79.4 ± 0.1 [81] | 76.8 ± 0.2 [75] | 71.1 ± 0.3 [68] | 58.2 ± 1.1 [62] | 3 | 0.00165 |
+| Top-score + LSQ (uniform) + seq | 79.3 ± 0.1 [87] | 77.1 ± 0.1 [81] | 74.2 ± 0.1 [75] | 69.4 ± 0.2 [68] | 61.9 ± 0.5 [62] | 3 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) + seq | 79.0 ± 0.1 [87] | 74.6 ± 0.0 [81] | 71.1 ± 0.1 [75] | 65.5 ± 0.3 [68] | 56.9 ± 0.3 [62] | 3 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 79.1 ± 0.1 [87] | 74.3 ± 0.0 [81] | 70.8 ± 0.2 [75] | 65.7 ± 0.3 [68] | 59.6 ± 0.2 [62] | 3 | 0.00165 |
+| Act-variance + LSQ (global) + seq | 79.0 ± 0.1 [87] | 74.6 ± 0.0 [81] | 71.1 ± 0.1 [75] | 65.5 ± 0.3 [68] | 56.9 ± 0.3 [62] | 3 | 0.00165 |
+| Act-variance + LSQ (budget) + seq | 80.4 ± 0.0 [87] | 79.4 ± 0.1 [81] | 76.8 ± 0.3 [75] | 70.0 ± 0.1 [68] | 48.8 ± 2.6 [62] | 3 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 80.4 ± 0.0 [87] | 79.4 ± 0.1 [81] | 76.7 ± 0.2 [75] | 70.2 ± 0.2 [68] | 50.0 ± 3.0 [62] | 3 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 76.2 ± 0.1 [87] | 71.5 ± 0.3 [81] | 64.0 ± 0.3 [75] | 51.2 ± 0.1 [68] | 34.0 ± 0.3 [62] | 3 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 79.8 ± 0.0 [87] | 77.1 ± 0.2 [81] | 73.2 ± 0.5 [75] | 67.8 ± 0.5 [68] | 60.4 ± 0.3 [62] | 3 | 0.00488 |
+| Random + LSQ (uniform) + seq | 77.8 ± 0.1 [87] | 74.9 ± 0.2 [81] | 70.6 ± 0.1 [75] | 63.5 ± 0.6 [68] | 51.5 ± 0.7 [62] | 3 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 79.4 ± 0.1 [87] | 77.3 ± 0.1 [81] | 74.2 ± 0.1 [75] | 70.0 ± 0.3 [68] | 64.5 ± 0.2 [62] | 3 | 0.00275 |
+
+Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
+
+| Config | pairs | mean Δacc | t p | t p (Holm) | Wilcoxon p | Wilcoxon p (Holm) |
+|---|---|---|---|---|---|---|
+| Causal + LSQ (global) | 15 | -0.51 | 0.2 | 1 | 0.639 | 1 |
+| Top-score + LSQ (uniform) | 15 | +0.51 | 0.469 | 1 | 0.33 | 1 |
+| Causal + mask + budget | 15 | +31.25 | 0.00025 | 0.00374 | 6.1e-05 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) | 15 | +11.06 | 9.92e-06 | 0.000189 | 6.1e-05 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) | 15 | +0.06 | 0.947 | 1 | 0.33 | 1 |
+| Act-variance + LSQ (global) | 15 | +0.66 | 0.247 | 1 | 0.156 | 0.933 |
+| Act-variance + LSQ (budget) | 15 | +2.41 | 0.0157 | 0.132 | 6.1e-05 | 0.00165 |
+| DVBP score + LSQ (budget) | 15 | +2.32 | 0.0147 | 0.132 | 6.1e-05 | 0.00165 |
+| Causal + mean-shift + budget | 15 | +12.71 | 0.00148 | 0.0193 | 6.1e-05 | 0.00165 |
+| L1-norm + mask (global) | 15 | +74.57 | 1.91e-17 | 5.17e-16 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) | 15 | +9.45 | 2.18e-06 | 4.59e-05 | 6.1e-05 | 0.00165 |
+| Taylor-FO + mask (global) | 15 | +11.00 | 0.000329 | 0.0046 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) | 15 | +0.26 | 0.731 | 1 | 0.33 | 1 |
+| Random + LSQ (uniform) | 15 | +2.41 | 0.000138 | 0.0022 | 0.00061 | 0.00488 |
+| ID (QR) + LSQ (uniform) | 15 | -0.31 | 0.712 | 1 | 0.33 | 1 |
+| Causal + LSQ + budget (s=1) + seq | 15 | +3.41 | 0.0169 | 0.132 | 6.1e-05 | 0.00165 |
+| Causal + LSQ (global) + seq | 15 | +2.44 | 0.0015 | 0.0193 | 6.1e-05 | 0.00165 |
+| Top-score + LSQ (uniform) + seq | 15 | +3.27 | 2.61e-07 | 6.27e-06 | 6.1e-05 | 0.00165 |
+| VBP (Act-variance + mean-shift, global) + seq | 15 | +6.22 | 2.33e-07 | 6.06e-06 | 6.1e-05 | 0.00165 |
+| DVBP + OB2C (denoised var + LSQ, global) + seq | 15 | +5.74 | 3.83e-07 | 8.81e-06 | 6.1e-05 | 0.00165 |
+| Act-variance + LSQ (global) + seq | 15 | +6.22 | 2.33e-07 | 6.06e-06 | 6.1e-05 | 0.00165 |
+| Act-variance + LSQ (budget) + seq | 15 | +4.57 | 0.0114 | 0.115 | 6.1e-05 | 0.00165 |
+| DVBP score + LSQ (budget) + seq | 15 | +4.30 | 0.0104 | 0.115 | 6.1e-05 | 0.00165 |
+| L1-norm + LSQ (uniform) + seq | 15 | +16.27 | 1.73e-05 | 0.000311 | 6.1e-05 | 0.00165 |
+| Taylor-FO + LSQ (global) + seq | 15 | +3.99 | 2.54e-06 | 5.09e-05 | 0.000653 | 0.00488 |
+| Random + LSQ (uniform) + seq | 15 | +7.95 | 1.6e-06 | 3.52e-05 | 6.1e-05 | 0.00165 |
+| ID (QR) + LSQ (uniform) + seq | 15 | +2.58 | 3.92e-05 | 0.000666 | 0.000305 | 0.00275 |
+
 ## Cost (wall-clock seconds, mean ± std over runs)
+
+### deit_b|imagenet
+
+| Stage | seconds | n |
+|---|---|---|
+| act_stats_c8192 | 48.57 ± 0.46 | 12 |
+| actvar+seq:budget | 0.00 ± 0.00 | 24 |
+| actvar+seq:eval | 94.66 ± 10.46 | 72 |
+| actvar+seq:recal | 0.00 ± 0.00 | 72 |
+| actvar+seq:repair | 38.94 ± 0.40 | 72 |
+| actvar+seq:select | 0.07 ± 0.06 | 72 |
+| actvar:budget | 0.00 ± 0.00 | 24 |
+| actvar:eval | 94.92 ± 10.48 | 72 |
+| actvar:recal | 0.00 ± 0.00 | 72 |
+| actvar:repair | 0.13 ± 0.10 | 72 |
+| actvar:select | 0.06 ± 0.06 | 72 |
+| causal+seq:budget | 0.00 ± 0.00 | 24 |
+| causal+seq:eval | 94.67 ± 10.74 | 72 |
+| causal+seq:recal | 0.00 ± 0.00 | 72 |
+| causal+seq:repair | 43.38 ± 14.71 | 72 |
+| causal+seq:select | 0.10 ± 0.16 | 72 |
+| causal:budget | 204.98 ± 684.65 | 72 |
+| causal:eval | 94.88 ± 10.73 | 120 |
+| causal:recal | 0.00 ± 0.00 | 120 |
+| causal:repair | 0.12 ± 0.10 | 120 |
+| causal:select | 0.06 ± 0.06 | 120 |
+| dvbp+seq:budget | 0.00 ± 0.00 | 24 |
+| dvbp+seq:eval | 94.59 ± 10.49 | 48 |
+| dvbp+seq:recal | 0.00 ± 0.00 | 48 |
+| dvbp+seq:repair | 39.02 ± 0.38 | 48 |
+| dvbp+seq:select | 0.06 ± 0.06 | 48 |
+| dvbp:budget | 0.00 ± 0.00 | 24 |
+| dvbp:eval | 94.78 ± 10.48 | 48 |
+| dvbp:recal | 0.00 ± 0.00 | 48 |
+| dvbp:repair | 0.18 ± 0.08 | 48 |
+| dvbp:select | 0.07 ± 0.06 | 48 |
+| fingerprints | 5.21 ± 0.25 | 12 |
+| id+seq:eval | 94.77 ± 10.99 | 24 |
+| id+seq:recal | 0.00 ± 0.00 | 24 |
+| id+seq:repair | 39.16 ± 0.39 | 24 |
+| id+seq:select | 0.06 ± 0.06 | 24 |
+| id:eval | 94.80 ± 10.99 | 24 |
+| id:recal | 0.00 ± 0.00 | 24 |
+| id:repair | 0.23 ± 0.08 | 24 |
+| id:select | 4.47 ± 12.08 | 24 |
+| l1+seq:eval | 94.68 ± 10.87 | 24 |
+| l1+seq:recal | 0.00 ± 0.00 | 24 |
+| l1+seq:repair | 39.12 ± 0.39 | 24 |
+| l1+seq:select | 0.07 ± 0.07 | 24 |
+| l1:eval | 94.87 ± 10.73 | 48 |
+| l1:recal | 0.00 ± 0.00 | 48 |
+| l1:repair | 0.12 ± 0.11 | 48 |
+| l1:select | 0.06 ± 0.06 | 48 |
+| random+seq:eval | 94.74 ± 11.03 | 24 |
+| random+seq:recal | 0.00 ± 0.00 | 24 |
+| random+seq:repair | 39.15 ± 0.39 | 24 |
+| random+seq:select | 0.06 ± 0.06 | 24 |
+| random:eval | 94.89 ± 11.15 | 24 |
+| random:recal | 0.00 ± 0.00 | 24 |
+| random:repair | 0.22 ± 0.07 | 24 |
+| random:select | 0.06 ± 0.06 | 24 |
+| score_actvar | 0.00 ± 0.00 | 3 |
+| score_dvbp | 1.49 ± 0.02 | 12 |
+| score_id | 35.18 ± 7.17 | 3 |
+| score_l1 | 0.00 ± 0.00 | 3 |
+| score_taylor | 7.98 ± 0.15 | 3 |
+| scores_causal | 2244.08 ± 25.15 | 12 |
+| sensitivity_profile | 171.83 ± 2.07 | 6 |
+| taylor+seq:eval | 95.01 ± 10.70 | 24 |
+| taylor+seq:recal | 0.00 ± 0.00 | 24 |
+| taylor+seq:repair | 39.14 ± 0.39 | 24 |
+| taylor+seq:select | 0.06 ± 0.06 | 24 |
+| taylor:eval | 95.12 ± 10.56 | 48 |
+| taylor:recal | 0.00 ± 0.00 | 48 |
+| taylor:repair | 0.13 ± 0.13 | 48 |
+| taylor:select | 0.06 ± 0.06 | 48 |
+
+### deit_s|imagenet
+
+| Stage | seconds | n |
+|---|---|---|
+| act_stats_c8192 | 16.17 ± 0.37 | 12 |
+| actvar+seq:budget | 0.00 ± 0.00 | 24 |
+| actvar+seq:eval | 43.98 ± 1.16 | 72 |
+| actvar+seq:recal | 0.00 ± 0.00 | 72 |
+| actvar+seq:repair | 11.98 ± 0.13 | 72 |
+| actvar+seq:select | 0.03 ± 0.05 | 72 |
+| actvar:budget | 0.00 ± 0.00 | 24 |
+| actvar:eval | 42.80 ± 0.93 | 72 |
+| actvar:recal | 0.00 ± 0.00 | 72 |
+| actvar:repair | 0.07 ± 0.04 | 72 |
+| actvar:select | 0.03 ± 0.05 | 72 |
+| causal+seq:budget | 0.00 ± 0.00 | 24 |
+| causal+seq:eval | 44.98 ± 0.49 | 72 |
+| causal+seq:recal | 0.00 ± 0.00 | 72 |
+| causal+seq:repair | 13.73 ± 5.82 | 72 |
+| causal+seq:select | 0.07 ± 0.11 | 72 |
+| causal:budget | 37.08 ± 132.94 | 72 |
+| causal:eval | 43.00 ± 1.01 | 120 |
+| causal:recal | 0.00 ± 0.00 | 120 |
+| causal:repair | 0.06 ± 0.04 | 120 |
+| causal:select | 0.03 ± 0.05 | 120 |
+| dvbp+seq:budget | 0.00 ± 0.00 | 24 |
+| dvbp+seq:eval | 43.70 ± 0.97 | 48 |
+| dvbp+seq:recal | 0.00 ± 0.00 | 48 |
+| dvbp+seq:repair | 11.98 ± 0.14 | 48 |
+| dvbp+seq:select | 0.02 ± 0.04 | 48 |
+| dvbp:budget | 0.00 ± 0.00 | 24 |
+| dvbp:eval | 42.77 ± 0.89 | 48 |
+| dvbp:recal | 0.00 ± 0.00 | 48 |
+| dvbp:repair | 0.08 ± 0.04 | 48 |
+| dvbp:select | 0.02 ± 0.04 | 48 |
+| fingerprints | 4.73 ± 0.32 | 12 |
+| id+seq:eval | 43.13 ± 0.76 | 24 |
+| id+seq:recal | 0.00 ± 0.00 | 24 |
+| id+seq:repair | 12.02 ± 0.15 | 24 |
+| id+seq:select | 0.04 ± 0.06 | 24 |
+| id:eval | 42.82 ± 0.82 | 24 |
+| id:recal | 0.00 ± 0.00 | 24 |
+| id:repair | 0.10 ± 0.03 | 24 |
+| id:select | 1.08 ± 3.22 | 24 |
+| l1+seq:eval | 43.39 ± 1.17 | 24 |
+| l1+seq:recal | 0.00 ± 0.00 | 24 |
+| l1+seq:repair | 12.01 ± 0.15 | 24 |
+| l1+seq:select | 0.04 ± 0.06 | 24 |
+| l1:eval | 42.93 ± 0.87 | 48 |
+| l1:recal | 0.00 ± 0.00 | 48 |
+| l1:repair | 0.06 ± 0.04 | 48 |
+| l1:select | 0.02 ± 0.05 | 48 |
+| random+seq:eval | 43.07 ± 0.84 | 24 |
+| random+seq:recal | 0.00 ± 0.00 | 24 |
+| random+seq:repair | 12.01 ± 0.14 | 24 |
+| random+seq:select | 0.01 ± 0.03 | 24 |
+| random:eval | 42.91 ± 0.82 | 24 |
+| random:recal | 0.00 ± 0.00 | 24 |
+| random:repair | 0.10 ± 0.02 | 24 |
+| random:select | 0.02 ± 0.04 | 24 |
+| score_actvar | 0.00 ± 0.00 | 3 |
+| score_dvbp | 0.40 ± 0.02 | 12 |
+| score_id | 8.30 ± 5.17 | 3 |
+| score_l1 | 0.00 ± 0.00 | 3 |
+| score_taylor | 4.06 ± 0.10 | 3 |
+| scores_causal | 446.35 ± 1.29 | 12 |
+| sensitivity_profile | 57.36 ± 0.34 | 6 |
+| taylor+seq:eval | 43.35 ± 1.14 | 24 |
+| taylor+seq:recal | 0.00 ± 0.00 | 24 |
+| taylor+seq:repair | 12.02 ± 0.15 | 24 |
+| taylor+seq:select | 0.02 ± 0.05 | 24 |
+| taylor:eval | 42.95 ± 0.93 | 48 |
+| taylor:recal | 0.00 ± 0.00 | 48 |
+| taylor:repair | 0.06 ± 0.05 | 48 |
+| taylor:select | 0.03 ± 0.06 | 48 |
+
+### deit_t|imagenet
+
+| Stage | seconds | n |
+|---|---|---|
+| act_stats_c8192 | 10.11 ± 0.65 | 12 |
+| actvar+seq:budget | 0.00 ± 0.00 | 24 |
+| actvar+seq:eval | 43.89 ± 0.46 | 72 |
+| actvar+seq:recal | 0.00 ± 0.00 | 72 |
+| actvar+seq:repair | 4.81 ± 0.03 | 72 |
+| actvar+seq:select | 0.01 ± 0.04 | 72 |
+| actvar:budget | 0.00 ± 0.00 | 24 |
+| actvar:eval | 44.10 ± 0.86 | 72 |
+| actvar:recal | 0.00 ± 0.00 | 72 |
+| actvar:repair | 0.06 ± 0.03 | 72 |
+| actvar:select | 0.01 ± 0.03 | 72 |
+| causal+seq:budget | 0.00 ± 0.00 | 24 |
+| causal+seq:eval | 43.99 ± 0.56 | 72 |
+| causal+seq:recal | 0.00 ± 0.00 | 72 |
+| causal+seq:repair | 6.16 ± 4.45 | 72 |
+| causal+seq:select | 0.02 ± 0.07 | 72 |
+| causal:budget | 12.41 ± 41.46 | 72 |
+| causal:eval | 43.84 ± 1.10 | 120 |
+| causal:recal | 0.00 ± 0.00 | 120 |
+| causal:repair | 0.05 ± 0.03 | 120 |
+| causal:select | 0.01 ± 0.04 | 120 |
+| dvbp+seq:budget | 0.00 ± 0.00 | 24 |
+| dvbp+seq:eval | 43.63 ± 0.73 | 48 |
+| dvbp+seq:recal | 0.00 ± 0.00 | 48 |
+| dvbp+seq:repair | 4.83 ± 0.05 | 48 |
+| dvbp+seq:select | 0.00 ± 0.00 | 48 |
+| dvbp:budget | 0.00 ± 0.00 | 24 |
+| dvbp:eval | 44.28 ± 0.91 | 48 |
+| dvbp:recal | 0.00 ± 0.00 | 48 |
+| dvbp:repair | 0.07 ± 0.03 | 48 |
+| dvbp:select | 0.01 ± 0.03 | 48 |
+| fingerprints | 3.64 ± 0.40 | 12 |
+| id+seq:eval | 43.61 ± 0.71 | 24 |
+| id+seq:recal | 0.00 ± 0.00 | 24 |
+| id+seq:repair | 4.82 ± 0.03 | 24 |
+| id+seq:select | 0.00 ± 0.00 | 24 |
+| id:eval | 43.61 ± 1.16 | 24 |
+| id:recal | 0.00 ± 0.00 | 24 |
+| id:repair | 0.07 ± 0.03 | 24 |
+| id:select | 0.81 ± 2.23 | 24 |
+| l1+seq:eval | 43.61 ± 0.58 | 24 |
+| l1+seq:recal | 0.00 ± 0.00 | 24 |
+| l1+seq:repair | 4.82 ± 0.03 | 24 |
+| l1+seq:select | 0.00 ± 0.00 | 24 |
+| l1:eval | 43.28 ± 1.29 | 48 |
+| l1:recal | 0.00 ± 0.00 | 48 |
+| l1:repair | 0.04 ± 0.02 | 48 |
+| l1:select | 0.01 ± 0.04 | 48 |
+| random+seq:eval | 43.70 ± 0.55 | 24 |
+| random+seq:recal | 0.00 ± 0.00 | 24 |
+| random+seq:repair | 4.83 ± 0.06 | 24 |
+| random+seq:select | 0.02 ± 0.05 | 24 |
+| random:eval | 43.66 ± 2.05 | 24 |
+| random:recal | 0.00 ± 0.00 | 24 |
+| random:repair | 0.08 ± 0.05 | 24 |
+| random:select | 0.01 ± 0.04 | 24 |
+| score_actvar | 0.00 ± 0.00 | 3 |
+| score_dvbp | 0.30 ± 0.26 | 12 |
+| score_id | 6.37 ± 2.00 | 3 |
+| score_l1 | 0.00 ± 0.00 | 3 |
+| score_taylor | 3.98 ± 0.04 | 3 |
+| scores_causal | 111.90 ± 1.14 | 12 |
+| sensitivity_profile | 27.54 ± 0.35 | 6 |
+| taylor+seq:eval | 43.80 ± 0.71 | 24 |
+| taylor+seq:recal | 0.00 ± 0.00 | 24 |
+| taylor+seq:repair | 4.82 ± 0.03 | 24 |
+| taylor+seq:select | 0.02 ± 0.05 | 24 |
+| taylor:eval | 43.07 ± 1.34 | 48 |
+| taylor:recal | 0.00 ± 0.00 | 48 |
+| taylor:repair | 0.05 ± 0.04 | 48 |
+| taylor:select | 0.00 ± 0.02 | 48 |
 
 ### mlp3|uci_digits
 
@@ -2439,7 +3203,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 6.16 ± 0.43 | 12 |
+| act_stats_c2048 | 6.16 ± 0.42 | 30 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 9 |
 | actenergy+seq:eval | 35.41 ± 1.06 | 18 |
 | actenergy+seq:recal | 0.00 ± 0.00 | 18 |
@@ -2470,16 +3234,16 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 3.89 ± 0.12 | 18 |
 | bn:repair | 0.10 ± 0.05 | 18 |
 | bn:select | 0.01 ± 0.04 | 18 |
-| causal+seq:budget | 0.00 ± 0.00 | 36 |
-| causal+seq:eval | 35.70 ± 1.07 | 72 |
-| causal+seq:recal | 0.00 ± 0.00 | 72 |
-| causal+seq:repair | 73.33 ± 1.95 | 72 |
-| causal+seq:select | 0.17 ± 0.16 | 72 |
-| causal:budget | 322.55 ± 567.15 | 36 |
-| causal:eval | 36.28 ± 0.85 | 72 |
-| causal:recal | 3.74 ± 0.36 | 72 |
-| causal:repair | 0.27 ± 0.33 | 72 |
-| causal:select | 0.18 ± 0.18 | 72 |
+| causal+seq:budget | 0.00 ± 0.00 | 117 |
+| causal+seq:eval | 35.92 ± 1.24 | 153 |
+| causal+seq:recal | 0.00 ± 0.00 | 153 |
+| causal+seq:repair | 73.94 ± 2.80 | 153 |
+| causal+seq:select | 0.22 ± 0.17 | 153 |
+| causal:budget | 99.25 ± 345.55 | 117 |
+| causal:eval | 36.08 ± 0.99 | 153 |
+| causal:recal | 3.72 ± 0.29 | 153 |
+| causal:repair | 0.71 ± 1.56 | 153 |
+| causal:select | 0.21 ± 0.17 | 153 |
 | chip+seq:budget | 0.00 ± 0.00 | 9 |
 | chip+seq:eval | 35.05 ± 0.67 | 18 |
 | chip+seq:recal | 0.00 ± 0.00 | 18 |
@@ -2495,7 +3259,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:recal | 0.00 ± 0.00 | 18 |
 | deepabstract+seq:repair | 72.49 ± 0.37 | 18 |
 | deepabstract+seq:select | 59.29 ± 56.93 | 18 |
-| fingerprints | 3.99 ± 0.26 | 6 |
+| fingerprints | 4.07 ± 0.33 | 24 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 9 |
 | fpgm+seq:eval | 35.15 ± 1.12 | 18 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 18 |
@@ -2567,7 +3331,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.01 | 3 |
 | score_taylor | 4.43 ± 0.17 | 3 |
 | score_thinet | 0.64 ± 0.30 | 3 |
-| scores_causal | 105.50 ± 0.41 | 12 |
+| scores_causal | 105.50 ± 0.40 | 30 |
 | sensitivity_profile | 1281.09 ± 56.23 | 12 |
 | taylor+seq:budget | 0.00 ± 0.00 | 9 |
 | taylor+seq:eval | 36.05 ± 0.96 | 18 |
@@ -2908,4 +3672,80 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | thinet:recal | 0.83 ± 0.07 | 36 |
 | thinet:repair | 0.02 ± 0.02 | 36 |
 | thinet:select | 0.02 ± 0.06 | 36 |
+
+### vit_b_16|imagenet
+
+| Stage | seconds | n |
+|---|---|---|
+| act_stats_c8192 | 49.06 ± 0.61 | 12 |
+| actvar+seq:budget | 0.00 ± 0.00 | 24 |
+| actvar+seq:eval | 95.03 ± 10.36 | 72 |
+| actvar+seq:recal | 0.00 ± 0.00 | 72 |
+| actvar+seq:repair | 39.42 ± 0.46 | 72 |
+| actvar+seq:select | 0.07 ± 0.06 | 72 |
+| actvar:budget | 0.00 ± 0.00 | 24 |
+| actvar:eval | 94.95 ± 10.70 | 72 |
+| actvar:recal | 0.00 ± 0.00 | 72 |
+| actvar:repair | 0.14 ± 0.09 | 72 |
+| actvar:select | 0.06 ± 0.06 | 72 |
+| causal+seq:budget | 0.00 ± 0.00 | 24 |
+| causal+seq:eval | 95.14 ± 10.71 | 72 |
+| causal+seq:recal | 0.00 ± 0.00 | 72 |
+| causal+seq:repair | 43.89 ± 14.88 | 72 |
+| causal+seq:select | 0.10 ± 0.16 | 72 |
+| causal:budget | 205.98 ± 687.99 | 72 |
+| causal:eval | 95.00 ± 10.91 | 120 |
+| causal:recal | 0.00 ± 0.00 | 120 |
+| causal:repair | 0.13 ± 0.10 | 120 |
+| causal:select | 0.06 ± 0.06 | 120 |
+| dvbp+seq:budget | 0.00 ± 0.00 | 24 |
+| dvbp+seq:eval | 95.00 ± 10.40 | 48 |
+| dvbp+seq:recal | 0.00 ± 0.00 | 48 |
+| dvbp+seq:repair | 39.48 ± 0.47 | 48 |
+| dvbp+seq:select | 0.06 ± 0.06 | 48 |
+| dvbp:budget | 0.00 ± 0.00 | 24 |
+| dvbp:eval | 94.97 ± 10.76 | 48 |
+| dvbp:recal | 0.00 ± 0.00 | 48 |
+| dvbp:repair | 0.20 ± 0.07 | 48 |
+| dvbp:select | 0.07 ± 0.06 | 48 |
+| fingerprints | 5.00 ± 0.30 | 12 |
+| id+seq:eval | 94.97 ± 10.81 | 24 |
+| id+seq:recal | 0.00 ± 0.00 | 24 |
+| id+seq:repair | 39.57 ± 0.47 | 24 |
+| id+seq:select | 0.06 ± 0.06 | 24 |
+| id:eval | 94.88 ± 11.32 | 24 |
+| id:recal | 0.00 ± 0.00 | 24 |
+| id:repair | 0.23 ± 0.10 | 24 |
+| id:select | 5.60 ± 15.30 | 24 |
+| l1+seq:eval | 94.80 ± 10.85 | 24 |
+| l1+seq:recal | 0.00 ± 0.00 | 24 |
+| l1+seq:repair | 39.59 ± 0.48 | 24 |
+| l1+seq:select | 0.07 ± 0.06 | 24 |
+| l1:eval | 94.91 ± 11.00 | 48 |
+| l1:recal | 0.00 ± 0.00 | 48 |
+| l1:repair | 0.12 ± 0.11 | 48 |
+| l1:select | 0.06 ± 0.06 | 48 |
+| random+seq:eval | 95.00 ± 10.90 | 24 |
+| random+seq:recal | 0.00 ± 0.00 | 24 |
+| random+seq:repair | 39.59 ± 0.48 | 24 |
+| random+seq:select | 0.06 ± 0.06 | 24 |
+| random:eval | 95.06 ± 11.29 | 24 |
+| random:recal | 0.00 ± 0.00 | 24 |
+| random:repair | 0.22 ± 0.07 | 24 |
+| random:select | 0.06 ± 0.06 | 24 |
+| score_actvar | 0.00 ± 0.00 | 3 |
+| score_dvbp | 1.49 ± 0.02 | 12 |
+| score_id | 44.33 ± 10.35 | 3 |
+| score_l1 | 0.00 ± 0.00 | 3 |
+| score_taylor | 7.65 ± 0.06 | 3 |
+| scores_causal | 2244.85 ± 16.07 | 12 |
+| sensitivity_profile | 171.45 ± 1.58 | 6 |
+| taylor+seq:eval | 95.29 ± 10.56 | 24 |
+| taylor+seq:recal | 0.00 ± 0.00 | 24 |
+| taylor+seq:repair | 39.56 ± 0.48 | 24 |
+| taylor+seq:select | 0.06 ± 0.06 | 24 |
+| taylor:eval | 95.11 ± 10.89 | 48 |
+| taylor:recal | 0.00 ± 0.00 | 48 |
+| taylor:repair | 0.13 ± 0.12 | 48 |
+| taylor:select | 0.06 ± 0.06 | 48 |
 
