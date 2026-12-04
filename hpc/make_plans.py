@@ -149,6 +149,38 @@ def plans():
                             f" --out_dir results/{m}_imagenet_seed{s}/vit_{metric}_{v}"
                             f" --sens_from results/{m}_imagenet_seed{s}/vit_{metric}/suite.json")
                    for m, s, metric, t in vit_runs for v, flags in VIT_FIX_VARIANTS.items()]
+    # cifarfix: the R50 allocator fix (fixA) on every CIFAR suite row that uses the sensitivity budget -- main
+    # (ours, s=0.3, Causal + budget) and the budgeted baselines selectors -- without and with the sequential refit;
+    # own out_dirs (<suite>_flops[_seq]_fixA, the aggregator tags the rows [floor+min0.3] from config budget_fix),
+    # profiles reused from the paper runs (--sens_from), repairs as in baselines / seqbaselines
+    fixA = R50_FIX_VARIANTS["fixA"]
+    FIX_MAIN = " --main_configs ours s03 budget"
+    P["cifarfix"] = []
+    for m, ds, s in cifar_runs():
+        for seq_on in (False, True):
+            sq = "_seq" if seq_on else ""
+            P["cifarfix"].append(seq_line(m, ds, s, "main", f"main_flops{sq}_fixA",
+                                          f" --latency{FIX_MAIN}{fixA}{SEQ if seq_on else ''}", "main_flops"))
+            P["cifarfix"].append(seq_line(m, ds, s, "baselines", f"baselines_flops{sq}_fixA",
+                                          f" --budgets sens{fixA}{SEQ + ' --repairs lsq' if seq_on else ''}",
+                                          "baselines_flops"))
+    # r50fixsel: ResNet-50 budgeted baselines selectors (--budgets sens, LSQ repair as in imagenet / seqimagenet)
+    # with fixA, without / with seq; plus ResNet-18 ImageNet seed 0 main budget rows with fixA (+- seq)
+    P["r50fixsel"] = []
+    for s in SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        for seq_on in (False, True):
+            P["r50fixsel"].append(
+                f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+                f"--suite baselines --budget_metric flops --targets {IMAGENET_TARGETS} --budgets sens --repairs lsq"
+                f"{fixA}{SEQ if seq_on else ''}{im} --out_dir {tag}/baselines_flops{'_seq' if seq_on else ''}_fixA "
+                f"--sens_from {tag}/baselines_flops/suite.json")
+    tag = "results/tv_resnet18_imagenet_seed0"
+    for seq_on in (False, True):
+        P["r50fixsel"].append(
+            "experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 "
+            f"--suite main --budget_metric flops --targets 30 50 70 --latency{FIX_MAIN}{fixA}{SEQ if seq_on else ''}{im} "
+            f"--out_dir {tag}/main_flops{'_seq' if seq_on else ''}_fixA --sens_from {tag}/main_flops/suite.json")
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P

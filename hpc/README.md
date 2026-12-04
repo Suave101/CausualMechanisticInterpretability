@@ -15,6 +15,8 @@ this repository talks to the cluster by itself. Cluster facts come from FIT's KB
 | `imagenet` | `plans/imagenet.txt` | 7 | torchvision ResNet-50 (3 calibration seeds; main + baselines with LSQ) and ResNet-18, zero-shot, 50k val | 4-12 h (I/O-bound on shards) |
 | `seqimagenet` | `plans/seqimagenet.txt` | 7 | opt-in: the `imagenet` runs with the sequential LSQ refit (profiles reused via `--sens_from`; waits for `imagenet`) | 2-12 h (UNMEASURED; 50k-image eval per pruned model) |
 | `seqimagenet_fix` | `plans/seqimagenet_fix.txt` | 18 | opt-in: ResNet-50 sensitivity-budget rows with the profile-conditioning fix (`--budget_floor auto [--budget_min_keep 0.3] [--allocator dp]`), without/with seq refit; see `explore_results/R50_BUDGET.md` | 1-2 h per task (UNMEASURED) |
+| `cifarfix` | `plans/cifarfix.txt` | 60 | opt-in: CIFAR main budget rows + budgeted baselines selectors with fixA (`--budget_floor auto --budget_min_keep 0.3`), without/with seq refit | 2-15 min per task (from comparable runs) |
+| `r50fixsel` | `plans/r50fixsel.txt` | 8 | opt-in: ResNet-50 budgeted baselines selectors + ResNet-18 main budget rows with fixA, without/with seq refit | R50 ~0.9 h / ~1.4 h (seq); R18 ~0.2-0.4 h |
 | `vitfix` | `plans/vitfix.txt` | 96 | opt-in: DeiT-T/S/B + ViT-B/16 sensitivity-budget rows with the allocator fix (fixA/fixB) and the sequential refit on 8192 images with/without the head refit; see `explore_results/VIT_BUDGET_SEQ.md` | 0.3-2 h per task (UNMEASURED) |
 | `mlp` | `plans/mlp.txt` | 2 | UCI-digits MLP-3/MLP-5, 5 seeds each, all suites | < 15 min |
 
@@ -155,6 +157,15 @@ actvar_sens dvbp_sens`; out_dirs `vit_{mlp,flops}_fixA` / `_fixB`) and tests the
 `explore_results/VIT_BUDGET_SEQ.md` (`vit_{metric}_seq8k_fixA`: `--seq_samples 8192 --seq_offload`;
 `vit_{metric}_seq8knohead_fixA`: additionally `--seq_head keep`; both also run the global `actvar_lsq` control).
 Profiles reused from `vit_{metric}/suite.json`: `hpc/submit_all.sh --phase vitfix`.
+
+`cifarfix` (opt-in, 60 tasks) and `r50fixsel` (opt-in, 8 tasks) carry fixA to every other sensitivity-budget row.
+`cifarfix`: CIFAR-10 ResNet-56/VGG-16/ResNet-18 and CIFAR-100 ResNet-56/VGG-16, seeds 0-2, FLOPs 30/50/70; per
+run the main budget rows (`--main_configs ours s03 budget`, out_dirs `main_flops[_seq]_fixA`, profiles from
+`main_flops`) and the budgeted baselines selectors (`--budgets sens`, out_dirs `baselines_flops[_seq]_fixA`,
+profiles from `baselines_flops`; the seq line uses `--repairs lsq` as `seqbaselines`). `r50fixsel`: ResNet-50
+seeds 0-2 baselines `--budgets sens --repairs lsq` (± seq, `baselines_flops[_seq]_fixA`) and ResNet-18 seed 0 main
+budget rows (± seq, `main_flops[_seq]_fixA`). The aggregator names the rows `<config>[ + seq] [floor+min0.3]`:
+`hpc/submit_all.sh --phase cifarfix --phase r50fixsel`.
 
 Synthetic ImageNet smoke on a GPU node (random weights, fake 224x224 data; no access needed):
 

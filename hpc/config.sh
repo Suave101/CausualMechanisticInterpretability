@@ -104,11 +104,20 @@ TIME_vitseq=${TIME_vitseq:-1-00:00:00}; MEM_vitseq=${MEM_vitseq:-60G}; CPUS_vits
 # seq8k_fixA, seq8knohead_fixA}); 3-4 budgeted configs x 3-5 targets, profiles reused (--sens_from); the seq lines
 # refit on 8192 images with the streams offloaded to the CPU. UNMEASURED: ~0.3-2 h per task for the Base models.
 TIME_vitfix=${TIME_vitfix:-12:00:00}; MEM_vitfix=${MEM_vitfix:-96G}; CPUS_vitfix=${CPUS_vitfix:-12}
+# cifarfix: 60 tasks (CIFAR-10 ResNet-56/VGG-16/ResNet-18 + CIFAR-100 ResNet-56/VGG-16 x seeds 0-2 x {main budget
+# rows, budgeted baselines selectors} x {no seq, seq}), fixA, profiles reused. Comparable runs (suite timings and
+# logs, gpu2): main_flops budget rows <=11 min incl. the ResNet-56 profile, baselines_flops sens rows 4-8 min,
+# seq variants 1-8 min; so ~2-15 min per task. 2 h covers re-profiling/re-scoring if a source file is missing.
+TIME_cifarfix=${TIME_cifarfix:-02:00:00}; MEM_cifarfix=${MEM_cifarfix:-60G}; CPUS_cifarfix=${CPUS_cifarfix:-12}
+# r50fixsel: 8 tasks. ResNet-50 baselines --budgets sens (39 rows; measured sens rows 49 min, seq 76-84 min, plus
+# ~2 min startup with cached baseline scores) x seeds 0-2 x {no seq, seq}; ResNet-18 seed 0 main budget rows
+# (measured 24 min incl. profile / 8 min seq). A cache miss adds ~70 min of baseline scoring and ~65 min profiling.
+TIME_r50fixsel=${TIME_r50fixsel:-06:00:00}; MEM_r50fixsel=${MEM_r50fixsel:-60G}; CPUS_r50fixsel=${CPUS_r50fixsel:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
 # Opt-in phases (not in PHASES, so a bare submit_all.sh doesn't resubmit them): seqmain seqbaselines seqablations
-# seqimagenet seqimagenet_fix vit vitseq vitfix
+# seqimagenet seqimagenet_fix vit vitseq vitfix cifarfix r50fixsel
 DEPENDS_main="teachers"
 DEPENDS_baselines="teachers"
 DEPENDS_ablations="teachers"
@@ -126,3 +135,5 @@ DEPENDS_vit=""
 DEPENDS_vitseq="vit"
 DEPENDS_vitfix=""            # the vit profiles (--sens_from) already exist on the cluster
 DEPENDS_seqimagenet_fix=""   # the imagenet profiles (--sens_from) already exist on the cluster
+DEPENDS_cifarfix=""          # main_flops / baselines_flops profiles (--sens_from) already exist on the cluster
+DEPENDS_r50fixsel=""
