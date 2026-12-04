@@ -15,12 +15,21 @@ Suites (--suite):
              (FLOPs budget, conv models: DeepAbstract's clustering as one more selector)
   finetune   KD fine-tuning (--finetune_epochs) of the sliced models of our method and the strongest
              baselines; zero-shot and fine-tuned accuracy
+  vit        vision transformers (--model vit_b_16 | deit_t | deit_s | deit_b ..., --dataset imagenet): MLP-neuron
+             pruning; our method vs VBP (variance + mean-shift, global ranking), DVBP + OB2C (denoised variance +
+             LSQ, global ranking) and the usual selectors (VIT_CONFIGS; --vit_configs to subset). See
+             explore_results/TRANSFORMERS.md
 
 Budgets (--budget_metric):
   units  targets are % of units kept (legacy; residual-stream channels are masked, not removed)
   flops  targets are % FLOPs (MAC) reduction; only non-coupled (block-internal / VGG / MLP) layers are
          pruned and physically removed, residual-stream channels are kept. Every method gets per-layer
          counts that hit the target within 0.5% of the unpruned MACs.
+  mlp    (transformers) targets are % of the prunable units (MLP hidden neurons) removed -- the "pruning ratio"
+         of VBP / DVBP; same prunable layers and slicing as flops. In a ViT every hidden neuron costs the same
+         MACs, so a ratio p is exactly p x (MLP share of the MACs) FLOPs reduction.
+Budgets (--budgets / configs): uniform (same ratio per layer), sens (our sensitivity allocation) and global
+(rank all prunable units by the selection score and keep the global top-k, the VBP / DVBP allocation).
 
 Results are appended to <out_dir>/suite.json after every row, so a restarted (or requeued) job skips
 everything already finished; a resume is refused if the run configuration changed.
@@ -58,6 +67,7 @@ from src.utils.structure import (CostModel, slice_model, reduce_mask, kept_by_la
 from src.utils.DeepAbstractBaseline import run_deepabstract_baseline
 from src.utils.FineTuningMethod import fine_tune_submodel
 from src.utils.repro import seed_all, set_deterministic, file_digest
+from src.models.registry import VIT_MODELS
 
 # Legacy (units mode, paper tables): name, fold_mode, sensitivity budget, reserve share s
 CONFIGS = [
@@ -90,6 +100,28 @@ BASELINE_METHODS = ["l1", "bn", "taylor", "hrank", "chip", "fpgm", "actvar", "ac
 # (Units mode keeps the paper's standalone DeepAbstract rows.)
 DA_FLOPS_METHOD = "deepabstract"
 FT_METHODS = ["causal", "taylor", "chip", "l1", "id"]
+# Vision transformers (--suite vit): id, row name, selection, repair, budget.
+#   repairs: lsq (= DVBP's OB2C update, see src/utils/vit_prune.py), meanshift (VBP: mean into the fc2 bias), none
+#   selections: causal (ours), actvar (VBP), dvbp (DVBP hybrid denoised variance), l1 (magnitude), taylor (gradient
+#   saliency; the structured SNIP analogue), random, id
+VIT_CONFIGS = [
+    dict(id="ours", name="Causal + LSQ + budget (s=1)", sel="causal", fold="lsq", budget="sens"),
+    dict(id="causal_global", name="Causal + LSQ (global)", sel="causal", fold="lsq", budget="global"),
+    dict(id="causal_uniform", name="Top-score + LSQ (uniform)", sel="causal", fold="lsq", budget="uniform"),
+    dict(id="causal_mask", name="Causal + mask + budget", sel="causal", fold="none", budget="sens"),
+    dict(id="vbp", name="VBP (Act-variance + mean-shift, global)", sel="actvar", fold="meanshift", budget="global"),
+    dict(id="dvbp", name="DVBP + OB2C (denoised var + LSQ, global)", sel="dvbp", fold="lsq", budget="global"),
+    dict(id="actvar_lsq", name="Act-variance + LSQ (global)", sel="actvar", fold="lsq", budget="global"),
+    dict(id="actvar_sens", name="Act-variance + LSQ (budget)", sel="actvar", fold="lsq", budget="sens"),
+    dict(id="dvbp_sens", name="DVBP score + LSQ (budget)", sel="dvbp", fold="lsq", budget="sens"),
+    dict(id="causal_meanshift", name="Causal + mean-shift + budget", sel="causal", fold="meanshift", budget="sens"),
+    dict(id="l1_mask", name="L1-norm + mask (global)", sel="l1", fold="none", budget="global"),
+    dict(id="l1", name="L1-norm + LSQ (uniform)", sel="l1", fold="lsq", budget="uniform"),
+    dict(id="taylor_mask", name="Taylor-FO + mask (global)", sel="taylor", fold="none", budget="global"),
+    dict(id="taylor", name="Taylor-FO + LSQ (global)", sel="taylor", fold="lsq", budget="global"),
+    dict(id="random", name="Random + LSQ (uniform)", sel="random", fold="lsq", budget="uniform"),
+    dict(id="id", name="ID (QR) + LSQ (uniform)", sel="id", fold="lsq", budget="uniform"),
+]
 ABLATION_GRID = {
     "causal_weight": [0.0, 0.25, 0.5, 0.75, 1.0],
     "reserve_share": [0.0, 0.3, 0.5, 0.7, 1.0],
@@ -115,8 +147,8 @@ def build_parser():
     p.add_argument("--model", default="resnet18", choices=CIFAR_MODELS + MLP_MODELS + IMAGENET_MODELS)
     p.add_argument("--dataset", default="cifar10", choices=["cifar10", "cifar100", "uci_digits", "imagenet"])
     p.add_argument("--seed", type=int, default=0, help="teacher seed (ImageNet: calibration-subset seed)")
-    p.add_argument("--suite", default="main", choices=["main", "baselines", "ablations", "finetune"])
-    p.add_argument("--budget_metric", default="units", choices=["units", "flops"])
+    p.add_argument("--suite", default="main", choices=["main", "baselines", "ablations", "finetune", "vit"])
+    p.add_argument("--budget_metric", default="units", choices=["units", "flops", "mlp"])
     p.add_argument("--checkpoint", default=None, help="default: checkpoints/v2/<model>_<dataset>_seed<N>.pth")
     p.add_argument("--out_dir", default=None)
     p.add_argument("--cache_dir", default=None, help="default: $CMI_CACHE_DIR or cache/ (<out_dir>/cache with --smoke)")
@@ -170,8 +202,12 @@ def build_parser():
                         "budget on conv models)")
     p.add_argument("--main_configs", nargs="+", default=None, choices=[c["id"] for c in MAIN_FLOPS],
                    help="FLOPs main suite: run only these configs (default all)")
-    p.add_argument("--budgets", nargs="+", default=["uniform", "sens"], choices=["uniform", "sens"])
-    p.add_argument("--repairs", nargs="+", default=["lsq", "none"], choices=["lsq", "none"])
+    p.add_argument("--budgets", nargs="+", default=["uniform", "sens"], choices=["uniform", "sens", "global"])
+    p.add_argument("--repairs", nargs="+", default=["lsq", "none"], choices=["lsq", "none", "meanshift"])
+    p.add_argument("--vit_configs", nargs="+", default=None, choices=[c["id"] for c in VIT_CONFIGS],
+                   help="--suite vit: run only these configs (default all)")
+    p.add_argument("--seq_offload", action="store_true",
+                   help="ViT sequential refit: keep the residual streams of the calibration images on the CPU")
     p.add_argument("--ablations", nargs="+", default=None, help=f"subset of {' '.join(ABLATION_GRID)}")
     p.add_argument("--finetune_epochs", type=int, default=0)
     p.add_argument("--ft_methods", nargs="+", default=FT_METHODS)
@@ -201,6 +237,15 @@ def resolve_paths(args):
     return tag, ckpt, out_dir, cache_dir
 
 
+def imagenet_tf_kwargs(model):
+    """DeiT is evaluated with bicubic resizing (its reference transform); everything else keeps the default."""
+    if model in VIT_MODELS:
+        from src.models.vit import eval_interpolation
+        if eval_interpolation(model) != "bilinear":
+            return {"interpolation": eval_interpolation(model)}
+    return {}
+
+
 def load_data(args, batch_size):
     if args.dataset == "imagenet":
         from src.utils.DataLoader import get_imagenet, get_fake_imagenet
@@ -212,7 +257,7 @@ def load_data(args, batch_size):
                             train_pattern=args.imagenet_train_pattern, val_pattern=args.imagenet_val_pattern,
                             index_dir=os.path.join(args.cache_dir or os.environ.get("CMI_CACHE_DIR", "cache"),
                                                    "imagenet_index"),
-                            stage_dir=args.imagenet_stage_dir)
+                            stage_dir=args.imagenet_stage_dir, **imagenet_tf_kwargs(args.model))
     if args.synthetic_data:
         return get_synthetic_dataset(args.dataset, batch_size=batch_size, seed=0)
     return get_dataset(args.dataset, batch_size=batch_size, data_dir=args.data_dir, seed=0,
@@ -235,9 +280,15 @@ def run_suite(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     is_mlp = args.model in MLP_MODELS
     is_imagenet = args.dataset == "imagenet"
-    flops = args.budget_metric == "flops"
+    is_vit = args.model in VIT_MODELS
+    if args.suite == "vit" and not (is_vit and args.budget_metric != "units"):
+        raise ValueError("--suite vit needs a ViT/DeiT --model and --budget_metric mlp or flops")
+    if args.budget_metric == "mlp" and not is_vit:
+        raise ValueError("--budget_metric mlp is for vision transformers")
+    # flops and mlp share everything except how a target becomes per-layer counts (plan_counts)
+    flops = args.budget_metric in ("flops", "mlp")
     if args.targets is None:
-        args.targets = ([30.0, 50.0, 70.0] if flops else
+        args.targets = ([20.0, 30.0, 40.0, 50.0, 60.0] if args.budget_metric == "mlp" else [30.0, 50.0, 70.0] if flops else
                         [5.0, 10.0, 20.0, 30.0, 50.0, 80.0] if is_mlp else [10.0, 20.0, 30.0, 50.0, 80.0])
     tag, ckpt, out_dir, cache_dir = resolve_paths(args)
     os.makedirs(out_dir, exist_ok=True)
@@ -259,6 +310,7 @@ def run_suite(args):
     seed_all(0)
     batch_size = args.batch_size or (128 if is_imagenet else 32)
     train_loader, val_loader, test_loader, num_classes, in_dim, is_conv = load_data(args, batch_size)
+    sel_conv = is_conv and not is_vit  # ViT token activations are (B, C, T, 1): no conv-only selectors (BN, HRank, CHIP)
     if args.smoke and not args.synthetic_data:
         test_loader = DataLoader(Subset(test_loader.dataset, range(min(512, len(test_loader.dataset)))),
                                  batch_size=32, shuffle=False)
@@ -269,7 +321,7 @@ def run_suite(args):
     seed_all(args.seed)
     if is_imagenet:
         model = build_model(args.model, num_classes=num_classes, pretrained=not args.random_teacher)
-        ckpt_id = "random" if args.random_teacher else "tv_IMAGENET1K_V1"
+        ckpt_id = "random" if args.random_teacher else ("deit_fb" if args.model.startswith("deit") else "tv_IMAGENET1K_V1")
     else:
         model = build_model(args.model, num_classes=num_classes, in_dim=in_dim)
         if args.random_teacher:
@@ -483,8 +535,13 @@ def run_suite(args):
     def seq_refit(sub, kept):
         if args.seq_refit == "none":
             return
-        from src.utils.seqlsq import sequential_refit
         mask = mask_from_kept(kept, sizes, device=device)
+        if is_vit:
+            from src.utils.vit_prune import vit_sequential_refit
+            vit_sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
+                                 ridge=args.seq_ridge, offload=args.seq_offload)
+            return
+        from src.utils.seqlsq import sequential_refit
         sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
                          ridge=args.seq_ridge)
 
@@ -505,8 +562,42 @@ def run_suite(args):
         return da_acts["a"]
 
     # ---- pipeline pieces --------------------------------------------------------------------------------
-    def plan_counts(budget, target, sens=None, allocator=None):
+    dvbp_cache = {}
+
+    def dvbp_score(p, n_cal=None):
+        """DVBP hybrid denoised-variance scores for pruning ratio p (eigendecompositions cached)."""
+        from src.utils.vit_prune import dvbp_scores
+        n_cal = n_cal or calib_samples
+        t = time.time()
+        n_img = min(n_cal, len(train_loader.dataset))  # MP aspect ratio d / N uses the number of images
+        sc = dvbp_scores(get_act_stats(n_cal), sizes, prunable, n_img, p, cache=dvbp_cache.setdefault(n_cal, {}))
+        state["timings"].setdefault("score_dvbp", time.time() - t)
+        return sc
+
+    def prune_ratio(target):
+        """Fraction of the prunable units removed at a target (exact for mlp; FLOPs: via the uniform plan)."""
+        if args.budget_metric == "mlp":
+            return target / 100.0
+        c = BUD.uniform_counts(cost, args.budget_metric, target)
+        return 1.0 - sum(c.values()) / sum(sizes[l] for l in c)
+
+    def global_scores(sel, target):
+        if sel == "dvbp":
+            return dvbp_score(prune_ratio(target))
+        if sel == "random":
+            return SEL.random_scores(sum(sizes), (args.seed, int(round(10 * (target or 0)))))
+        return get_scores(sel)
+
+    def plan_counts(budget, target, sens=None, allocator=None, sel=None):
         allocator = allocator or args.allocator
+        if budget == "global":
+            from src.utils.vit_prune import global_counts
+            if args.budget_metric == "units":
+                raise ValueError("the global budget needs --budget_metric flops or mlp")
+            return global_counts(global_scores(sel, target), sizes, prunable, args.budget_metric, target, cost)
+        if args.budget_metric == "mlp":
+            from src.utils.vit_prune import mlp_counts
+            return mlp_counts(cost, prunable, target, budget, sens, allocator)
         if budget == "uniform":
             return BUD.uniform_counts(cost, args.budget_metric, target)
         fn = BUD.dp_counts if allocator == "dp" else BUD.greedy_counts
@@ -554,6 +645,9 @@ def run_suite(args):
         elif sel == "random":
             rs = SEL.random_scores(sum(sizes), (args.seed, int(round(10 * (target or 0)))))
             kept = SEL.topk_per_layer(rs, sizes, counts)
+        elif sel == "dvbp":  # hybrid weight p = the plan's actual pruning ratio
+            p = 1.0 - sum(counts.values()) / sum(sizes[l] for l in counts)
+            kept = SEL.topk_per_layer(dvbp_score(p), sizes, counts)
         else:
             kept = SEL.topk_per_layer(get_scores(sel), sizes, counts)
         return kept, {l: [(u, [u]) for u in kept[l]] for l in counts}
@@ -612,15 +706,20 @@ def run_suite(args):
         if budget == "sens":
             with tm("budget"):
                 # our sensitivity budget: profiled with our own selection (top-score s=1 unless share given)
-                sens = get_sensitivity("lsq" if fold == "none" else fold, share if sel == "causal" else 1.0, w=w,
+                sens = get_sensitivity("lsq" if fold in ("none", "meanshift") else fold,
+                                       share if sel == "causal" else 1.0, w=w,
                                        objective=objective, ridge=ridge, bn=bn, n_prof=n_prof, n_cal=n_cal)
-        counts = plan_counts(budget, target, sens, allocator)
+        counts = plan_counts(budget, target, sens, allocator, sel=sel)
         with tm("select"):
             kept, cmap = select(sel, counts, share=share, w=w, n_prof=n_prof, target=target)
         with tm("repair"):
-            stats = get_act_stats(n_cal) if fold == "lsq" else None
-            sub = CR.build_restructured_model(model, cmap, fold, stats, device,
-                                              ridge=args.ridge if ridge is None else ridge)
+            stats = get_act_stats(n_cal) if fold in ("lsq", "meanshift") else None
+            if fold == "meanshift":  # VBP: dropped units replaced by their mean, folded into the consumer bias
+                from src.utils.vit_prune import build_mean_shift_model
+                sub = build_mean_shift_model(model, cmap, stats, device)
+            else:
+                sub = CR.build_restructured_model(model, cmap, fold, stats, device,
+                                                  ridge=args.ridge if ridge is None else ridge)
             seq_refit(sub, kept)
         if args.seq_refit != "none" and bn is None:
             bn = args.seq_bn
@@ -694,12 +793,18 @@ def run_suite(args):
             for target in args.targets:
                 run_generic(cfg["name"], target, cfg["sel"], cfg["fold"], cfg["budget"], share=cfg.get("share", 1.0))
 
+    elif args.suite == "vit":
+        get_fingerprint_time()
+        for cfg in [c for c in VIT_CONFIGS if args.vit_configs is None or c["id"] in args.vit_configs]:
+            for target in args.targets:
+                run_generic(cfg["name"], target, cfg["sel"], cfg["fold"], cfg["budget"], meta={"vit_config": cfg["id"]})
+
     elif args.suite == "baselines":
         # FLOPs-budget DeepAbstract joins the default list only for sequential-refit runs, so the paper's
         # baselines (default --seq_refit none) are unchanged; --methods deepabstract adds it explicitly
-        default = BASELINE_METHODS + ([DA_FLOPS_METHOD] if flops and is_conv and args.seq_refit != "none" else [])
-        methods = [m for m in (args.methods or default) if SEL.applicable(m, is_conv)
-                   and (m != DA_FLOPS_METHOD or (flops and is_conv))]
+        default = BASELINE_METHODS + ([DA_FLOPS_METHOD] if flops and sel_conv and args.seq_refit != "none" else [])
+        methods = [m for m in (args.methods or default) if SEL.applicable(m, sel_conv)
+                   and (m != DA_FLOPS_METHOD or (flops and sel_conv))]
         if not flops and (args.methods is None or "deepabstract" in args.methods):
             for target in args.targets:
                 if ("DeepAbstract", target) in done:
@@ -717,8 +822,9 @@ def run_suite(args):
             for budget in args.budgets:
                 for repair in args.repairs:
                     for target in args.targets:
-                        name = (f"{SEL.DISPLAY.get(m, m)} + {'LSQ' if repair == 'lsq' else 'mask'} "
-                                f"({'budget' if budget == 'sens' else 'uniform'})")
+                        name = (f"{SEL.DISPLAY.get(m, m)} + "
+                                f"{ {'lsq': 'LSQ', 'meanshift': 'mean-shift'}.get(repair, 'mask')} "
+                                f"({ {'sens': 'budget', 'global': 'global'}.get(budget, 'uniform')})")
                         run_generic(name, target, m, repair, budget, share=1.0)
 
     elif args.suite == "ablations":
@@ -755,7 +861,7 @@ def run_suite(args):
     elif args.suite == "finetune":
         if args.finetune_epochs <= 0:
             raise ValueError("--suite finetune needs --finetune_epochs > 0")
-        for m in [m for m in args.ft_methods if SEL.applicable(m, is_conv)]:
+        for m in [m for m in args.ft_methods if SEL.applicable(m, sel_conv)]:
             for target in args.targets:
                 name = f"{SEL.DISPLAY.get(m, m)} + LSQ ({'budget' if args.ft_budget == 'sens' else 'uniform'}) + KD{args.finetune_epochs}"
                 if m == "causal" and args.ft_budget == "sens":

@@ -91,6 +91,15 @@ TIME_seqimagenet=${TIME_seqimagenet:-1-12:00:00}; MEM_seqimagenet=${MEM_seqimage
 # seqimagenet_fix: 18 tasks (ResNet-50 seeds 0-2 x fixA/B/C x {no seq, seq}), 9 budget rows each, profiles reused;
 # UNMEASURED ~1-2 h per task (re-profiling, if the source suite.json is missing, adds ~1 h)
 TIME_seqimagenet_fix=${TIME_seqimagenet_fix:-12:00:00}; MEM_seqimagenet_fix=${MEM_seqimagenet_fix:-60G}; CPUS_seqimagenet_fix=${CPUS_seqimagenet_fix:-12}
+# vit / vitseq: DeiT-T/S/B and ViT-B/16 (explore_results/TRANSFORMERS.md); 24 tasks each (4 models x seeds 0-2 x
+# {mlp ratio, FLOPs}). A task: causal scores (256 images; measured 0.1-0.65 ms per unit-image for DeiT-T on the
+# local A1000, extrapolated to an A100: DeiT-T/S ~2-10 min, ViT-B/DeiT-B ~0.5-1.5 h; cached across the mlp/flops
+# lines of a model+seed via $CMI_CACHE_DIR), one
+# sensitivity profile (~30-60 min for the Base models), then 48-80 rows of ~1-3 min (eval on the 50k val images;
+# vitseq adds the refit, est. 1-2 min per row for the Base models). UNMEASURED on the cluster; the limit leaves
+# 3-5x headroom and a requeued task resumes from its suite.json.
+TIME_vit=${TIME_vit:-1-00:00:00};       MEM_vit=${MEM_vit:-60G};       CPUS_vit=${CPUS_vit:-12}
+TIME_vitseq=${TIME_vitseq:-1-00:00:00}; MEM_vitseq=${MEM_vitseq:-60G}; CPUS_vitseq=${CPUS_vitseq:-12}
 
 # Phase order and dependencies: a phase listed in DEPENDS_<phase> waits for those phases (afterok).
 PHASES="teachers main baselines ablations finetune imagenet mlp"
@@ -108,4 +117,7 @@ DEPENDS_seqablations=""
 # submitted together with imagenet (hpc/imagenet_run.sh --submit) the seq runs wait for it, so --sens_from finds
 # the profiles; afterok means a failed imagenet task holds them (scancel or resubmit with --phase seqimagenet)
 DEPENDS_seqimagenet="imagenet"
+# opt-in: hpc/submit_all.sh --phase vit --phase vitseq (vitseq waits for vit, whose suite.json has the profiles)
+DEPENDS_vit=""
+DEPENDS_vitseq="vit"
 DEPENDS_seqimagenet_fix=""   # the imagenet profiles (--sens_from) already exist on the cluster

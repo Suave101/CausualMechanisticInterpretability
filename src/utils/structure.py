@@ -152,7 +152,8 @@ def _trace_modules(model, input_shape):
 
     def mk(m):
         def fn(mod, inp, out):
-            info[mod] = out.shape[2] * out.shape[3] if out.dim() == 4 else 1
+            # conv: output positions; token-wise linear (B, T, C) (vision transformers): tokens; else 1
+            info[mod] = out.shape[2] * out.shape[3] if out.dim() == 4 else (out.shape[1] if out.dim() == 3 else 1)
         return fn
 
     for m in model.modules():
@@ -204,6 +205,8 @@ class CostModel:
                                       bias=m.bias is not None, out_l=out_layer.get(m), in_l=in_layer.get(m)))
         self.bns = [dict(n=m.num_features, affine=m.affine, l=bn_layer.get(m))
                     for m in model.modules() if isinstance(m, nn.modules.batchnorm._BatchNorm)]
+        # cost outside Conv2d/Linear module calls (vision transformers: attention, see src/models/vit.py)
+        self.extra = model.extra_cost() if hasattr(model, "extra_cost") else {"macs": 0, "params": 0}
         self.full = self.cost(self.sizes)
 
     def _eff(self, keeps, masked):
@@ -230,7 +233,7 @@ class CostModel:
             if b["l"] is not None and (not self.coupled[b["l"]] or masked):
                 n = keeps[b["l"]]
             params += 2 * n if b["affine"] else 0
-        return {"macs": int(macs), "params": int(params)}
+        return {"macs": int(macs) + self.extra["macs"], "params": int(params) + self.extra["params"]}
 
     def report(self, keeps):
         """Percentages relative to the unpruned model, physical and masked accounting."""
@@ -252,10 +255,13 @@ def count_macs_params(model, input_shape):
             macs += hw[m] * kk * (m.in_channels // m.groups) * m.out_channels
             params += m.weight.numel() + (m.bias.numel() if m.bias is not None else 0)
         elif isinstance(m, nn.Linear):
-            macs += m.in_features * m.out_features
+            macs += hw.get(m, 0) * m.in_features * m.out_features  # tokens x in x out; 0 if never called
             params += m.weight.numel() + (m.bias.numel() if m.bias is not None else 0)
         elif isinstance(m, nn.modules.batchnorm._BatchNorm) and m.affine:
             params += m.weight.numel() + m.bias.numel()
+    if hasattr(model, "extra_cost"):
+        e = model.extra_cost()
+        macs, params = macs + e["macs"], params + e["params"]
     return {"macs": int(macs), "params": int(params)}
 
 
