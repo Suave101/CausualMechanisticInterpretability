@@ -1,0 +1,40 @@
+=== 2026-12-04T21:45:50-05:00 job 311380_29 (311584) on gpu07 restart=0
+=== git 7cf002ecff571339f692c3e048de1057ac4aca30 249 dirty files
+=== plan hpc/plans/cifarfix.txt line 29
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 1 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --latency --main_configs ours s03 budget --budget_floor auto --budget_min_keep 0.3 --out_dir results/vgg16_cifar10_seed1/main_flops_fixA --sens_from results/vgg16_cifar10_seed1/main_flops/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Fri Dec  4 21:45:51 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:01:00.0 Off |                    0 |
+| N/A   39C    P0             51W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] vgg16_cifar10_seed1: teacher test acc 93.41% (a00079095238); 313.2M MACs, 14.724M params, 13/13 prunable layers
+[      3s] --sens_from results/vgg16_cifar10_seed1/main_flops/suite.json: reused 39 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/vgg16_cifar10_seed1_a00079095238_p256_int_causal_cache_fp32.pt
+[      7s] Causal + LSQ + budget (s=1)                   30.0 -> acc 91.46 agr 95.18 | kept  77.2% FLOPs  70.0% params  54.7%
+[      9s] Causal + LSQ + budget (s=1)                   50.0 -> acc 90.15 agr 93.36 | kept  63.4% FLOPs  49.9% params  31.2%
+[     11s] Causal + LSQ + budget (s=1)                   70.0 -> acc 87.63 agr 89.82 | kept  41.4% FLOPs  30.0% params  15.2%
+[     13s] Causal + LSQ + budget (s=0.3)                 30.0 -> acc 91.47 agr 95.21 | kept  80.4% FLOPs  70.0% params  53.3%
+[     16s] Causal + LSQ + budget (s=0.3)                 50.0 -> acc 89.77 agr 92.83 | kept  63.4% FLOPs  50.0% params  29.8%
+[     18s] Causal + LSQ + budget (s=0.3)                 70.0 -> acc 84.93 agr 87.04 | kept  49.4% FLOPs  30.0% params  18.8%
+[     20s] Causal + budget                               30.0 -> acc 89.53 agr 92.44 | kept  78.1% FLOPs  69.9% params  50.6%
+[     23s] Causal + budget                               50.0 -> acc 83.87 agr 85.65 | kept  66.9% FLOPs  49.9% params  38.9%
+[     25s] Causal + budget                               70.0 -> acc 64.64 agr 65.53 | kept  43.9% FLOPs  30.0% params  15.4%
+[     26s] done; results in results/vgg16_cifar10_seed1/main_flops_fixA
+=== 2026-12-04T21:46:23-05:00 exit code 0

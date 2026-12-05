@@ -1,0 +1,40 @@
+=== 2026-12-04T21:55:50-05:00 job 311380_59 (311614) on gpu07 restart=0
+=== git 7cf002ecff571339f692c3e048de1057ac4aca30 311 dirty files
+=== plan hpc/plans/cifarfix.txt line 59
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --latency --main_configs ours s03 budget --budget_floor auto --budget_min_keep 0.3 --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --out_dir results/resnet18_cifar10_seed2/main_flops_seq_fixA --sens_from results/resnet18_cifar10_seed2/main_flops/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Fri Dec  4 21:55:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   35C    P0             45W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] resnet18_cifar10_seed2: teacher test acc 94.87% (343cc6d67a7d); 555.4M MACs, 11.174M params, 8/17 prunable layers
+[      3s] --sens_from results/resnet18_cifar10_seed2/main_flops/suite.json: reused 24 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/resnet18_cifar10_seed2_343cc6d67a7d_p256_int_causal_cache_fp32.pt
+[     11s] Causal + LSQ + budget (s=1)                   30.0 -> acc 94.31 agr 98.10 | kept  79.2% FLOPs  70.0% params  50.2%
+[     16s] Causal + LSQ + budget (s=1)                   50.0 -> acc 93.53 agr 96.59 | kept  71.8% FLOPs  50.0% params  38.9%
+[     22s] Causal + LSQ + budget (s=1)                   70.0 -> acc 90.13 agr 92.31 | kept  65.4% FLOPs  30.5% params  30.8%
+[     27s] Causal + LSQ + budget (s=0.3)                 30.0 -> acc 94.49 agr 98.26 | kept  84.7% FLOPs  69.9% params  63.0%
+[     32s] Causal + LSQ + budget (s=0.3)                 50.0 -> acc 93.78 agr 97.02 | kept  73.6% FLOPs  50.0% params  40.6%
+[     38s] Causal + LSQ + budget (s=0.3)                 70.0 -> acc 89.43 agr 91.15 | kept  65.4% FLOPs  30.5% params  30.8%
+[     43s] Causal + budget                               30.0 -> acc 94.27 agr 98.04 | kept  84.6% FLOPs  70.0% params  65.0%
+[     49s] Causal + budget                               50.0 -> acc 93.52 agr 96.72 | kept  72.5% FLOPs  50.0% params  39.2%
+[     54s] Causal + budget                               70.0 -> acc 89.17 agr 90.88 | kept  65.4% FLOPs  30.5% params  30.8%
+[     55s] done; results in results/resnet18_cifar10_seed2/main_flops_seq_fixA
+=== 2026-12-04T21:56:52-05:00 exit code 0

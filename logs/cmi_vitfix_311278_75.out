@@ -1,0 +1,51 @@
+=== 2026-12-04T18:48:49-05:00 job 311278_75 (311526) on gpu06 restart=0
+=== git 7cf002ecff571339f692c3e048de1057ac4aca30 150 dirty files
+=== plan hpc/plans/vitfix.txt line 75
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model vit_b_16 --dataset imagenet --seed 0 --suite vit --budget_metric mlp --targets 20 30 40 50 60 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours actvar_sens dvbp_sens actvar_lsq --budget_floor auto --budget_min_keep 0.3 --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 8192 --seq_offload --out_dir results/vit_b_16_imagenet_seed0/vit_mlp_seq8k_fixA --sens_from results/vit_b_16_imagenet_seed0/vit_mlp/suite.json --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Fri Dec  4 18:48:50 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   46C    P0             49W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[    124s] vit_b_16_imagenet_seed0: teacher test acc 81.07% (tv_IMAGENET1K_V1); 17563.8M MACs, 86.568M params, 12/24 prunable layers
+[    124s] --sens_from results/vit_b_16_imagenet_seed0/vit_mlp/suite.json: reused 12 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/vit_b_16_imagenet_seed0_tv_IMAGENET1K_V1_p256_int_causal_cache_fp32.pt
+[    509s] Causal + LSQ + budget (s=1)                   20.0 -> acc 80.83 agr 97.25 | kept  84.0% FLOPs  87.3% params  86.9%
+[    820s] Causal + LSQ + budget (s=1)                   30.0 -> acc 80.02 agr 94.35 | kept  76.0% FLOPs  80.9% params  80.4%
+[   1123s] Causal + LSQ + budget (s=1)                   40.0 -> acc 78.43 agr 90.04 | kept  68.0% FLOPs  74.6% params  73.8%
+[   1418s] Causal + LSQ + budget (s=1)                   50.0 -> acc 74.02 agr 82.85 | kept  60.0% FLOPs  68.2% params  67.3%
+[   1705s] Causal + LSQ + budget (s=1)                   60.0 -> acc 65.56 agr 71.72 | kept  52.0% FLOPs  61.9% params  60.7%
+[   2024s] Act-variance + LSQ (global)                   20.0 -> acc 79.21 agr 92.29 | kept  84.0% FLOPs  87.3% params  86.9%
+[   2335s] Act-variance + LSQ (global)                   30.0 -> acc 76.29 agr 85.47 | kept  76.0% FLOPs  80.9% params  80.4%
+[   2638s] Act-variance + LSQ (global)                   40.0 -> acc 74.62 agr 82.58 | kept  68.0% FLOPs  74.6% params  73.8%
+[   2934s] Act-variance + LSQ (global)                   50.0 -> acc 71.26 agr 78.05 | kept  60.0% FLOPs  68.2% params  67.3%
+[   3222s] Act-variance + LSQ (global)                   60.0 -> acc 65.88 agr 71.67 | kept  52.0% FLOPs  61.9% params  60.7%
+[   3541s] Act-variance + LSQ (budget)                   20.0 -> acc 80.67 agr 95.80 | kept  84.0% FLOPs  87.3% params  86.9%
+[   3851s] Act-variance + LSQ (budget)                   30.0 -> acc 79.83 agr 93.01 | kept  76.0% FLOPs  80.9% params  80.4%
+[   4154s] Act-variance + LSQ (budget)                   40.0 -> acc 77.95 agr 88.97 | kept  68.0% FLOPs  74.6% params  73.8%
+[   4449s] Act-variance + LSQ (budget)                   50.0 -> acc 73.53 agr 81.87 | kept  60.0% FLOPs  68.2% params  67.3%
+[   4736s] Act-variance + LSQ (budget)                   60.0 -> acc 67.39 agr 73.68 | kept  52.0% FLOPs  61.9% params  60.7%
+[   5056s] DVBP score + LSQ (budget)                     20.0 -> acc 80.65 agr 95.82 | kept  84.0% FLOPs  87.3% params  86.9%
+[   5367s] DVBP score + LSQ (budget)                     30.0 -> acc 79.83 agr 93.10 | kept  76.0% FLOPs  80.9% params  80.4%
+[   5669s] DVBP score + LSQ (budget)                     40.0 -> acc 77.90 agr 88.90 | kept  68.0% FLOPs  74.6% params  73.8%
+[   5964s] DVBP score + LSQ (budget)                     50.0 -> acc 73.66 agr 82.15 | kept  60.0% FLOPs  68.2% params  67.3%
+[   6253s] DVBP score + LSQ (budget)                     60.0 -> acc 68.04 agr 74.42 | kept  52.0% FLOPs  61.9% params  60.7%
+[   6253s] done; results in results/vit_b_16_imagenet_seed0/vit_mlp_seq8k_fixA
+=== 2026-12-04T20:33:18-05:00 exit code 0

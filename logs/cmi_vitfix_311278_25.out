@@ -1,0 +1,46 @@
+=== 2026-12-04T15:13:01-05:00 job 311278_25 (311438) on gpu06 restart=0
+=== git 7cf002ecff571339f692c3e048de1057ac4aca30 48 dirty files
+=== plan hpc/plans/vitfix.txt line 25
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_s --dataset imagenet --seed 0 --suite vit --budget_metric mlp --targets 20 30 40 50 60 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours actvar_sens dvbp_sens --budget_floor auto --budget_min_keep 0.3 --out_dir results/deit_s_imagenet_seed0/vit_mlp_fixA --sens_from results/deit_s_imagenet_seed0/vit_mlp/suite.json --num_workers 11 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Fri Dec  4 15:13:04 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   42C    P0             48W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[     47s] deit_s_imagenet_seed0: teacher test acc 79.83% (deit_fb); 4598.9M MACs, 22.051M params, 12/24 prunable layers
+[     47s] --sens_from results/deit_s_imagenet_seed0/vit_mlp/suite.json: reused 12 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/deit_s_imagenet_seed0_deit_fb_p256_int_causal_cache_fp32.pt
+[    111s] Causal + LSQ + budget (s=1)                   20.0 -> acc 78.62 agr 92.11 | kept  84.0% FLOPs  87.9% params  87.1%
+[    153s] Causal + LSQ + budget (s=1)                   30.0 -> acc 76.06 agr 86.36 | kept  76.0% FLOPs  81.8% params  80.7%
+[    195s] Causal + LSQ + budget (s=1)                   40.0 -> acc 70.41 agr 78.34 | kept  68.0% FLOPs  75.7% params  74.3%
+[    237s] Causal + LSQ + budget (s=1)                   50.0 -> acc 67.11 agr 74.04 | kept  60.0% FLOPs  69.7% params  67.9%
+[    280s] Causal + LSQ + budget (s=1)                   60.0 -> acc 58.82 agr 64.26 | kept  52.0% FLOPs  63.6% params  61.4%
+[    322s] Act-variance + LSQ (budget)                   20.0 -> acc 78.55 agr 91.44 | kept  84.0% FLOPs  87.9% params  87.1%
+[    365s] Act-variance + LSQ (budget)                   30.0 -> acc 75.84 agr 85.81 | kept  76.0% FLOPs  81.8% params  80.7%
+[    408s] Act-variance + LSQ (budget)                   40.0 -> acc 70.34 agr 77.76 | kept  68.0% FLOPs  75.7% params  74.3%
+[    451s] Act-variance + LSQ (budget)                   50.0 -> acc 66.89 agr 73.40 | kept  60.0% FLOPs  69.7% params  67.9%
+[    493s] Act-variance + LSQ (budget)                   60.0 -> acc 59.75 agr 64.95 | kept  52.0% FLOPs  63.6% params  61.4%
+[    536s] DVBP score + LSQ (budget)                     20.0 -> acc 78.55 agr 91.48 | kept  84.0% FLOPs  87.9% params  87.1%
+[    579s] DVBP score + LSQ (budget)                     30.0 -> acc 75.82 agr 85.84 | kept  76.0% FLOPs  81.8% params  80.7%
+[    622s] DVBP score + LSQ (budget)                     40.0 -> acc 70.28 agr 77.88 | kept  68.0% FLOPs  75.7% params  74.3%
+[    665s] DVBP score + LSQ (budget)                     50.0 -> acc 66.90 agr 73.49 | kept  60.0% FLOPs  69.7% params  67.9%
+[    707s] DVBP score + LSQ (budget)                     60.0 -> acc 59.90 agr 65.09 | kept  52.0% FLOPs  63.6% params  61.4%
+[    708s] done; results in results/deit_s_imagenet_seed0/vit_mlp_fixA
+=== 2026-12-04T15:27:46-05:00 exit code 0
