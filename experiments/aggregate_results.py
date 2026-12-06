@@ -402,6 +402,7 @@ def plots(summary, out_dir, ours=OURS):
             if rep:
                 targets = sorted({float(t) for c in rep.values() for t in G["configs"][c]})
                 fig, axes = plt.subplots(1, len(targets), figsize=(max(4.5, 3.2 * len(targets)), 3.8), squeeze=False)
+                has_mask = False  # draw/label the no-repair markers only if a mask variant exists for these rows
                 for ax, t in zip(axes[0], targets):
                     items = []
                     for meth, c in rep.items():
@@ -420,8 +421,10 @@ def plots(summary, out_dir, ours=OURS):
                     bar_cols = ["black" if r[0] == "Ours" else CRITERION_STYLE.get(r[0], ("#9db4cf", "o"))[0] for r in items]
                     ax.barh(ys, [r[1] for r in items], xerr=[r[2] for r in items], color=bar_cols, height=0.7,
                             error_kw=dict(ecolor="#444444", lw=0.8), label="LSQ repair")
-                    ax.scatter([r[3] for r in items], ys, marker="D", s=18, facecolor="white", edgecolor="black",
-                               linewidth=0.8, zorder=3, label="no repair (mask)")
+                    if any(np.isfinite(r[3]) for r in items):
+                        has_mask = True
+                        ax.scatter([r[3] for r in items], ys, marker="D", s=18, facecolor="white", edgecolor="black",
+                                   linewidth=0.8, zorder=3, label="no repair (mask)")
                     ax.set_yticks(ys)
                     ax.set_yticklabels([r[0] for r in items], fontsize=7)
                     for lbl in ax.get_yticklabels():
@@ -432,9 +435,10 @@ def plots(summary, out_dir, ours=OURS):
                 # neutral proxy handles (bars are coloured per criterion), placed below the panels so no bar is covered
                 from matplotlib.lines import Line2D
                 from matplotlib.patches import Patch
-                handles = [Patch(facecolor="#9a9a9a", label="LSQ repair (bar; ours in black)"),
-                           Line2D([], [], ls="none", marker="D", ms=5, mfc="white", mec="black", label="no repair (mask)")]
-                fig.legend(handles=handles, fontsize=7, loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0))
+                handles = [Patch(facecolor="#9a9a9a", label="LSQ repair (bar; ours in black)")]
+                if has_mask:
+                    handles.append(Line2D([], [], ls="none", marker="D", ms=5, mfc="white", mec="black", label="no repair (mask)"))
+                fig.legend(handles=handles, fontsize=7, loc="lower center", ncol=len(handles), bbox_to_anchor=(0.5, 0.0))
                 fig.suptitle(f"Selection control, {DISPLAY.get(model, model)} / {DISPLAY.get(ds, ds)}\n"
                              + ("(same LSQ repair, budget and BN recalibration)" if not sfx else "(same budget, LSQ + sequential refit)"), fontsize=9)
                 fig.tight_layout(rect=(0, 0.06, 1, 1))
