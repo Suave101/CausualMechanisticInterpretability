@@ -419,6 +419,34 @@ def build_restructured_model(teacher_model, layer_cluster_map, fold_mode, act_st
     return sub_model
 
 
+def reseed_loader(loader, seed):
+    """Make the next pass over `loader` independent of how often it was iterated before: reset the global torch RNG
+    (augmentation in the main process) and the loader's own shuffle generator (which also seeds its workers)."""
+    if seed is None:
+        return
+    torch.manual_seed(seed)
+    g = getattr(loader, "generator", None)
+    if g is not None:
+        g.manual_seed(seed)
+
+
+def draw_batches(loader, n_samples, seed=None, skip=0):
+    """The first n_samples images (after `skip`) of one pass over `loader` (seeded via reseed_loader), as a CPU
+    tensor (and labels). If the loader is too small, the last n_samples images of the pass are returned."""
+    reseed_loader(loader, seed)
+    xs, ys, seen = [], [], 0
+    for x, y in loader:
+        xs.append(x)
+        ys.append(y)
+        seen += x.shape[0]
+        if seen >= skip + n_samples:
+            break
+    X, Y = torch.cat(xs), torch.cat(ys)
+    if X.shape[0] < skip + n_samples:  # small loader: overlap rather than fail
+        skip = max(0, X.shape[0] - n_samples)
+    return X[skip: skip + n_samples], Y[skip: skip + n_samples]
+
+
 def profile_layer_sensitivity(
     teacher_model,
     fingerprints,
@@ -437,6 +465,10 @@ def profile_layer_sensitivity(
     objective="kl",
     ridge=1e-3,
     bn_mode="full",
+    reference="teacher",
+    recal_loader=None,
+    data_seed=None,
+    diag=None,
 ):
     """
     Restructures one layer at a time (all others intact) at each keep ratio in keep_grid and
@@ -444,23 +476,58 @@ def profile_layer_sensitivity(
     on the calibration labels, in [0, 1]).
     layers: optional subset of layer indices to profile (e.g. only sliceable layers).
     Returns {layer_idx: {keep_ratio: loss}}.
+
+    reference="teacher" (paper): every point re-estimates ALL BN statistics (bn_mode) on `recal_batches` fresh
+        batches of calib_loader and is compared with the unmodified teacher, while keep 1.0 is stored as 0 without
+        being measured. On a pretrained teacher the re-estimation alone already moves the output, so every curve
+        has the same jump between 1.0 and the first profiled keep (explore_results/R50_BUDGET.md).
+    reference="bnrecal" (unified profiler, explore_results/REVIEW_FIX_PROFILER.md): `recal_batches` batches of
+        recal_loader (default calib_loader; pass an eval-transform loader) are drawn ONCE with seed data_seed and
+        reused for every point, the KL images are the next `num_samples` images of the same pass (disjoint), and
+        the reference is the teacher after the SAME BN re-estimation with nothing pruned. Keep 1.0 is then 0 by
+        construction (it is the reference) instead of by convention. BN layers upstream of the profiled layer see
+        identical inputs on identical batches, so they get exactly the reference's statistics; re-estimating only
+        downstream BNs would give the same result.
+    data_seed: reseed the loaders before every draw (reference "teacher": before the KL images and before every
+        point's BN re-estimation), so the profile does not depend on the run's history. None = paper behaviour.
+    diag: optional dict, filled with the teacher-vs-reference KL / accuracies (the old offset, now measured).
     """
     groups = layer_unit_groups(unit_map)
     total_units = len(unit_map)
+    unified = reference == "bnrecal"
+    if reference not in ("teacher", "bnrecal"):
+        raise ValueError(f"unknown reference {reference}")
 
-    xs, ys, seen = [], [], 0
-    for x, y in calib_loader:
-        xs.append(x)
-        ys.append(y)
-        seen += x.shape[0]
-        if seen >= num_samples:
-            break
-    calib_x = torch.cat(xs)[:num_samples].to(device)
-    calib_y = torch.cat(ys)[:num_samples].to(device)
+    recal_data = None
+    if unified:
+        src = recal_loader if recal_loader is not None else calib_loader
+        bs = src.batch_size or 32
+        n_recal = recal_batches * bs
+        X, Y = draw_batches(src, n_recal + num_samples, seed=0 if data_seed is None else data_seed)
+        # disjoint when the loader has enough images, otherwise the two sets overlap
+        rx, calib_x, calib_y = X[:n_recal], X[-num_samples:], Y[-num_samples:]
+        recal_data = [(rx[i:i + bs], None) for i in range(0, rx.shape[0], bs)][:recal_batches]
+        calib_x, calib_y = calib_x.to(device), calib_y.to(device)
+    else:
+        X, Y = draw_batches(calib_loader, num_samples, seed=data_seed)
+        calib_x, calib_y = X.to(device), Y.to(device)
     teacher_model.eval()
     with torch.no_grad():
         teacher_logp = torch.log_softmax(teacher_model(calib_x).float(), dim=1)
         teacher_acc = (teacher_logp.argmax(1) == calib_y).float().mean().item()
+    if unified:
+        ref = copy.deepcopy(teacher_model).to(device)
+        ones = torch.ones(total_units, device=device)
+        recalibrate_batchnorm(ref, recal_data, ones, device, num_batches=recal_batches, mode=bn_mode)
+        with torch.no_grad():
+            ref_logp = torch.log_softmax(ref.forward_with_mask(calib_x, ones).float(), dim=1)
+        ref_acc = (ref_logp.argmax(1) == calib_y).float().mean().item()
+        if diag is not None:
+            diag.update(teacher_vs_ref_kl=torch.sum(teacher_logp.exp() * (teacher_logp - ref_logp), dim=1).mean().item(),
+                        teacher_acc=teacher_acc, ref_acc=ref_acc, recal_images=int(rx.shape[0]),
+                        kl_images=int(calib_x.shape[0]))
+        del ref
+        teacher_logp, teacher_acc = ref_logp, ref_acc
 
     sensitivity = {}
     for l_idx, indices in groups.items():
@@ -483,7 +550,11 @@ def profile_layer_sensitivity(
                                                  ridge=ridge)
             mask = torch.zeros(total_units, device=device)
             mask[kept] = 1.0
-            recalibrate_batchnorm(sub_model, calib_loader, mask, device, num_batches=recal_batches, mode=bn_mode)
+            if unified:
+                recalibrate_batchnorm(sub_model, recal_data, mask, device, num_batches=recal_batches, mode=bn_mode)
+            else:
+                reseed_loader(calib_loader, data_seed)
+                recalibrate_batchnorm(sub_model, calib_loader, mask, device, num_batches=recal_batches, mode=bn_mode)
             with torch.no_grad():
                 sub_logp = torch.log_softmax(sub_model.forward_with_mask(calib_x, mask).float(), dim=1)
                 if objective == "acc":

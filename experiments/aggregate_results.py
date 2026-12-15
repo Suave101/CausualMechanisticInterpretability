@@ -17,6 +17,8 @@ Rows produced with the budget profile-conditioning fix (suite config "budget_fix
 the original rows: "<config> [floor+min0.3]", "[floor]", "[floor+min0.3, DP]" (suite allocator dp). Only rows
 whose allocation the fix changes (budget "sens") are renamed; uniform/global rows keep their names. They are
 variants of our method and are left out of the paired-test family (the tests of the other rows are unchanged).
+Rows of runs with the unified sensitivity profiler (suite config "profile_ref" = "bnrecal", --profile_ref) get
+" [profile:bnrecal]" the same way (before any budget-fix tag), e.g. "Causal + LSQ + budget (s=1) + seq [profile:bnrecal]".
 
 Statistics: for every (model, dataset, metric) our configuration (--ours) is compared with every other
 config on the pairs (seed, target) where both exist: paired t-test and Wilcoxon signed-rank on the
@@ -41,14 +43,15 @@ DISPLAY = {"resnet18": "ResNet-18", "resnet50": "ResNet-50", "resnet56": "ResNet
 
 
 SEQ_DEFAULT = {"scope": "all", "target": "stream", "ridge": 1e-3, "samples": 2048, "bn": "none", "head": "refit",
-               "clsw": 1.0}  # head / clsw: ViT refit, recorded only when not default
+               "clsw": 1.0, "sw": "div", "hridge": None}  # head / clsw / sw / hridge: recorded only when not default
 
 
 def seq_config_name(config, seq):
-    """Display name of a row produced with the sequential refit; seq = [scope, target, ridge, samples, bn(, head, clsw)]."""
+    """Display name of a row produced with the sequential refit;
+    seq = [scope, target, ridge, samples, bn(, head, clsw(, stream weight, head ridge))]."""
     if not seq:
         return config
-    vals = dict(zip(("scope", "target", "ridge", "samples", "bn", "head", "clsw"), seq))
+    vals = dict(zip(("scope", "target", "ridge", "samples", "bn", "head", "clsw", "sw", "hridge"), seq))
     diff = [f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}" for k, v in vals.items() if SEQ_DEFAULT[k] != v]
     if not diff:
         return f"{config} + seq"
@@ -92,8 +95,15 @@ def budget_fix_tag(fix):
     return f" [{tag}]"
 
 
+def profile_ref_tag(st):
+    """' [profile:bnrecal]' for runs with the unified profiler (suite config profile_ref), else ''.
+    explore_results/REVIEW_FIX_PROFILER.md"""
+    ref = st.get("config", {}).get("profile_ref")
+    return f" [profile:{ref}]" if ref and ref != "teacher" else ""
+
+
 def is_fix_variant(cfg):
-    return " [floor" in cfg or " [min" in cfg
+    return " [floor" in cfg or " [min" in cfg or " [profile:" in cfg
 
 
 def load_states(roots, include_smoke=False):
@@ -111,10 +121,14 @@ def load_states(roots, include_smoke=False):
                 continue
             st["_path"] = p
             fix = budget_fix_of(st, p)
+            pref = profile_ref_tag(st)
             for r in st.get("results", []):
                 if r.get("seq_refit") and not r.get("_seq_named"):
                     r["config"] = seq_config_name(r["config"], r["seq_refit"])
                     r["_seq_named"] = True
+                if pref and r.get("budget") == "sens" and not r.get("_pref_named"):
+                    r["config"] += pref
+                    r["_pref_named"] = True
                 if fix and r.get("budget") == "sens" and not r.get("_fix_named"):
                     r["budget_fix"] = [fix[0], fix[1], fix[2]]
                     r["config"] += budget_fix_tag(fix)

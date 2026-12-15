@@ -180,6 +180,16 @@ def build_parser():
                    help="sensitivity budget: subtract the layer-independent offset of the profiles (BN re-estimation floor, explore_results/R50_BUDGET.md) before allocating; none = paper behaviour")
     p.add_argument("--budget_min_keep", type=float, default=0.0,
                    help="sensitivity budget: per-layer keep-ratio floor (max prune 1 - x); 0 = paper behaviour")
+    p.add_argument("--profile_ref", default="teacher", choices=["teacher", "bnrecal"],
+                   help="sensitivity profile reference. teacher = paper (KL vs the unmodified teacher, every point re-estimates "
+                        "all BN statistics on fresh augmented train batches, keep 1.0 stored as 0). bnrecal = unified "
+                        "profiler: fixed seeded eval-transform batches (validation loader) for the BN re-estimation, KL "
+                        "vs the teacher after the same re-estimation with nothing pruned (keep 1.0 = 0 by construction); "
+                        "implies --fixed_data. explore_results/REVIEW_FIX_PROFILER.md")
+    p.add_argument("--fixed_data", action="store_true",
+                   help="reseed the training loader before every calibration draw (LSQ statistics, sensitivity profile, "
+                        "sequential-refit images) so a result does not depend on what the run computed before it "
+                        "(suite, config order, resume); default off = paper behaviour")
     p.add_argument("--seq_refit", default="none", choices=["none", "consumers", "all"],
                    help="sequential (error-propagating) LSQ refit after the repair (src/utils/seqlsq.py); "
                         "none = paper behaviour")
@@ -211,6 +221,14 @@ def build_parser():
                         "repaired one (keep: no 1000-way fit from --seq_samples cls rows, explore_results/VIT_BUDGET_SEQ.md)")
     p.add_argument("--seq_cls_weight", type=float, default=1.0,
                    help="ViT sequential refit: weight of the cls-token rows in the block fits (1 = paper behaviour)")
+    p.add_argument("--seq_stream_weight", default="div", choices=["div", "g2"],
+                   help="conv sequential refit, residual-stream target: div = drift / BN gain in pre-BN space (paper); "
+                        "g2 = post-BN fit, g^2-weighted with the ridge in post-BN units (src/utils/seqlsq.py)")
+    p.add_argument("--seq_head_ridge", type=float, default=None,
+                   help="ViT sequential refit: ridge of the classifier fit (default --seq_ridge; unused with --seq_head keep)")
+    p.add_argument("--dump_kept", default=None,
+                   help="diagnostics: write the kept units of every row run here to this JSON file "
+                        "({'<config>|<target>': {layer: [unit indices]}}; experiments/vit_kept_unit_stats.py)")
     p.add_argument("--seq_offload", action="store_true",
                    help="ViT sequential refit: keep the residual streams of the calibration images on the CPU")
     p.add_argument("--ablations", nargs="+", default=None, help=f"subset of {' '.join(ABLATION_GRID)}")
@@ -373,10 +391,18 @@ def run_suite(args):
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
     if args.seq_refit != "none":  # only recorded when used, so earlier result files still resume
         run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, S(args.seq_samples, 64), args.seq_bn]
-        if args.seq_head != "refit" or args.seq_cls_weight != 1.0:  # appended only when used (resume, aggregate)
+        if args.seq_head != "refit" or args.seq_cls_weight != 1.0 or args.seq_stream_weight != "div" \
+                or args.seq_head_ridge is not None:  # appended only when used (resume, aggregate)
             run_config["seq_refit"] += [args.seq_head, args.seq_cls_weight]
+        if args.seq_stream_weight != "div" or args.seq_head_ridge is not None:
+            run_config["seq_refit"] += [args.seq_stream_weight, args.seq_head_ridge]
     if args.budget_floor != "none" or args.budget_min_keep > 0:  # recorded only when used (resume)
         run_config["budget_fix"] = [args.budget_floor, args.budget_min_keep]
+    if args.profile_ref != "teacher":  # recorded only when used (resume, aggregate)
+        args.fixed_data = True
+        run_config["profile_ref"] = args.profile_ref
+    if args.fixed_data:
+        run_config["fixed_data"] = True
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
              "budget_metric": args.budget_metric, "teacher_acc": teacher_acc, "teacher_macs": cost.full["macs"],
              "teacher_params": cost.full["params"], "config": run_config, "results": [], "sensitivity": {},
@@ -456,10 +482,20 @@ def run_suite(args):
 
     stats_cache = {}
 
+    def fresh(loader):
+        """--fixed_data: the next pass over `loader` starts from its initial shuffle seed and a fixed global RNG."""
+        seed_all(0)
+        if args.fixed_data and getattr(loader, "generator", None) is not None:
+            loader.generator.manual_seed(loader.generator.initial_seed())
+
+    def loader_seed(loader):
+        g = getattr(loader, "generator", None)
+        return int(g.initial_seed()) if g is not None else 0
+
     def get_act_stats(n_cal=None):
         n_cal = n_cal or calib_samples
         if n_cal not in stats_cache:
-            seed_all(0)
+            fresh(train_loader)
             stats_cache[n_cal] = once(f"act_stats_c{n_cal}", lambda: CR.collect_activation_stats(
                 model, train_loader, device, max_samples=n_cal))
         return stats_cache[n_cal]
@@ -504,6 +540,8 @@ def run_suite(args):
         bn = bn or args.bn_recal
         n_prof, n_cal = n_prof or profile_samples, n_cal or calib_samples
         key = f"{fold}_s{share}_w{w}_{objective}_r{ridge}_bn{bn}_p{n_prof}_c{n_cal}"
+        # profiles of the other modes never mix with the paper's under --sens_from
+        key += "_refbnrecal" if args.profile_ref == "bnrecal" else ("_fixed" if args.fixed_data else "")
         want = sorted(layers if layers is not None else (prunable if flops else range(n_layers)))
         have = state["sensitivity"].get(key, {})
         missing = [l for l in want if str(l) not in have]
@@ -513,11 +551,19 @@ def run_suite(args):
             stats = get_act_stats(n_cal) if fold == "lsq" else None
             seed_all(0)
             t = time.time()
+            unified = args.profile_ref == "bnrecal"
+            diag = {}
             with quiet():
-                prof = CR.profile_layer_sensitivity(model, fps, scores, umap, train_loader, device,
-                                                    reserve_share=share, causal_weight=w, fold_mode=fold,
+                # bnrecal: eval-transform images (validation loader; on ImageNet the unshuffled calibration subset)
+                prof = CR.profile_layer_sensitivity(model, fps, scores, umap, val_loader if unified else train_loader,
+                                                    device, reserve_share=share, causal_weight=w, fold_mode=fold,
                                                     act_stats=stats, layers=set(missing), objective=objective,
-                                                    ridge=ridge, bn_mode=bn, **sens_kwargs)
+                                                    ridge=ridge, bn_mode=bn, reference=args.profile_ref,
+                                                    data_seed=loader_seed(train_loader) if args.fixed_data else None,
+                                                    diag=diag,
+                                                    **sens_kwargs)
+            if diag:
+                state.setdefault("profile_diag", {})[key] = diag
             state["timings"][f"sens_{key}"] = state["timings"].get(f"sens_{key}", 0.0) + time.time() - t
             have = dict(have)
             have.update({str(l): {str(r): v for r, v in c.items()} for l, c in prof.items()})
@@ -529,7 +575,7 @@ def run_suite(args):
 
     def get_seq_x():
         if "x" not in seq_x:
-            seed_all(0)
+            fresh(train_loader)
             xs, n = [], 0
             for x, _ in train_loader:
                 xs.append(x)
@@ -547,11 +593,11 @@ def run_suite(args):
             from src.utils.vit_prune import vit_sequential_refit
             vit_sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
                                  ridge=args.seq_ridge, offload=args.seq_offload, classifier=args.seq_head == "refit",
-                                 cls_weight=args.seq_cls_weight)
+                                 cls_weight=args.seq_cls_weight, head_ridge=args.seq_head_ridge)
             return
         from src.utils.seqlsq import sequential_refit
         sequential_refit(sub, model, mask, get_seq_x(), kept, scope=args.seq_refit, target=args.seq_target,
-                         ridge=args.seq_ridge)
+                         ridge=args.seq_ridge, stream_weight=args.seq_stream_weight)
 
     da_acts = {}
 
@@ -722,6 +768,10 @@ def run_suite(args):
         counts = plan_counts(budget, target, sens, allocator, sel=sel)
         with tm("select"):
             kept, cmap = select(sel, counts, share=share, w=w, n_prof=n_prof, target=target)
+        if args.dump_kept:  # opt-in diagnostics; rows run in this process only
+            dk = json.load(open(args.dump_kept)) if os.path.exists(args.dump_kept) else {}
+            dk[f"{name}|{target:g}"] = {str(l): [int(u) for u in v] for l, v in kept.items()}
+            json.dump(dk, open(args.dump_kept, "w"))
         with tm("repair"):
             stats = get_act_stats(n_cal) if fold in ("lsq", "meanshift") else None
             if fold == "meanshift":  # VBP: dropped units replaced by their mean, folded into the consumer bias
@@ -730,7 +780,10 @@ def run_suite(args):
             else:
                 sub = CR.build_restructured_model(model, cmap, fold, stats, device,
                                                   ridge=args.ridge if ridge is None else ridge)
-            seq_refit(sub, kept)
+        if args.seq_refit != "none":
+            get_seq_x()  # loading the refit images is not refit time
+            with tm("seq"):  # separate from "repair" (rows written before this change have it inside "repair")
+                seq_refit(sub, kept)
         if args.seq_refit != "none" and bn is None:
             bn = args.seq_bn
         res, sliced, rmask = finish(sub, kept, tm, bn=bn)

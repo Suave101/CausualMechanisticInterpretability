@@ -137,3 +137,17 @@ DEPENDS_vitfix=""            # the vit profiles (--sens_from) already exist on t
 DEPENDS_seqimagenet_fix=""   # the imagenet profiles (--sens_from) already exist on the cluster
 DEPENDS_cifarfix=""          # main_flops / baselines_flops profiles (--sens_from) already exist on the cluster
 DEPENDS_r50fixsel=""
+
+# --- profilefix / cifarfloor (explore_results/REVIEW_FIX_PROFILER.md; opt-in, not in PHASES) ---------------------
+# profilefix: 60 tasks. CIFAR 5 settings x seeds 0-2 x {no seq, seq} (ours, unified profiler, no floor/min-keep):
+# one re-profile (measured paper profiles on gpu2: ResNet-56 ~210 s, VGG-16 ~90 s, ResNet-18 ~60 s) + 3 rows of
+# ~2-8 min -> <15 min. ResNet-50 seeds 0-2 x {no seq, seq}: re-profile ~21 min (measured 1206-1269 s) + 3 rows
+# (~40 s eval, seq rows a few min) + cached causal scores (~2 min, ~35 min on a cache miss) -> ~0.5-1.2 h.
+# DeiT-S/B mlp ratios x seeds 0-2 x {pbn, pbn_min03} x {no seq, seq}: profile 1-3 min, 5 rows of 0.7-3.5 min,
+# causal scores cached (miss: DeiT-B ~38 min) -> <1.2 h. 6 h leaves 5x headroom; a requeue resumes.
+TIME_profilefix=${TIME_profilefix:-06:00:00}; MEM_profilefix=${MEM_profilefix:-60G}; CPUS_profilefix=${CPUS_profilefix:-12}
+DEPENDS_profilefix=""        # teachers and causal-score caches already exist on the cluster
+# cifarfloor: 30 tasks (CIFAR 5 settings x seeds 0-2 x {no seq, seq}), floor only, profiles reused from main_flops;
+# like cifarfix's main lines (measured 2-11 min). 2 h covers a re-profile if a source file is missing.
+TIME_cifarfloor=${TIME_cifarfloor:-02:00:00}; MEM_cifarfloor=${MEM_cifarfloor:-60G}; CPUS_cifarfloor=${CPUS_cifarfloor:-12}
+DEPENDS_cifarfloor=""

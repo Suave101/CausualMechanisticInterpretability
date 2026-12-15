@@ -181,6 +181,49 @@ def plans():
             "experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 "
             f"--suite main --budget_metric flops --targets 30 50 70 --latency{FIX_MAIN}{fixA}{SEQ if seq_on else ''}{im} "
             f"--out_dir {tag}/main_flops{'_seq' if seq_on else ''}_fixA --sens_from {tag}/main_flops/suite.json")
+    # --- profilefix / cifarfloor (explore_results/REVIEW_FIX_PROFILER.md) ------------------------------------------
+    # profilefix: our budgeted config re-profiled with the unified profiler (--profile_ref bnrecal: fixed seeded
+    # eval-transform BN batches, KL vs the BN-re-estimated teacher, implies --fixed_data), NO floor / min-keep, without
+    # and with the sequential refit. The seq line reuses the no-seq line's profile when that one has finished (else it
+    # re-profiles; the profile is deterministic, so both give the same numbers). Transformers (no BN) also get a
+    # min-keep-only variant. Own out_dirs (*_pbn*); the aggregator tags the rows [profile:bnrecal].
+    PBN = " --profile_ref bnrecal"
+    P["profilefix"] = []
+    for m, ds, s in cifar_runs():
+        tag = f"results/{m}_{ds}_seed{s}"
+        for seq_on in (False, True):
+            P["profilefix"].append(suite(m, ds, s, "main", "flops",
+                                         f" --latency --main_configs ours{PBN}{SEQ if seq_on else ''}"
+                                         f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn"
+                                         f" --sens_from {tag}/main_flops_pbn/suite.json"))
+    for s in SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        for seq_on in (False, True):
+            P["profilefix"].append(
+                f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+                f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --latency --main_configs ours{PBN}"
+                f"{SEQ if seq_on else ''}{im} --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn "
+                f"--sens_from {tag}/main_flops_pbn/suite.json")
+    for m in ("deit_s", "deit_b"):
+        for s in SEEDS:
+            tag = f"results/{m}_imagenet_seed{s}"
+            for vname, vflags in (("pbn", ""), ("pbn_min03", " --budget_min_keep 0.3")):
+                for seq_on in (False, True):
+                    P["profilefix"].append(vit_line(
+                        m, s, "mlp", VIT_MLP_TARGETS,
+                        f" --vit_configs ours{PBN}{vflags}{SEQ if seq_on else ''}"
+                        f" --out_dir {tag}/vit_mlp{'_seq' if seq_on else ''}_{vname}"
+                        f" --sens_from {tag}/vit_mlp_pbn/suite.json"))
+    # cifarfloor: is the CIFAR loss of fixA (floor + min keep 0.3, cifarfix) due to the floor or the min keep? Same
+    # budget rows as cifarfix's main lines (ours, s=0.3, Causal + budget) with --budget_floor auto only (= fixB),
+    # without / with seq, paper profiles reused (--sens_from main_flops). Rows tagged [floor].
+    P["cifarfloor"] = []
+    for m, ds, s in cifar_runs():
+        for seq_on in (False, True):
+            sq = "_seq" if seq_on else ""
+            P["cifarfloor"].append(seq_line(m, ds, s, "main", f"main_flops{sq}_fixB",
+                                            f" --latency{FIX_MAIN}{R50_FIX_VARIANTS['fixB']}{SEQ if seq_on else ''}",
+                                            "main_flops"))
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P
