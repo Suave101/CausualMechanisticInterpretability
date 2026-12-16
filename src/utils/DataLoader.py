@@ -227,7 +227,7 @@ def imagenet_eval_transform(interpolation="bilinear"):
 
 def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_size=256, num_workers=8,
                  fmt="auto", train_pattern=None, val_pattern=None, index_dir=None, stage_dir=None,
-                 interpolation="bilinear"):
+                 interpolation="bilinear", nested=False):
     """
     (calib_loader_shuffled, calib_loader, val_loader, 1000, 3, True).
     fmt: "folder" (ImageFolder train/ val/), "wds" (tar shards, see src/utils/imagenet_data.py) or "auto".
@@ -235,6 +235,9 @@ def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_si
     indices on every machine for the same directory listing); it feeds causal scores, LSQ statistics,
     sensitivity profiles and BN recalibration. Evaluation uses all of <root>/val (ImageFolder layout:
     one sub-directory per class; run the usual valprep script first if val/ is flat).
+    nested=True (--calib_total): the subset is the first `calib_samples` images of one seeded permutation, kept in
+    permutation order (not sorted), so its first N images are the N-image subset of the same seed for every N
+    (nested). Default False: the original rng.choice + sort selection (existing results reproduce).
     """
     tf = imagenet_eval_transform(interpolation)
     from src.utils import imagenet_data as ID
@@ -243,7 +246,7 @@ def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_si
     g = torch.Generator()
     g.manual_seed(int(seed))
     if fmt == "wds":
-        calib, val, info = ID.wds_datasets(root, tf, calib_samples, seed,
+        calib, val, info = ID.wds_datasets(root, tf, calib_samples, seed, nested=nested,
                                            train_patterns=[train_pattern] if train_pattern else None,
                                            val_patterns=[val_pattern] if val_pattern else None,
                                            index_dir=index_dir, stage_dir=stage_dir)
@@ -259,7 +262,10 @@ def get_imagenet(root, calib_samples=4096, seed=0, batch_size=128, eval_batch_si
     if len(val.classes) != 1000 or len(train.classes) != 1000:
         raise RuntimeError(f"expected 1000 class folders in {root}/train and {root}/val, found "
                            f"{len(train.classes)} / {len(val.classes)}")
-    idx = np.sort(np.random.default_rng(seed).choice(len(train), size=min(calib_samples, len(train)), replace=False))
+    if nested:
+        idx = np.random.default_rng(seed).permutation(len(train))[:min(calib_samples, len(train))]
+    else:
+        idx = np.sort(np.random.default_rng(seed).choice(len(train), size=min(calib_samples, len(train)), replace=False))
     calib = Subset(train, idx.tolist())
     return (DataLoader(calib, batch_size=batch_size, shuffle=True, generator=g, **kw),
             DataLoader(calib, batch_size=batch_size, shuffle=False, **kw),

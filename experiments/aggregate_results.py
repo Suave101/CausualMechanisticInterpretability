@@ -106,8 +106,15 @@ def profile_ref_tag(st):
     return f" [profile:{ref}" + (f" recal:{recal[0]}{recal[1]}" if recal else "") + "]"
 
 
+def calib_total_tag(st):
+    """' [calib:N]' for --calib_total runs (calibration-size sweep, explore_results/CALIBSIZE_PLAN.md), else ''.
+    Applied to every row (also uniform/global ones), so sweep rows never merge with the paper's rows."""
+    ct = st.get("config", {}).get("calib_total")
+    return f" [calib:{ct['n']}]" if ct else ""
+
+
 def is_fix_variant(cfg):
-    return " [floor" in cfg or " [min" in cfg or " [profile:" in cfg
+    return " [floor" in cfg or " [min" in cfg or " [profile:" in cfg or " [calib:" in cfg
 
 
 def load_states(roots, include_smoke=False):
@@ -126,6 +133,7 @@ def load_states(roots, include_smoke=False):
             st["_path"] = p
             fix = budget_fix_of(st, p)
             pref = profile_ref_tag(st)
+            ctag = calib_total_tag(st)
             for r in st.get("results", []):
                 if r.get("seq_refit") and not r.get("_seq_named"):
                     r["config"] = seq_config_name(r["config"], r["seq_refit"])
@@ -137,6 +145,9 @@ def load_states(roots, include_smoke=False):
                     r["budget_fix"] = [fix[0], fix[1], fix[2]]
                     r["config"] += budget_fix_tag(fix)
                     r["_fix_named"] = True
+                if ctag and not r.get("_calib_named"):
+                    r["config"] += ctag
+                    r["_calib_named"] = True
             st.setdefault("suite", "main")
             st.setdefault("budget_metric", "units")
             st.setdefault("dataset", "cifar10")

@@ -167,8 +167,12 @@ class ShardIndex:
 
 
 def wds_datasets(root, transform, calib_samples, seed, train_patterns=None, val_patterns=None,
-                 index_dir=None, stage_dir=None, pool_factor=4):
-    """(calibration subset of train, full val) as TarShardImages."""
+                 index_dir=None, stage_dir=None, pool_factor=4, nested=False):
+    """(calibration subset of train, full val) as TarShardImages.
+
+    nested=False (default): calib = sorted rng.choice of the pool (original selection, NOT nested across sizes: the
+    pool grows with calib_samples and choice + sort reorders). nested=True: the first calib_samples images of one
+    seeded permutation of the pool, in permutation order; callers fix calib_samples (the pool cap) and take prefixes."""
     idx = ShardIndex(root, index_dir)
     train_shards = find_shards(root, train_patterns or DEFAULT_TRAIN_PATTERNS)
     val_shards = find_shards(root, val_patterns or DEFAULT_VAL_PATTERNS)
@@ -181,7 +185,10 @@ def wds_datasets(root, transform, calib_samples, seed, train_patterns=None, val_
         used.append(s)
         if len(pool) >= pool_factor * calib_samples:
             break
-    pick = np.sort(np.random.default_rng(seed).choice(len(pool), size=min(calib_samples, len(pool)), replace=False))
+    if nested:
+        pick = np.random.default_rng(seed).permutation(len(pool))[:min(calib_samples, len(pool))]
+    else:
+        pick = np.sort(np.random.default_rng(seed).choice(len(pool), size=min(calib_samples, len(pool)), replace=False))
     calib = [pool[j] for j in pick]
     val = [(s,) + tuple(r) for s in val_shards for r in idx.get(s)]
     staged = _stage(sorted({r[0] for r in calib}) + val_shards, stage_dir)

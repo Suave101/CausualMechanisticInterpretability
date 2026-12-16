@@ -273,3 +273,25 @@ DEPENDS_latency_v2_h200="latency_kept"
 TIME_latency_v2_a100=${TIME_latency_v2_a100:-01:00:00}; MEM_latency_v2_a100=${MEM_latency_v2_a100:-60G}; CPUS_latency_v2_a100=${CPUS_latency_v2_a100:-8}
 PARTITION_latency_v2_a100=${PARTITION_latency_v2_a100:-gpu1}; MAXPAR_latency_v2_a100=${MAXPAR_latency_v2_a100:-1}
 DEPENDS_latency_v2_a100="latency_kept"
+# calibsize_* (calibration-size sweep, explore_results/CALIBSIZE_PLAN.md): --calib_total N in {256..8192}, nested
+# per-seed subsets. [measured, logs/] per task incl. a fresh profile: DeiT-B / ViT-B pbn 0.24 h, DeiT-S 0.10 h, DeiT-T
+# 0.06 h; ResNet-50 pbn 0.19 h (seq 0.21 h); R56 rtrain2048 0.07 h. New per-N cache keys: every calibsize_vit line
+# recomputes its causal scores (timing_table p256: DeiT-B 0.63 h, DeiT-S 0.12 h) -> DeiT-B / ViT-B lines ~0.9 h, 4 h limit.
+TIME_calibsize_vit=${TIME_calibsize_vit:-04:00:00}; MEM_calibsize_vit=${MEM_calibsize_vit:-120G}; CPUS_calibsize_vit=${CPUS_calibsize_vit:-16}
+PARTITION_calibsize_vit=${PARTITION_calibsize_vit:-h200}; MAXPAR_calibsize_vit=${MAXPAR_calibsize_vit:-12}; STAGE_calibsize_vit=${STAGE_calibsize_vit-localscratch}
+DEPENDS_calibsize_vit=""
+TIME_calibsize_vit_seq=${TIME_calibsize_vit_seq:-02:00:00}; MEM_calibsize_vit_seq=${MEM_calibsize_vit_seq:-120G}; CPUS_calibsize_vit_seq=${CPUS_calibsize_vit_seq:-16}
+PARTITION_calibsize_vit_seq=${PARTITION_calibsize_vit_seq:-h200}; MAXPAR_calibsize_vit_seq=${MAXPAR_calibsize_vit_seq:-12}; STAGE_calibsize_vit_seq=${STAGE_calibsize_vit_seq-localscratch}
+DEPENDS_calibsize_vit_seq="calibsize_vit"
+TIME_calibsize_r50=${TIME_calibsize_r50:-02:00:00}; MEM_calibsize_r50=${MEM_calibsize_r50:-120G}; CPUS_calibsize_r50=${CPUS_calibsize_r50:-16}
+PARTITION_calibsize_r50=${PARTITION_calibsize_r50:-h200}; MAXPAR_calibsize_r50=${MAXPAR_calibsize_r50:-8}; STAGE_calibsize_r50=${STAGE_calibsize_r50-localscratch}
+DEPENDS_calibsize_r50=""
+TIME_calibsize_r50_dep=${TIME_calibsize_r50_dep:-02:00:00}; MEM_calibsize_r50_dep=${MEM_calibsize_r50_dep:-120G}; CPUS_calibsize_r50_dep=${CPUS_calibsize_r50_dep:-16}
+PARTITION_calibsize_r50_dep=${PARTITION_calibsize_r50_dep:-h200}; MAXPAR_calibsize_r50_dep=${MAXPAR_calibsize_r50_dep:-8}; STAGE_calibsize_r50_dep=${STAGE_calibsize_r50_dep-localscratch}
+DEPENDS_calibsize_r50_dep="calibsize_r50"
+TIME_calibsize_cifar=${TIME_calibsize_cifar:-01:00:00}; MEM_calibsize_cifar=${MEM_calibsize_cifar:-60G}; CPUS_calibsize_cifar=${CPUS_calibsize_cifar:-12}
+PARTITION_calibsize_cifar=${PARTITION_calibsize_cifar:-gpu1}; MAXPAR_calibsize_cifar=${MAXPAR_calibsize_cifar:-8}
+DEPENDS_calibsize_cifar=""
+TIME_calibsize_cifar_dep=${TIME_calibsize_cifar_dep:-01:00:00}; MEM_calibsize_cifar_dep=${MEM_calibsize_cifar_dep:-60G}; CPUS_calibsize_cifar_dep=${CPUS_calibsize_cifar_dep:-12}
+PARTITION_calibsize_cifar_dep=${PARTITION_calibsize_cifar_dep:-gpu1}; MAXPAR_calibsize_cifar_dep=${MAXPAR_calibsize_cifar_dep:-8}
+DEPENDS_calibsize_cifar_dep="calibsize_cifar"

@@ -51,6 +51,16 @@ VIT_FIX_VARIANTS = {
                         " --seq_samples 8192 --seq_offload --seq_head keep",
 }
 
+# Calibration-size sweep (explore_results/CALIBSIZE_PLAN.md): total calibration images N per family, up to the family's
+# saturation point (the largest default image count of any calibration consumer; above it every N is identical by
+# construction): ViT 8192 (LSQ / activation statistics, DVBP; = the 8192-image ImageNet pool of VIT_CALIB, the most any
+# cluster run has drawn), ResNet-50 4096 (final BN re-estimation reads the whole 4096-image pool), CIFAR 2048 (LSQ,
+# rtrain2048 re-estimation and refit; the validation pool needs at most 1600 for the BN re-estimation)
+CALIB_N = {"vit": [256, 512, 1024, 2048, 4096, 8192], "r50": [256, 512, 1024, 2048, 4096],
+           "cifar": [256, 512, 1024, 2048]}
+CALIB_VIT_TARGETS = "30 40 60"       # 2nd, 3rd and 5th column of the paper's ViT MLP-ratio table
+CALIB_CIFAR = [("resnet56", "cifar10")]
+CALIB_CNN_BASELINE = "thinet"        # strongest data-driven rule on ResNet-50 (tab:r50sel) and CIFAR-100
 
 def seq_flags(**override):
     return "".join(f" --{k} {v}" for k, v in dict(SEQ_DEFAULT, **override).items())
@@ -431,6 +441,61 @@ def plans():
                                           f"--kept {tag}/{src}_lat/kept.json --batch_sizes 1 256 --dtypes fp16 "
                                           f"--compile off on --pad 1 8 --warmup 50 --iters 200 --repeats 5 "
                                           f"--timing_path auto --out results/latency/v2_{gpu}_{m}_{ds}_seed0.json")
+    # --- calibration-size sweep (explore_results/CALIBSIZE_PLAN.md) ----------------------------------------------
+    # One total budget N (--calib_total): every calibration consumer takes min(its default, N) images, all from the
+    # first N of one fixed per-seed permutation (nested). Cells above a family's saturation point CALIB_SAT (where every
+    # consumer already has its default) are identical by construction and are not run. Out_dirs
+    # results/<model>_<ds>_seed<s>/calibsize/<name>_n<N>; the aggregator tags the rows [calib:N].
+    # ViT: paper transformer default = unified profiler + min keep 0.3, MLP-ratio budgets 30/40/60 (2nd/3rd/5th
+    #      column of tab:vit-mlp); ours (no refit) and DVBP + OB2C (global) in one line, then ours + refit_2048.
+    # ResNet-50: pbn, 44/54/63; ours, then ours + refit and ThiNet + LSQ (budget) on the same profile.
+    # ResNet-56 / CIFAR-10: pbn + rtrain2048 (CIFAR default), 30/50/70; same three rows.
+    cs = lambda m, ds, s, name, n: f"results/{m}_{ds}_seed{s}/calibsize/{name}_n{n}"
+    P["calibsize_vit"], P["calibsize_vit_seq"] = [], []
+    for m in VIT_MODELS:
+        for s in SEEDS:
+            for n in CALIB_N["vit"]:
+                src = cs(m, "imagenet", s, "vit_mlp_pbn_min03", n)
+                P["calibsize_vit"].append(vit_line(m, s, "mlp", CALIB_VIT_TARGETS,
+                                                   f" --vit_configs ours dvbp{PBN} --budget_min_keep 0.3"
+                                                   f" --calib_total {n} --out_dir {src}"))
+                P["calibsize_vit_seq"].append(vit_line(m, s, "mlp", CALIB_VIT_TARGETS,
+                                                       f" --vit_configs ours{PBN} --budget_min_keep 0.3{SEQ}"
+                                                       f" --calib_total {n}"
+                                                       f" --out_dir {cs(m, 'imagenet', s, 'vit_mlp_seq_pbn_min03', n)}"
+                                                       f" --sens_from {src}/suite.json"))
+    R50 = ("experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+           f"--budget_metric flops --targets {IMAGENET_TARGETS}")
+    P["calibsize_r50"], P["calibsize_r50_dep"] = [], []
+    for s in SEEDS:
+        for n in CALIB_N["r50"]:
+            src = cs("tv_resnet50", "imagenet", s, "main_flops_pbn", n)
+            ct = f" --calib_total {n}"
+            P["calibsize_r50"].append(f"{R50.format(s=s)} --suite main --main_configs ours{PBN}{ct}{im} --out_dir {src}")
+            P["calibsize_r50_dep"].append(f"{R50.format(s=s)} --suite main --main_configs ours{PBN}{SEQ}{ct}{im} "
+                                          f"--out_dir {cs('tv_resnet50', 'imagenet', s, 'main_flops_seq_pbn', n)} "
+                                          f"--sens_from {src}/suite.json")
+            P["calibsize_r50_dep"].append(f"{R50.format(s=s)} --suite baselines --methods {CALIB_CNN_BASELINE} "
+                                          f"--budgets sens --repairs lsq{PBN}{ct}{im} "
+                                          f"--out_dir {cs('tv_resnet50', 'imagenet', s, 'baselines_flops_pbn_' + CALIB_CNN_BASELINE, n)} "
+                                          f"--sens_from {src}/suite.json")
+    P["calibsize_cifar"], P["calibsize_cifar_dep"] = [], []
+    for m, ds in CALIB_CIFAR:
+        for s in SEEDS:
+            for n in CALIB_N["cifar"]:
+                src = cs(m, ds, s, f"main_flops_pbn_{RT}", n)
+                ct = f" --targets 30 50 70 --calib_total {n}"
+                P["calibsize_cifar"].append(suite(m, ds, s, "main", "flops", f"{ct} --main_configs ours{PBN_C}"
+                                                                             f" --out_dir {src}"))
+                P["calibsize_cifar_dep"].append(suite(m, ds, s, "main", "flops",
+                                                      f"{ct} --main_configs ours{PBN_C}{SEQ}"
+                                                      f" --out_dir {cs(m, ds, s, f'main_flops_seq_pbn_{RT}', n)}"
+                                                      f" --sens_from {src}/suite.json"))
+                P["calibsize_cifar_dep"].append(suite(m, ds, s, "baselines", "flops",
+                                                      f"{ct} --methods {CALIB_CNN_BASELINE} --budgets sens --repairs lsq"
+                                                      f"{PBN_C} --out_dir "
+                                                      f"{cs(m, ds, s, f'baselines_flops_pbn_{RT}_{CALIB_CNN_BASELINE}', n)}"
+                                                      f" --sens_from {src}/suite.json"))
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P

@@ -170,6 +170,16 @@ def build_parser():
     # method hyper-parameters (defaults = the paper's)
     p.add_argument("--profile_samples", type=int, default=256, help="validation samples for causal scores/fingerprints")
     p.add_argument("--calib_samples", type=int, default=2048, help="training samples for LSQ statistics")
+    p.add_argument("--calib_total", type=int, default=0,
+                   help="calibration-size sweep: one total budget N of calibration images. Every component that consumes "
+                        "calibration images (causal scores, LSQ/activation statistics, BN re-estimation / profile set, "
+                        "sequential refit, side scores) uses min(its default, N), and the images are the first N of one "
+                        "fixed per-seed permutation of each calibration pool (nested: N1 < N2 gives a subset). Enters the "
+                        "cache keys, profile keys and run_config. 0 = off (default, unchanged). "
+                        "explore_results/CALIBSIZE_PLAN.md")
+    p.add_argument("--calib_seed", type=int, default=None,
+                   help="--calib_total only: seed of the calibration permutation (default --seed; on CIFAR --seed "
+                        "stays the teacher seed)")
     p.add_argument("--causal_weight", type=float, default=0.5)
     p.add_argument("--reserve_share", type=float, default=1.0, help="share s of our method (ablation base)")
     p.add_argument("--ridge", type=float, default=1e-3, help="LSQ ridge lambda scale")
@@ -272,7 +282,8 @@ def resolve_paths(args):
     return tag, ckpt, out_dir, cache_dir
 
 
-def bnrecal_profile_loader(train_loader, val_loader, n_default, n_recal, data, kl_samples, seed, num_workers=0):
+def bnrecal_profile_loader(train_loader, val_loader, n_default, n_recal, data, kl_samples, seed, num_workers=0,
+                           nested=False):
     """Profile loader for --profile_recal_data / --profile_recal_images (unified profiler only).
 
     The unified profiler takes the first recal_batches x batch_size images of one pass for the BN re-estimation and
@@ -282,9 +293,20 @@ def bnrecal_profile_loader(train_loader, val_loader, n_default, n_recal, data, k
       eval:  val[:n_default] (its first n_recal if fewer), then val[n_default + kl_samples:] for any extra images;
       train: n_recal augmented training images, indices = first n_recal of a permutation seeded by `seed`.
     data eval with n_recal = n_default gives exactly the default images (tests/test_profile_recal_variants.py).
-    Augmentation randomness comes from the global torch RNG, which the profiler reseeds before drawing."""
+    Augmentation randomness comes from the global torch RNG, which the profiler reseeds before drawing.
+    nested (--calib_total): the loaders already hold the first N images of the calibration permutations; the
+    re-estimation set is their first min(n_recal, N) images (train or eval), the KL set the images
+    [min(N, n_default + kl) - kl, min(N, n_default + kl)) of the validation pool (= the default slice when N is large
+    enough, else the last kl images, overlapping the eval re-estimation set). Returns (loader, n_recal, n_kl)."""
     from torch.utils.data import ConcatDataset
     val_ds = val_loader.dataset
+    if nested:
+        src = train_loader.dataset if data == "train" else val_ds
+        recal = Subset(src, range(min(n_recal, len(src))))
+        hi = min(len(val_ds), n_default + kl_samples)
+        kl = Subset(val_ds, range(max(0, hi - kl_samples), hi))
+        return (DataLoader(ConcatDataset([recal, kl]), batch_size=val_loader.batch_size, shuffle=False,
+                           num_workers=num_workers), len(recal), len(kl))
     extra = max(0, n_recal - n_default) if data == "eval" else 0
     need = n_default + kl_samples + extra
     if len(val_ds) < need:
@@ -336,12 +358,46 @@ def imagenet_tf_kwargs(model):
     return {}
 
 
+def calib_tag(args, is_imagenet):
+    """Cache-id / profile-key suffix of --calib_total (empty when off, so every default key is unchanged):
+    _ct<N>cs<permutation seed>[ic<ImageNet pool size>]."""
+    if not args.calib_total:
+        return ""
+    cs = args.seed if args.calib_seed is None else args.calib_seed
+    return f"_ct{args.calib_total}cs{cs}" + (f"ic{args.imagenet_calib}" if is_imagenet else "")
+
+
+def nested_calib_loaders(train_loader, val_loader, n, seed, is_imagenet, num_workers=0):
+    """--calib_total: (train, val) loaders over the first n images of fixed per-seed permutations of the calibration
+    pools, unshuffled, so a larger n is a superset and every component's first-k images are nested too.
+    ImageNet: both loaders share the calibration subset, which get_imagenet(nested=True) already returns in
+    permutation order. CIFAR / MLP: the augmented training split (stream [seed, 0]) and the held-out validation split
+    (stream [seed, 1]) are permuted separately; the test set is never touched."""
+    tr_ds, va_ds = train_loader.dataset, val_loader.dataset
+    if is_imagenet:
+        if len(va_ds) < n:
+            raise ValueError(f"--calib_total {n} exceeds the {len(va_ds)}-image calibration subset (--imagenet_calib)")
+        tr_idx = va_idx = list(range(n))
+        tr_ds = va_ds
+    else:
+        if len(tr_ds) < n or len(va_ds) < n:
+            raise ValueError(f"--calib_total {n}: pools have {len(tr_ds)} training / {len(va_ds)} validation images")
+        tr_idx = np.random.default_rng([int(seed), 0]).permutation(len(tr_ds))[:n].tolist()
+        va_idx = np.random.default_rng([int(seed), 1]).permutation(len(va_ds))[:n].tolist()
+    kw = dict(num_workers=num_workers, pin_memory=is_imagenet, persistent_workers=is_imagenet and num_workers > 0)
+    return (DataLoader(Subset(tr_ds, tr_idx), batch_size=train_loader.batch_size, shuffle=False, **kw),
+            DataLoader(Subset(va_ds, va_idx), batch_size=val_loader.batch_size, shuffle=False, **kw))
+
+
 def load_data(args, batch_size):
     if args.dataset == "imagenet":
         from src.utils.DataLoader import get_imagenet, get_fake_imagenet
         if args.synthetic_data:
             return get_fake_imagenet(batch_size=batch_size, seed=args.seed)
-        return get_imagenet(args.imagenet_root, calib_samples=args.imagenet_calib, seed=args.seed,
+        nested = args.calib_total > 0
+        return get_imagenet(args.imagenet_root, calib_samples=args.imagenet_calib,
+                            seed=args.calib_seed if (nested and args.calib_seed is not None) else args.seed,
+                            nested=nested,
                             batch_size=batch_size, eval_batch_size=args.eval_batch_size or 256,
                             num_workers=args.num_workers, fmt=args.imagenet_format,
                             train_pattern=args.imagenet_train_pattern, val_pattern=args.imagenet_val_pattern,
@@ -390,16 +446,27 @@ def run_suite(args):
 
     # Smoke mode shrinks every sample count so the whole pipeline runs in minutes
     S = (lambda full, small: small if args.smoke else full)
-    profile_samples = S(args.profile_samples, 16)
-    calib_samples = S(args.calib_samples, 128)
+    if args.calib_seed is not None and not args.calib_total:
+        raise ValueError("--calib_seed needs --calib_total")
+    if args.calib_total < 0:
+        raise ValueError("--calib_total must be >= 0")
+    # --calib_total N: every calibration consumer takes min(its default, N) images (C = identity when off)
+    C = (lambda n: min(n, args.calib_total) if args.calib_total else n)
+    profile_samples = C(S(args.profile_samples, 16))
+    calib_samples = C(S(args.calib_samples, 128))
+    seq_samples = C(S(args.seq_samples, 64))
     sens_kwargs = dict(num_samples=64, recal_batches=2, keep_grid=(0.1, 0.3, 0.5, 1.0)) if args.smoke else {}
-    da_samples = profile_samples if args.smoke else 54000
-    side_samples = dict(taylor_samples=S(args.taylor_samples, 32), hrank_samples=S(args.hrank_samples, 16),
-                        chip_samples=S(args.chip_samples, 8))
+    da_samples = profile_samples if args.smoke else C(54000)
+    side_samples = dict(taylor_samples=C(S(args.taylor_samples, 32)), hrank_samples=C(S(args.hrank_samples, 16)),
+                        chip_samples=C(S(args.chip_samples, 8)))
 
     seed_all(0)
     batch_size = args.batch_size or (128 if is_imagenet else 32)
     train_loader, val_loader, test_loader, num_classes, in_dim, is_conv = load_data(args, batch_size)
+    if args.calib_total:
+        train_loader, val_loader = nested_calib_loaders(
+            train_loader, val_loader, args.calib_total, args.seed if args.calib_seed is None else args.calib_seed,
+            is_imagenet, num_workers=args.num_workers)
     sel_conv = is_conv and not is_vit  # ViT token activations are (B, C, T, 1): no conv-only selectors (BN, HRank, CHIP)
     if args.smoke and not args.synthetic_data:
         test_loader = DataLoader(Subset(test_loader.dataset, range(min(512, len(test_loader.dataset)))),
@@ -423,7 +490,8 @@ def run_suite(args):
             ckpt_id = file_digest(ckpt)
     model = model.to(device).eval()
     # Every cache entry is keyed by model, dataset, seed and the checkpoint's content hash
-    cache_id = f"{tag}_{ckpt_id}" + ("_synthetic" if args.synthetic_data else "")
+    # (+ the --calib_total tag: different N / permutation seeds never share a cache entry; empty by default)
+    cache_id = f"{tag}_{ckpt_id}" + ("_synthetic" if args.synthetic_data else "") + calib_tag(args, is_imagenet)
 
     input_shape = (in_dim,) if not is_conv else ((3, 224, 224) if is_imagenet else (3, 32, 32))
     cost = CostModel(model, input_shape)
@@ -457,7 +525,7 @@ def run_suite(args):
                   "ft": [args.ft_lr, args.ft_optimizer, args.ft_budget] if args.suite == "finetune" else None,
                   "sens_kwargs": {k: list(v) if isinstance(v, tuple) else v for k, v in sens_kwargs.items()}}
     if args.seq_refit != "none":  # only recorded when used, so earlier result files still resume
-        run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, S(args.seq_samples, 64), args.seq_bn]
+        run_config["seq_refit"] = [args.seq_refit, args.seq_target, args.seq_ridge, seq_samples, args.seq_bn]
         if args.seq_head != "refit" or args.seq_cls_weight != 1.0 or args.seq_stream_weight != "div" \
                 or args.seq_head_ridge is not None:  # appended only when used (resume, aggregate)
             run_config["seq_refit"] += [args.seq_head, args.seq_cls_weight]
@@ -477,9 +545,15 @@ def run_suite(args):
         prof_bs = val_loader.batch_size or 32
         n_recal_default = sens_kwargs.get("recal_batches", 10) * prof_bs
         n_recal = -(-(args.profile_recal_images or n_recal_default) // prof_bs) * prof_bs  # whole batches
+        if args.calib_total:  # min(default, N), whole batches
+            n_recal = min(n_recal, max(prof_bs, args.calib_total // prof_bs * prof_bs))
         run_config["profile_recal"] = [args.profile_recal_data, n_recal]  # recorded only when used (resume, aggregate)
     if args.fixed_data:
         run_config["fixed_data"] = True
+    if args.calib_total:  # recorded only when used (resume, --sens_from, aggregate)
+        run_config["calib_total"] = {"n": args.calib_total,
+                                     "seed": args.seed if args.calib_seed is None else args.calib_seed,
+                                     "imagenet_calib": args.imagenet_calib if is_imagenet else None, "nested": True}
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
              "budget_metric": args.budget_metric, "teacher_acc": teacher_acc, "teacher_macs": cost.full["macs"],
              "teacher_params": cost.full["params"], "config": run_config, "results": [], "sensitivity": {},
@@ -501,8 +575,8 @@ def run_suite(args):
             log(f"--sens_from {src}: not found, profiling as usual")
             continue
         other = json.load(open(src)).get("config", {})
-        same = all(other.get(k) == run_config[k] for k in ("checkpoint_sha", "smoke", "synthetic_data", "model",
-                                                           "dataset", "seed", "budget_metric"))
+        same = all(other.get(k) == run_config.get(k) for k in ("checkpoint_sha", "smoke", "synthetic_data", "model",
+                                                               "dataset", "seed", "budget_metric", "calib_total"))
         if not same:
             log(f"--sens_from {src}: different teacher/settings, ignored")
             continue
@@ -625,6 +699,7 @@ def run_suite(args):
         key += "_refbnrecal" if args.profile_ref == "bnrecal" else ("_fixed" if args.fixed_data else "")
         if recal_variant:
             key += f"_rc{args.profile_recal_data}{n_recal}"
+        key += calib_tag(args, is_imagenet)  # --calib_total only (empty by default)
         want = sorted(layers if layers is not None else (prunable if flops else range(n_layers)))
         have = state["sensitivity"].get(key, {})
         missing = [l for l in want if str(l) not in have]
@@ -637,7 +712,13 @@ def run_suite(args):
             unified = args.profile_ref == "bnrecal"
             diag = {}
             prof_loader, prof_kw = (val_loader if unified else train_loader), dict(sens_kwargs)
-            if recal_variant:
+            if recal_variant and args.calib_total:
+                prof_loader, n_rc, n_kl = bnrecal_profile_loader(
+                    train_loader, val_loader, n_recal_default, n_recal, args.profile_recal_data,
+                    sens_kwargs.get("num_samples", 512), loader_seed(train_loader), num_workers=args.num_workers,
+                    nested=True)
+                prof_kw["recal_batches"], prof_kw["num_samples"] = -(-n_rc // prof_bs), n_kl
+            elif recal_variant:
                 prof_loader = bnrecal_profile_loader(train_loader, val_loader, n_recal_default, n_recal,
                                                      args.profile_recal_data, sens_kwargs.get("num_samples", 512),
                                                      loader_seed(train_loader), num_workers=args.num_workers)
@@ -669,9 +750,9 @@ def run_suite(args):
             for x, _ in train_loader:
                 xs.append(x)
                 n += x.shape[0]
-                if n >= S(args.seq_samples, 64):
+                if n >= seq_samples:
                     break
-            seq_x["x"] = torch.cat(xs)[:S(args.seq_samples, 64)].to(device)
+            seq_x["x"] = torch.cat(xs)[:seq_samples].to(device)
         return seq_x["x"]
 
     def seq_refit(sub, kept):
