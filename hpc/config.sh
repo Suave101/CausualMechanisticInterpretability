@@ -177,6 +177,15 @@ PARTITION_cifarfloor=${PARTITION_cifarfloor:-gpu2}; MAXPAR_cifarfloor=${MAXPAR_c
 TIME_rules_pbn=${TIME_rules_pbn:-08:00:00}; MEM_rules_pbn=${MEM_rules_pbn:-120G}; CPUS_rules_pbn=${CPUS_rules_pbn:-16}
 PARTITION_rules_pbn=${PARTITION_rules_pbn:-h200}; MAXPAR_rules_pbn=${MAXPAR_rules_pbn:-6}; STAGE_rules_pbn=${STAGE_rules_pbn-localscratch}
 DEPENDS_rules_pbn=""          # profilefix's main_flops_pbn (--sens_from) and the score caches exist on the cluster
+# rules_pbn_cifar: 30 tasks, the CIFAR counterpart of rules_pbn with the CIFAR default reference (rtrain2048): baselines
+# --budgets sens --repairs lsq, 13 rules (14 with the refit: + DeepAbstract), 5 settings x seeds 0-2 x +- seq, targets
+# 30 50 70. Profile reused from pbn_recal_variants' main_flops_pbn_rtrain2048 (day 1), score caches exist. [measured]
+# cifarfix's baselines --budgets sens lines (same work, fixA instead of pbn; gpu2): 0.047-0.060 h without the refit
+# (that with lsq + none repairs, here lsq only), 0.063-0.138 h with it -> ~2.1 GPU-h total. A missing profile adds
+# ~0.07 h (rtrain2048 ResNet-56 profile).
+TIME_rules_pbn_cifar=${TIME_rules_pbn_cifar:-02:00:00}; MEM_rules_pbn_cifar=${MEM_rules_pbn_cifar:-60G}; CPUS_rules_pbn_cifar=${CPUS_rules_pbn_cifar:-12}
+PARTITION_rules_pbn_cifar=${PARTITION_rules_pbn_cifar:-gpu1}; MAXPAR_rules_pbn_cifar=${MAXPAR_rules_pbn_cifar:-8}
+DEPENDS_rules_pbn_cifar=""    # main_flops_pbn_rtrain2048 of seeds 0-2 exists (pbn_recal_variants, day 1)
 # pbn_recal_variants (60) / _seq (60) (review E1): CIFAR ours, targets 30 50 70, re-estimation set in {augmented 320,
 # clean 2048, augmented 2048, clean 5120}. [measured] profilefix CIFAR pbn tasks 1-3 min incl. one profile (ResNet-56
 # ~210 s); a profile point costs ~(recal + 16 KL) batches, so 2048 images ~3.5x and 5120 ~7x [estimated]; a
@@ -201,7 +210,8 @@ DEPENDS_seeds_extra_r50=""
 TIME_seeds_extra_r50_dep=${TIME_seeds_extra_r50_dep:-08:00:00}; MEM_seeds_extra_r50_dep=${MEM_seeds_extra_r50_dep:-120G}; CPUS_seeds_extra_r50_dep=${CPUS_seeds_extra_r50_dep:-16}
 PARTITION_seeds_extra_r50_dep=${PARTITION_seeds_extra_r50_dep:-h200}; MAXPAR_seeds_extra_r50_dep=${MAXPAR_seeds_extra_r50_dep:-6}; STAGE_seeds_extra_r50_dep=${STAGE_seeds_extra_r50_dep-localscratch}
 DEPENDS_seeds_extra_r50_dep="seeds_extra_r50"
-# CIFAR [measured]: teachers 0.2-0.64 h; main 0.07-0.21 h; pbn 1-3 min; seqmain / fixA / fixB lines 1-8 min.
+# CIFAR [measured]: teachers 0.2-0.64 h; main 0.07-0.21 h; pbn rtrain2048 incl. its profile 0.5-4 min (pbn_recal_variants:
+# 0.014-0.070 h); seqmain / fixA / fixB lines 1-8 min. The pbn lines use the rtrain2048 reference (CIFAR default).
 TIME_seeds_extra_teachers=${TIME_seeds_extra_teachers:-04:00:00}; MEM_seeds_extra_teachers=${MEM_seeds_extra_teachers:-60G}; CPUS_seeds_extra_teachers=${CPUS_seeds_extra_teachers:-12}
 PARTITION_seeds_extra_teachers=${PARTITION_seeds_extra_teachers:-gpu1}; MAXPAR_seeds_extra_teachers=${MAXPAR_seeds_extra_teachers:-10}
 DEPENDS_seeds_extra_teachers=""
@@ -227,7 +237,8 @@ DEPENDS_profilefix_clean_imagenet=""; REQUIRE_CLEAN_profilefix_clean_imagenet=1
 TIME_stream_ablation=${TIME_stream_ablation:-02:00:00}; MEM_stream_ablation=${MEM_stream_ablation:-60G}; CPUS_stream_ablation=${CPUS_stream_ablation:-12}
 PARTITION_stream_ablation=${PARTITION_stream_ablation:-gpu1}; MAXPAR_stream_ablation=${MAXPAR_stream_ablation:-8}
 DEPENDS_stream_ablation=""
-# minkeep_sweep_* (E6): min keep 0-0.4 on the pbn budget + --joint_kl_images 512. [measured] profilefix pbn: CIFAR
+# minkeep_sweep_* (E6): min keep 0-0.4 on the pbn budget + --joint_kl_images 512 (CIFAR: rtrain2048 reference, profile
+# reused from main_flops_pbn_rtrain2048). [measured] profilefix pbn: CIFAR
 # 0.01-0.05 h, ResNet-50 0.19 h; DeiT-T/S ~0.1 h, DeiT-B / ViT-B ~0.24 h (incl. a profile).
 TIME_minkeep_sweep_cifar=${TIME_minkeep_sweep_cifar:-02:00:00}; MEM_minkeep_sweep_cifar=${MEM_minkeep_sweep_cifar:-60G}; CPUS_minkeep_sweep_cifar=${CPUS_minkeep_sweep_cifar:-12}
 PARTITION_minkeep_sweep_cifar=${PARTITION_minkeep_sweep_cifar:-gpu1}; MAXPAR_minkeep_sweep_cifar=${MAXPAR_minkeep_sweep_cifar:-8}

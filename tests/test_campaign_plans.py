@@ -11,7 +11,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHASE1 = ["cifarfloor", "rules_pbn", "pbn_recal_variants", "pbn_recal_variants_seq", "orderdep", "seeds_extra_r50",
           "seeds_extra_r50_dep", "seeds_extra_teachers", "seeds_extra_cifar", "seeds_extra_cifar_dep",
           "profilefix_clean_cifar", "profilefix_clean_imagenet", "stream_ablation", "minkeep_sweep_cifar",
-          "minkeep_sweep_imagenet", "r18_imagenet", "r18_imagenet_rules", "latency_kept", "latency_h200", "latency_a100"]
+          "minkeep_sweep_imagenet", "r18_imagenet", "r18_imagenet_rules", "latency_kept", "latency_h200", "latency_a100", "rules_pbn_cifar"]
+RT2048 = " --profile_recal_data train --profile_recal_images 2048"
+# day-1 phases, finished and pushed (explore_results/RESULTS_CAMPAIGN_DAY1.md): later phases may read their outputs
+DAY1 = ["cifarfloor", "pbn_recal_variants", "pbn_recal_variants_seq", "orderdep", "stream_ablation",
+        "profilefix_clean_cifar", "profilefix_clean_imagenet"]
 
 
 def _load(name, rel):
@@ -50,6 +54,9 @@ def test_phase1_plans_check():
         if d not in outs:
             continue  # an existing cluster result (main_flops, main_flops_pbn of seeds 0-2)
         src_phase, phase = outs[d].split(":")[0], where.split(":")[0]
+        if src_phase in DAY1 and src_phase != phase:
+            assert os.path.exists(os.path.join(ROOT, src)), (where, src)  # a finished day-1 output
+            continue
         # the source is the line itself, a sibling of the same array (deterministic pbn profile, re-profiled if not
         # finished), or a phase this one waits for
         assert src_phase == phase or src_phase in deps.get(phase, []), (where, src)
@@ -118,3 +125,48 @@ def test_minkeep_sweep_logs_joint_kl():
     assert len(lines) == 30 + 15 + 120
     assert all("--joint_kl_images 512" in l and "--profile_ref bnrecal" in l for l in lines)
     assert {re.search(r"--budget_min_keep (\S+)", l).group(1) for l in lines} == {"0", "0.1", "0.2", "0.3", "0.4"}
+
+
+def test_cifar_pbn_lines_use_rtrain2048_and_imagenet_is_unchanged():
+    """Day-1 CIFAR default (RESULTS_CAMPAIGN_DAY1.md): every CIFAR pbn line of the remaining batches uses the rtrain2048
+    reference and writes to a *_pbn_rtrain2048* out_dir; ImageNet pbn lines never do (`train` is CIFAR-only)."""
+    P = MP.plans()
+    for ph in ("minkeep_sweep_cifar", "seeds_extra_cifar", "rules_pbn_cifar"):
+        pbn = [l for l in P[ph] if "--profile_ref bnrecal" in l]
+        assert pbn, ph
+        for l in pbn:
+            assert RT2048 in l and "--dataset cifar" in l
+            assert all("_pbn_rtrain2048" in p for p in re.findall(r"--(?:out_dir|sens_from) (\S+)", l)), l
+            assert all("_pbn_rtrain2048" in p for p in re.findall(r"results/\S+/suite\.json", l)), l
+    assert len(P["minkeep_sweep_cifar"]) == 30 and len(P["seeds_extra_cifar"]) == 30
+    # seeds_extra_cifar: the legacy main line per (model, dataset, seed) is unchanged; _dep has no pbn lines
+    legacy = [l for l in P["seeds_extra_cifar"] if "--profile_ref" not in l]
+    assert len(legacy) == 10 and all(l.endswith("--eval_batch_size 256 --latency") for l in legacy)
+    assert not any("--profile_ref" in l for l in P["seeds_extra_cifar_dep"])
+    for ph in ("rules_pbn", "minkeep_sweep_imagenet", "r18_imagenet", "r18_imagenet_rules", "seeds_extra_r50",
+               "seeds_extra_r50_dep", "latency_kept"):
+        assert not any("--profile_recal" in l and "--dataset imagenet" in l for l in P[ph]), ph
+
+
+def test_rules_pbn_cifar_spec():
+    """CIFAR counterpart of rules_pbn: baselines suite, budgeted LSQ rows of all rules (13; 14 with the refit, which
+    adds DeepAbstract), pbn + rtrain2048, 5 settings x seeds 0-2 x {no refit, refit}, targets 30 50 70, profile from
+    main_flops_pbn_rtrain2048."""
+    S = CP._suite_module()
+    P = MP.plans()
+    seen = set()
+    for l in P["rules_pbn_cifar"]:
+        a = S.build_parser().parse_args(l.split()[1:])
+        assert a.suite == "baselines" and a.budget_metric == "flops" and a.targets == [30, 50, 70]
+        assert a.budgets == ["sens"] and a.repairs == ["lsq"] and a.methods is None
+        assert a.profile_ref == "bnrecal" and a.profile_recal_data == "train" and a.profile_recal_images == 2048
+        assert a.budget_floor == "none" and a.budget_min_keep == 0
+        seq = a.seq_refit == "all"
+        if seq:  # the seqbaselines refit settings
+            assert (a.seq_target, a.seq_bn, a.seq_ridge, a.seq_samples) == ("stream", "none", 1e-3, 2048)
+        tag = f"results/{a.model}_{a.dataset}_seed{a.seed}"
+        assert a.out_dir == f"{tag}/baselines_flops{'_seq' if seq else ''}_pbn_rtrain2048"
+        assert a.sens_from == [f"{tag}/main_flops_pbn_rtrain2048/suite.json"]
+        seen.add((a.model, a.dataset, a.seed, seq))
+    assert seen == {(m, ds, s, q) for m, ds, s in MP.cifar_runs() for q in (False, True)}
+    assert len(P["rules_pbn_cifar"]) == 30

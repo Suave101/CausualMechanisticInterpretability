@@ -9,7 +9,80 @@ and the paper (`results/restructuring_paper.tex`: Table `tab:r50sel`, §Run-to-r
 Partitions (`hpc/config.sh`, sinfo 2026-12-01, all with a 7-day max): `h200` 2 × 8 H200 (128 CPUs, 3 TB, `/localscratch`),
 `gpu1` 4 × 4 A100-SXM4-40GB (96 CPUs, 515 GB), `gpu2` 4 × 4 A100-PCIe-40GB (48 CPUs, 257 GB).
 
-## Batch table (Phase 1 + review additions)
+## Remaining batches (after day 1; tag `campaign-w2`)
+
+Day 1 (258 tasks) is done and analysed in `explore_results/RESULTS_CAMPAIGN_DAY1.md`. Its E1 result makes the unified
+profiler with the reference re-estimated on 2048 augmented training images (`--profile_ref bnrecal --profile_recal_data
+train --profile_recal_images 2048`, "rtrain2048") **the CIFAR default**. The `train` option is CIFAR-only, so ImageNet
+keeps `--profile_ref bnrecal` (eval-transform reference). Changes in `campaign-w2`:
+
+- `minkeep_sweep_cifar`: all 30 lines use rtrain2048. New out_dirs are `main_flops_pbn_rtrain2048_mk{00,10,20,30,40}`,
+  and the profile is reused from day 1's `main_flops_pbn_rtrain2048`.
+- `seeds_extra_cifar`: the 20 pbn lines use rtrain2048 and write to `main_flops[_seq]_pbn_rtrain2048`. The 10 legacy
+  `main_flops` lines are unchanged. `seeds_extra_cifar_dep` has no pbn lines (seqmain, fixA, fixB) and is unchanged.
+- **New `rules_pbn_cifar`**: the CIFAR counterpart of `rules_pbn`. It covers the budgeted LSQ rows of all selection rules
+  (13 without the refit, 14 with it: + DeepAbstract) with pbn + rtrain2048, on 5 settings × seeds 0-2 × {no refit,
+  refit} at 30/50/70. These are the rows of the paper's CIFAR 14-rule tables (`tab:main`, `tab:c100`: "… + LSQ
+  (budget) + seq", phase `seqbaselines`; `tab:main-noseq`: "… + LSQ (budget)", phase `baselines`). Lines are
+  `--suite baselines --budgets sens --repairs lsq` (+ the seqbaselines refit flags), and the out_dirs are
+  `baselines_flops[_seq]_pbn_rtrain2048`. The profile is reused from `main_flops_pbn_rtrain2048`: the profile key is
+  the same in the main and baselines suites. The causal row ("ours") is day 1's `main_flops[_seq]_pbn_rtrain2048`.
+- Unchanged: `rules_pbn`, `r18_imagenet*`, `minkeep_sweep_imagenet`, `seeds_extra_r50*`, `seeds_extra_teachers`, `latency_*`.
+
+| batch / phase | lines | est. GPU-h | partition | limit | % | waits for |
+|---|---|---|---|---|---|---|
+| `rules_pbn` | 6 | 5.2 | h200 | 8 h | 6 | – |
+| `rules_pbn_cifar` (new) | 30 | 2.1 | gpu1 | 2 h | 8 | – (day 1's `main_flops_pbn_rtrain2048` exists) |
+| `minkeep_sweep_cifar` (rtrain2048) | 30 | 1.2 | gpu1 | 2 h | 8 | – |
+| `minkeep_sweep_imagenet` | 135 | 24 | h200 | 4 h | 12 | – |
+| `r18_imagenet` | 6 | 2.0 | h200 | 4 h | 6 | – |
+| `r18_imagenet_rules` | 6 | 6.0 | h200 | 8 h | 6 | `r18_imagenet` |
+| `latency_kept` | 6 | 0.6 | h200 | 2 h | 6 | – |
+| `latency_h200` | 6 | 0.3 | h200 | 1 h | 1 | `latency_kept` |
+| `latency_a100` | 6 | 0.3 | gpu1 | 1 h | 1 | `latency_kept` |
+| `seeds_extra_r50` | 6 | 3.6 | h200 | 12 h | 6 | – |
+| `seeds_extra_r50_dep` | 6 | 2.4 | h200 | 8 h | 6 | `seeds_extra_r50` |
+| `seeds_extra_teachers` | 10 | 4.0 | gpu1 | 4 h | 10 | – |
+| `seeds_extra_cifar` (pbn lines rtrain2048) | 30 | 2.0 | gpu1 | 3 h | 8 | `seeds_extra_teachers` |
+| `seeds_extra_cifar_dep` | 50 | 1.2 | gpu1 | 2 h | 8 | `seeds_extra_cifar` |
+| **total** | **333** | **≈ 55** | h200 177 tasks ≈ 44 GPU-h; gpu1 156 tasks ≈ 11 GPU-h | | | |
+
+Estimates for the new and changed lines: `rules_pbn_cifar` is based on the measured cifarfix `baselines --budgets sens`
+lines (gpu2), which do the same work with fixA in place of pbn: 0.047-0.060 h without the refit and 0.063-0.138 h with
+it. That gives 15 × 0.05 + 15 × 0.09 ≈ 2.1 GPU-h. The limit is 2 h, ≥ 14× headroom. A missing profile would add
+≈ 0.07 h. `seeds_extra_cifar` now computes a rtrain2048 profile for seeds 3-4. Day-1 rtrain2048 no-refit lines took
+0.014-0.070 h, against 0.01-0.05 h for the old pbn lines, so the estimate rises from 1.9 to about 2.0.
+`minkeep_sweep_cifar` reuses the day-1 profiles, so its estimate is unchanged.
+Checks at `campaign-w2`:
+- `check_plans.py` on the 14 phases: 333 outputs, 0 errors, and no out_dir already in `results/`. Over every plan in
+  `hpc/plans/`: 1027 outputs, all unique.
+- Every CIFAR `--sens_from` source exists in `results/`. The only missing sources are the DeiT-T / ViT-B/16 and
+  `vit_flops_pbn` profiles of `minkeep_sweep_imagenet`, which are re-profiled as before.
+- `submit_all.sh --dry-run` passes for all 14 phases.
+
+Submit everything still to run. On the login node, first `git pull --ff-only` on `explore`, then paste this block:
+
+```bash
+cd ~/suave101/CausualMechanisticInterpretability && \
+test "$(git rev-parse HEAD)" = "$(git rev-parse campaign-w2^{commit})" && \
+test -z "$(git status --porcelain --untracked-files=no -- . ':(exclude)results' ':(exclude)logs')" && \
+REM="rules_pbn rules_pbn_cifar minkeep_sweep_cifar minkeep_sweep_imagenet r18_imagenet r18_imagenet_rules latency_kept latency_h200 latency_a100 seeds_extra_r50 seeds_extra_r50_dep seeds_extra_teachers seeds_extra_cifar seeds_extra_cifar_dep" && \
+.venv/bin/python hpc/check_plans.py $REM > logs/check_plans_w2.txt && tail -1 logs/check_plans_w2.txt && \
+hpc/submit_all.sh --phase rules_pbn --phase rules_pbn_cifar && \
+hpc/submit_all.sh --phase minkeep_sweep_cifar --phase minkeep_sweep_imagenet && \
+hpc/submit_all.sh --phase r18_imagenet --phase r18_imagenet_rules && \
+hpc/submit_all.sh --phase latency_kept --phase latency_h200 --phase latency_a100 && \
+hpc/submit_all.sh --phase seeds_extra_r50 --phase seeds_extra_r50_dep && \
+hpc/submit_all.sh --phase seeds_extra_teachers --phase seeds_extra_cifar --phase seeds_extra_cifar_dep && \
+squeue -u $USER -o "%.18i %.30j %.9P %.8T %.10M %R"
+```
+
+The block stops at the first failure. It checks three things before submitting: HEAD is not `campaign-w2`, tracked
+code is dirty, or `check_plans` reports an error (for example an out_dir that already has a cluster result). In that
+case nothing more is submitted. Read `logs/check_plans_w2.txt` and fix the cause. Each `submit_all.sh` call wires its
+own afterok chain. Monitoring and bringing the results back work as described below, with `ALL=$REM`.
+
+## Batch table (Phase 1 + review additions; original plan, day 1 done)
 
 GPU-hours are **A100-PCIe-equivalent estimates from measured wall-clock** of comparable arrays (`logs/cmi_*`, gpu2;
 per-stage timings in the `suite.json` files), including per-task startup. H200 / A100-SXM4 should not be slower.
@@ -66,6 +139,8 @@ score cache yet; `r18_imagenet_rules` ResNet-50 baselines 2.06 h / seq 2.65 h sc
   `... (budget) [profile:bnrecal]`. Compare each rule with its `[floor+min0.3]` row and with its original-budget row.
   The plan lines are r50fixsel's with fixA replaced by `--profile_ref bnrecal`, which `tests/test_campaign_plans.py`
   checks.
+- **rules_pbn_cifar** (campaign-w2): compare each rule's `+ LSQ (budget)[ + seq] [profile:bnrecal recal:train2048]` row
+  with its legacy row in `baselines_flops[_seq]`, as for `rules_pbn`. Ours is `main_flops[_seq]_pbn_rtrain2048`.
 - **pbn_recal_variants** (E1): per suite, `profile_diag[<key>].teacher_vs_ref_kl` (in every `suite.json`; the seq
   runs copy it from the reused profile) and `ref_acc` vs `teacher_acc`. **Success criterion: teacher_vs_ref_kl ≤ 0.01
   and no loss in `zs_acc` against the original budget (`main_flops`, `Causal + LSQ + budget (s=1)`) at 70 %.**
@@ -96,7 +171,7 @@ score cache yet; `r18_imagenet_rules` ResNet-50 baselines 2.06 h / seq 2.65 h sc
   the old runs). Must run from a clean tagged commit (see Submit); compare each `*_clean` row with its `profilefix` twin.
 - **stream_ablation** (E14): `main_flops_seq_pbn_tgtstream` vs `main_flops_seq_pbn_tgtlocal` (the stream row should
   equal `main_flops_seq_pbn` of profilefix).
-- **minkeep_sweep** (E6): `main_flops_pbn_mk{00,10,20,30,40}` / `vit_{mlp,flops}_pbn_mk..`; every row has
+- **minkeep_sweep** (E6): CIFAR `main_flops_pbn_rtrain2048_mk{00,10,20,30,40}` (campaign-w2; was `main_flops_pbn_mk..`), ImageNet `main_flops_pbn_mk{00,10,20,30,40}` / `vit_{mlp,flops}_pbn_mk..`; every row has
   `kl_vs_teacher` (joint pruned-model KL vs the teacher on the first 512 calibration images, eval transforms) next to
   `zs_acc`, so accuracy and KL can be plotted against min keep.
 - **r18_imagenet** (E7): `results/tv_resnet18_imagenet_seed{0,1,2}/{main,baselines}_flops[_seq]_pbn`.
@@ -138,7 +213,7 @@ git tag campaign-w1 && git push origin campaign-w1          # E4a: the profilefi
 sinfo -p gpu1,h200 -o "%P %G %l %D %c %m"                   # optional: pin GRES_TYPE_gpu1 / GRES_TYPE_h200 in hpc/config.sh
 srun -p h200 --gres=gpu:1 -t 00:05:00 --mem=2G bash -lc 'df -h /localscratch; nvidia-smi -L'   # /localscratch free space
 DAY1="cifarfloor pbn_recal_variants pbn_recal_variants_seq orderdep stream_ablation profilefix_clean_cifar profilefix_clean_imagenet"
-LATER="rules_pbn minkeep_sweep_cifar minkeep_sweep_imagenet r18_imagenet r18_imagenet_rules latency_kept latency_h200 latency_a100 seeds_extra_r50 seeds_extra_r50_dep seeds_extra_teachers seeds_extra_cifar seeds_extra_cifar_dep"
+LATER="rules_pbn rules_pbn_cifar minkeep_sweep_cifar minkeep_sweep_imagenet r18_imagenet r18_imagenet_rules latency_kept latency_h200 latency_a100 seeds_extra_r50 seeds_extra_r50_dep seeds_extra_teachers seeds_extra_cifar seeds_extra_cifar_dep"
 ALL="$DAY1 $LATER"
 .venv/bin/python hpc/check_plans.py $ALL                   # 0 errors expected (warnings: same-array pbn siblings, re-profiled sources)
 ```
@@ -153,7 +228,7 @@ hpc/submit_all.sh --phase orderdep                                              
 hpc/submit_all.sh --phase stream_ablation                                       # gpu1, 18
 hpc/submit_all.sh --phase profilefix_clean_cifar --phase profilefix_clean_imagenet   # gpu1 30 + h200 30; refuses a dirty tree
 # --- then ---
-hpc/submit_all.sh --phase rules_pbn                                             # h200, 6
+hpc/submit_all.sh --phase rules_pbn --phase rules_pbn_cifar                     # h200 6 + gpu1 30 (campaign-w2)
 hpc/submit_all.sh --phase minkeep_sweep_cifar --phase minkeep_sweep_imagenet    # gpu1 30 + h200 135
 hpc/submit_all.sh --phase r18_imagenet --phase r18_imagenet_rules               # h200, 6 + 6
 hpc/submit_all.sh --phase latency_kept --phase latency_h200 --phase latency_a100     # h200 6, then h200 6 + gpu1 6
@@ -182,7 +257,7 @@ hpc/submit_all.sh --phase <p> --lines 3,17                    # rerun missing li
 
 ```bash
 .venv/bin/python hpc/check_plans.py --status $ALL              # all present?
-git add results/*_seed*/ results/latency/ logs/cmi_{cifarfloor,rules_pbn,pbn_recal_variants,orderdep,stream_ablation,profilefix_clean,minkeep_sweep,r18_imagenet,latency,seeds_extra}*.out
+git add results/*_seed*/ results/latency/ logs/cmi_{cifarfloor,rules_pbn,rules_pbn_cifar,pbn_recal_variants,orderdep,stream_ablation,profilefix_clean,minkeep_sweep,r18_imagenet,latency,seeds_extra}*.out
 git commit -m "HPC results: winter campaign"
 git pull --rebase origin explore && git push origin explore
 ```

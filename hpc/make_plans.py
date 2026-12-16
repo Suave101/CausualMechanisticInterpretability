@@ -259,6 +259,26 @@ def plans():
                                    f" --targets 30 50 70 --main_configs ours{PBN}{vflags}{SEQ if seq_on else ''}"
                                    f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn_{v}"
                                    f" --sens_from {tag}/main_flops_pbn_{v}/suite.json"))
+    # CIFAR default after day 1 (explore_results/RESULTS_CAMPAIGN_DAY1.md): the unified profiler with the reference
+    # re-estimated on 2048 augmented training images ("rtrain2048"; teacher_vs_ref_kl <= 0.008, no loss at 70 %). The
+    # `train` option is CIFAR-only, so ImageNet phases keep PBN. New CIFAR pbn lines write to *_pbn_rtrain2048* dirs.
+    RT = "rtrain2048"
+    PBN_C = PBN + PBN_RECAL_VARIANTS[RT]
+    # rules_pbn_cifar: the CIFAR counterpart of rules_pbn with the CIFAR default reference. The paper's CIFAR 14-rule
+    # tables (tab:main / tab:c100: "... + LSQ (budget) + seq"; app. tab:main-noseq: "... + LSQ (budget)") come from the
+    # baselines (no refit, 13 rules) and seqbaselines (SEQ + --repairs lsq, 14 rules: + DeepAbstract) phases; only the
+    # budgeted LSQ rows depend on the profile, so --budgets sens --repairs lsq (as rules_pbn). 5 settings x seeds 0-2 x
+    # {no refit, refit}, targets 30 50 70. Profile reused from pbn_recal_variants' main_flops_pbn_rtrain2048 (same key
+    # for the main and baselines suites); the causal row is main_flops[_seq]_pbn_rtrain2048 "ours".
+    P["rules_pbn_cifar"] = []
+    for m, ds, s in cifar_runs():
+        tag = f"results/{m}_{ds}_seed{s}"
+        for seq_on in (False, True):
+            P["rules_pbn_cifar"].append(suite(m, ds, s, "baselines", "flops",
+                                              f" --targets 30 50 70 --budgets sens --repairs lsq{PBN_C}"
+                                              f"{SEQ if seq_on else ''}"
+                                              f" --out_dir {tag}/baselines_flops{'_seq' if seq_on else ''}_pbn_{RT}"
+                                              f" --sens_from {tag}/main_flops_pbn_{RT}/suite.json"))
     # orderdep: the paper's "identical configurations run in different suites differ by up to 0.7 points" (§Run-to-run
     # nondeterminism: ablation base config vs main no-refit pipeline, ResNet-56 / VGG-16 on CIFAR-10). Legacy profiler,
     # fresh processes, no --sens_from: main ours alone (profile drawn first, = main_flops); ablations with only the
@@ -275,7 +295,7 @@ def plans():
     # seeds_extra: seeds 3 and 4 for the headline rows. ResNet-50 (calibration seeds; teacher = torchvision): the full main
     # suite (original budget + uniform rows; source of the legacy profile), pbn +- seq, then (after main) the seq
     # main suite and fixA +- seq, exactly as imagenet / seqimagenet / profilefix / seqimagenet_fix. CIFAR (teacher seeds):
-    # new teachers, then main_flops and pbn +- seq, then seqmain, fixA +- seq (cifarfix main lines) and fixB +- seq
+    # new teachers, then main_flops and pbn (rtrain2048, the CIFAR default) +- seq, then seqmain, fixA +- seq (cifarfix main lines) and fixB +- seq
     # (cifarfloor lines). Three phases per family so --sens_from always finds its source.
     X_SEEDS = [3, 4]
     P["seeds_extra_r50"], P["seeds_extra_r50_dep"] = [], []
@@ -303,9 +323,9 @@ def plans():
         P["seeds_extra_cifar"].append(suite(m, ds, s, "main", "flops", " --latency"))
         for seq_on in (False, True):
             P["seeds_extra_cifar"].append(suite(m, ds, s, "main", "flops",
-                                                f" --latency --main_configs ours{PBN}{SEQ if seq_on else ''}"
-                                                f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn"
-                                                f" --sens_from {tag}/main_flops_pbn/suite.json"))
+                                                f" --latency --main_configs ours{PBN_C}{SEQ if seq_on else ''}"
+                                                f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn_{RT}"
+                                                f" --sens_from {tag}/main_flops_pbn_{RT}/suite.json"))
         P["seeds_extra_cifar_dep"].append(seq_line(m, ds, s, "main", "main_flops_seq", " --latency" + SEQ, "main_flops"))
         for vname, vflags in (("fixA", fixA), ("fixB", R50_FIX_VARIANTS["fixB"])):
             for seq_on in (False, True):
@@ -337,11 +357,12 @@ def plans():
     MK = [0.0, 0.1, 0.2, 0.3, 0.4]
     JKL = " --joint_kl_images 512"
     mk = lambda x: f"mk{int(round(100 * x)):02d}"
+    # CIFAR: the rtrain2048 reference (CIFAR default), profile from pbn_recal_variants' main_flops_pbn_rtrain2048
     P["minkeep_sweep_cifar"] = [suite(m, ds, s, "main", "flops",
-                                      f" --main_configs ours{PBN} --budget_min_keep {x:g}{JKL}"
-                                      f" --out_dir results/{m}_{ds}_seed{s}/main_flops_pbn_{mk(x)}"
-                                      f" --sens_from results/{m}_{ds}_seed{s}/main_flops_pbn/suite.json"
-                                      f" results/{m}_{ds}_seed{s}/main_flops_pbn_mk00/suite.json")
+                                      f" --main_configs ours{PBN_C} --budget_min_keep {x:g}{JKL}"
+                                      f" --out_dir results/{m}_{ds}_seed{s}/main_flops_pbn_{RT}_{mk(x)}"
+                                      f" --sens_from results/{m}_{ds}_seed{s}/main_flops_pbn_{RT}/suite.json"
+                                      f" results/{m}_{ds}_seed{s}/main_flops_pbn_{RT}_mk00/suite.json")
                                 for m in ("resnet56",) for ds in DATASETS for s in SEEDS for x in MK]
     P["minkeep_sweep_imagenet"] = []
     for s in SEEDS:

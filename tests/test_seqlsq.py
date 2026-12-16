@@ -28,8 +28,12 @@ def test_patches_reproduce_conv():
 
 
 def test_unpruned_refit_is_identity():
-    """Nothing pruned in front of a module -> the exact teacher weights are the least-squares solution."""
-    t = _model("resnet56")
+    """Nothing pruned in front of a module -> the exact teacher weights are the least-squares solution.
+    Run in float64 (sequential_refit keeps float64 activations exact): in float32 the random-init ResNet-56 (logits
+    ~1e5) amplifies the activation rounding over 55 refit layers, and the relative output error varied between 6e-4
+    and 6e-3 with the CPU thread count alone, so a float32 tolerance tested the BLAS, not the refit. In float64 the
+    error is ~1e-5 at ridge 1e-8 (the ridge bias; ~1e-11 at ridge 0)."""
+    t = _model("resnet56").double()
     s = copy.deepcopy(t)
     sizes = [sp["producer"].weight.shape[0] for sp in get_specs(t)]
     kept = {l: list(range(n)) for l, n in enumerate(sizes)}
@@ -40,12 +44,12 @@ def test_unpruned_refit_is_identity():
         for m in (t, s):
             get_specs(m)[2]["producer"].weight[:, -1] = 0.0
     mask = mask_from_kept(kept, sizes)
-    x = torch.randn(64, 3, 32, 32)
+    x = torch.randn(64, 3, 32, 32, dtype=torch.float64)
     sequential_refit(s, t, mask, x, kept, scope="all", ridge=1e-8)
     with torch.no_grad():
         ys, yt = s.forward_with_mask(x, mask), t(x)
-        # random-init ResNet-56 logits are O(1e4): compare relative error
-        assert (ys - yt).norm() / yt.norm() < 5e-3  # fp32 Gram accumulation over 54 refit layers
+        # random-init ResNet-56 logits are O(1e5): compare relative error (measured 9.2e-6, thread-independent)
+        assert (ys - yt).norm() / yt.norm() < 1e-4
     assert s_specs[2]["producer"].weight[:, -1].abs().max() < 1e-4
 
 
