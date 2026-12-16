@@ -1,0 +1,43 @@
+=== 2026-12-16T11:42:19-05:00 job 342167_1 (342168) on gpu09 restart=0
+=== git f1319b026d02d54449347d05fd3999f8f38074aa 1 dirty files
+=== plan hpc/plans/latency_h200.txt line 1
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/latency_bench.py --model resnet56 --dataset cifar10 --kept results/resnet56_cifar10_seed0/main_flops_pbn_lat/kept.json --batch_sizes 1 256 --dtypes fp16 --compile off on --out results/latency/h200_resnet56_cifar10_seed0.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=none 
+Wed Dec 16 11:42:19 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:19:00.0 Off |                    0 |
+| N/A   42C    P0             78W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+teacher                                  fp16 compile=off b=1:    2.420 ms       413.3 img/s
+teacher                                  fp16 compile=off b=256:    2.867 ms     89284.4 img/s
+teacher                                  fp16 compile=on b=1:    1.536 ms       651.0 img/s
+teacher                                  fp16 compile=on b=256:    2.377 ms    107710.2 img/s
+Causal + LSQ + budget (s=1)|30           fp16 compile=off b=1:    3.491 ms       286.5 img/s
+Causal + LSQ + budget (s=1)|30           fp16 compile=off b=256:    3.585 ms     71418.2 img/s
+Causal + LSQ + budget (s=1)|30           fp16 compile=on b=1:    2.002 ms       499.4 img/s
+Causal + LSQ + budget (s=1)|30           fp16 compile=on b=256:    2.678 ms     95609.9 img/s
+Causal + LSQ + budget (s=1)|50           fp16 compile=off b=1:    3.505 ms       285.3 img/s
+Causal + LSQ + budget (s=1)|50           fp16 compile=off b=256:    3.574 ms     71630.3 img/s
+Causal + LSQ + budget (s=1)|50           fp16 compile=on b=1:    1.992 ms       502.1 img/s
+Causal + LSQ + budget (s=1)|50           fp16 compile=on b=256:    2.478 ms    103291.7 img/s
+Causal + LSQ + budget (s=1)|70           fp16 compile=off b=1:    3.434 ms       291.2 img/s
+Causal + LSQ + budget (s=1)|70           fp16 compile=off b=256:    3.507 ms     72998.0 img/s
+Causal + LSQ + budget (s=1)|70           fp16 compile=on b=1:    1.959 ms       510.5 img/s
+Causal + LSQ + budget (s=1)|70           fp16 compile=on b=256:    2.278 ms    112398.8 img/s
+=== 2026-12-16T11:44:30-05:00 exit code 0
