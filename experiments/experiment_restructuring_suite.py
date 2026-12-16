@@ -186,6 +186,14 @@ def build_parser():
                         "profiler: fixed seeded eval-transform batches (validation loader) for the BN re-estimation, KL "
                         "vs the teacher after the same re-estimation with nothing pruned (keep 1.0 = 0 by construction); "
                         "implies --fixed_data. explore_results/REVIEW_FIX_PROFILER.md")
+    p.add_argument("--profile_recal_data", default="eval", choices=["eval", "train"],
+                   help="--profile_ref bnrecal only: images for the BN re-estimation of the reference and of every profile "
+                        "point. eval = the validation loader's eval-transform images (default, unchanged); train = seeded "
+                        "augmented training images (CIFAR). The KL images stay the default ones. "
+                        "explore_results/CAMPAIGN_WINTER.md")
+    p.add_argument("--profile_recal_images", type=int, default=0,
+                   help="--profile_ref bnrecal only: number of BN re-estimation images (rounded up to whole batches); "
+                        "0 = default (10 batches: 320 on CIFAR, 1280 on ImageNet). The KL images stay the default ones")
     p.add_argument("--fixed_data", action="store_true",
                    help="reseed the training loader before every calibration draw (LSQ statistics, sensitivity profile, "
                         "sequential-refit images) so a result does not depend on what the run computed before it "
@@ -243,6 +251,10 @@ def build_parser():
     p.add_argument("--score_batch", type=int, default=None, help="images per batched-ablation pass (default 2048; ImageNet 1024, sized for an A100-40GB under fp16)")
     p.add_argument("--amp", action="store_true", help="autocast fp16 for ablation scoring (CUDA; default on for ImageNet)")
     p.add_argument("--num_workers", type=int, default=0)
+    p.add_argument("--joint_kl_images", type=int, default=0,
+                   help="also record kl_vs_teacher: mean KL(teacher || final pruned model) over the first N calibration "
+                        "images (the profiling/BN loader, eval transforms) for every row; 0 = off (default, unchanged). "
+                        "explore_results/CAMPAIGN_WINTER.md (minkeep_sweep)")
     p.add_argument("--latency", action="store_true", help="measure dense latency (batch 1 and 64) of every sliced model")
     p.add_argument("--smoke", action="store_true", help="tiny sample counts and a test subset, for checking the pipeline only")
     p.add_argument("--synthetic_data", action="store_true", help="random tensors instead of the dataset (smoke tests only)")
@@ -258,6 +270,61 @@ def resolve_paths(args):
     out_dir = args.out_dir or os.path.join("results", tag + ("_smoke" if args.smoke else ""), *([sub] if sub else []))
     cache_dir = args.cache_dir or (os.path.join(out_dir, "cache") if args.smoke else os.environ.get("CMI_CACHE_DIR", "cache"))
     return tag, ckpt, out_dir, cache_dir
+
+
+def bnrecal_profile_loader(train_loader, val_loader, n_default, n_recal, data, kl_samples, seed, num_workers=0):
+    """Profile loader for --profile_recal_data / --profile_recal_images (unified profiler only).
+
+    The unified profiler takes the first recal_batches x batch_size images of one pass for the BN re-estimation and
+    the next kl_samples images for the KL. By default (validation loader) the KL images are
+    val[n_default : n_default + kl_samples]. This returns one unshuffled loader of exactly n_recal + kl_samples images
+    whose KL part is those same images, so a variant changes only the re-estimation set:
+      eval:  val[:n_default] (its first n_recal if fewer), then val[n_default + kl_samples:] for any extra images;
+      train: n_recal augmented training images, indices = first n_recal of a permutation seeded by `seed`.
+    data eval with n_recal = n_default gives exactly the default images (tests/test_profile_recal_variants.py).
+    Augmentation randomness comes from the global torch RNG, which the profiler reseeds before drawing."""
+    from torch.utils.data import ConcatDataset
+    val_ds = val_loader.dataset
+    extra = max(0, n_recal - n_default) if data == "eval" else 0
+    need = n_default + kl_samples + extra
+    if len(val_ds) < need:
+        raise ValueError(f"validation set has {len(val_ds)} images; {need} needed for {n_recal} {data} recal images")
+    kl = Subset(val_ds, range(n_default, n_default + kl_samples))
+    if data == "eval":
+        idx = list(range(min(n_recal, n_default))) + list(range(n_default + kl_samples, need))
+        recal = Subset(val_ds, idx)
+    elif data == "train":
+        tr = train_loader.dataset
+        if len(tr) < n_recal:
+            raise ValueError(f"training set has {len(tr)} images; {n_recal} recal images requested")
+        recal = Subset(tr, np.random.default_rng(int(seed)).permutation(len(tr))[:n_recal].tolist())
+    else:
+        raise ValueError(f"unknown recal data {data}")
+    return DataLoader(ConcatDataset([recal, kl]), batch_size=val_loader.batch_size, shuffle=False,
+                      num_workers=num_workers)
+
+
+@torch.no_grad()
+def joint_kl(student_fn, loader, n_images, device, teacher_logits=None, teacher_fn=None):
+    """Mean KL(teacher || student) over the first n_images of an unshuffled loader (per-image KL, natural log).
+
+    Pass the teacher's logits of the same images (cached across rows) or a teacher_fn to compute them; returns
+    (kl, teacher_logits). --joint_kl_images, tests/test_campaign_plans.py"""
+    xs_t, kls, n = [], [], 0
+    for x, _ in loader:
+        x = x[:n_images - n].to(device)
+        if teacher_logits is None:
+            xs_t.append(teacher_fn(x).float().cpu())
+        t = teacher_logits[n:n + x.shape[0]] if teacher_logits is not None else xs_t[-1]
+        t_lp = torch.log_softmax(t.to(device).float(), dim=1)
+        s_lp = torch.log_softmax(student_fn(x).float(), dim=1)
+        kls.append(torch.sum(t_lp.exp() * (t_lp - s_lp), dim=1).cpu())
+        n += x.shape[0]
+        if n >= n_images:
+            break
+    if teacher_logits is None:
+        teacher_logits = torch.cat(xs_t)
+    return float(torch.cat(kls).mean().item()), teacher_logits
 
 
 def imagenet_tf_kwargs(model):
@@ -401,6 +468,16 @@ def run_suite(args):
     if args.profile_ref != "teacher":  # recorded only when used (resume, aggregate)
         args.fixed_data = True
         run_config["profile_ref"] = args.profile_ref
+    recal_variant = args.profile_recal_data != "eval" or args.profile_recal_images > 0
+    if recal_variant:
+        if args.profile_ref != "bnrecal":
+            raise ValueError("--profile_recal_data / --profile_recal_images need --profile_ref bnrecal")
+        if is_imagenet and args.profile_recal_data == "train":
+            raise ValueError("--profile_recal_data train is for CIFAR (ImageNet's calibration loaders share one transform)")
+        prof_bs = val_loader.batch_size or 32
+        n_recal_default = sens_kwargs.get("recal_batches", 10) * prof_bs
+        n_recal = -(-(args.profile_recal_images or n_recal_default) // prof_bs) * prof_bs  # whole batches
+        run_config["profile_recal"] = [args.profile_recal_data, n_recal]  # recorded only when used (resume, aggregate)
     if args.fixed_data:
         run_config["fixed_data"] = True
     state = {"model": args.model, "dataset": args.dataset, "seed": args.seed, "suite": args.suite,
@@ -430,7 +507,11 @@ def run_suite(args):
             log(f"--sens_from {src}: different teacher/settings, ignored")
             continue
         n_new = 0
-        for key, prof in json.load(open(src)).get("sensitivity", {}).items():
+        src_state = json.load(open(src))
+        # profile diagnostics (e.g. teacher_vs_ref_kl of --profile_ref bnrecal) travel with the reused profile
+        for key, d in src_state.get("profile_diag", {}).items():
+            state.setdefault("profile_diag", {}).setdefault(key, d)
+        for key, prof in src_state.get("sensitivity", {}).items():
             have = state["sensitivity"].setdefault(key, {})
             for l, v in prof.items():
                 if l not in have:
@@ -542,6 +623,8 @@ def run_suite(args):
         key = f"{fold}_s{share}_w{w}_{objective}_r{ridge}_bn{bn}_p{n_prof}_c{n_cal}"
         # profiles of the other modes never mix with the paper's under --sens_from
         key += "_refbnrecal" if args.profile_ref == "bnrecal" else ("_fixed" if args.fixed_data else "")
+        if recal_variant:
+            key += f"_rc{args.profile_recal_data}{n_recal}"
         want = sorted(layers if layers is not None else (prunable if flops else range(n_layers)))
         have = state["sensitivity"].get(key, {})
         missing = [l for l in want if str(l) not in have]
@@ -553,15 +636,21 @@ def run_suite(args):
             t = time.time()
             unified = args.profile_ref == "bnrecal"
             diag = {}
+            prof_loader, prof_kw = (val_loader if unified else train_loader), dict(sens_kwargs)
+            if recal_variant:
+                prof_loader = bnrecal_profile_loader(train_loader, val_loader, n_recal_default, n_recal,
+                                                     args.profile_recal_data, sens_kwargs.get("num_samples", 512),
+                                                     loader_seed(train_loader), num_workers=args.num_workers)
+                prof_kw["recal_batches"] = n_recal // prof_bs
             with quiet():
                 # bnrecal: eval-transform images (validation loader; on ImageNet the unshuffled calibration subset)
-                prof = CR.profile_layer_sensitivity(model, fps, scores, umap, val_loader if unified else train_loader,
+                prof = CR.profile_layer_sensitivity(model, fps, scores, umap, prof_loader,
                                                     device, reserve_share=share, causal_weight=w, fold_mode=fold,
                                                     act_stats=stats, layers=set(missing), objective=objective,
                                                     ridge=ridge, bn_mode=bn, reference=args.profile_ref,
                                                     data_seed=loader_seed(train_loader) if args.fixed_data else None,
                                                     diag=diag,
-                                                    **sens_kwargs)
+                                                    **prof_kw)
             if diag:
                 state.setdefault("profile_diag", {})[key] = diag
             state["timings"][f"sens_{key}"] = state["timings"].get(f"sens_{key}", 0.0) + time.time() - t
@@ -708,6 +797,8 @@ def run_suite(args):
             kept = SEL.topk_per_layer(get_scores(sel), sizes, counts)
         return kept, {l: [(u, [u]) for u in kept[l]] for l in counts}
 
+    jkl_teacher = {}  # --joint_kl_images: teacher logits of the KL images, computed once
+
     def finish(sub, kept, tm, bn=None, ft=False):
         """BN recalibration on the masked model, physical slicing, evaluation, cost accounting."""
         bn = bn or args.bn_recal
@@ -733,6 +824,12 @@ def run_suite(args):
         out.update(cost.report(keeps))
         out.update(pct_kept=100.0 * sum(keeps) / sum(sizes), sliced=bool(sl), n_sliced_layers=len(sl),
                    masked_coupled_units=int(sum(sizes[l] - keeps[l] for l in range(n_layers) if l not in sl and keeps[l] < sizes[l])))
+        if args.joint_kl_images > 0:  # opt-in: joint pruned-model KL vs the teacher on calibration images
+            with tm("joint_kl"):
+                out["kl_vs_teacher"], jkl_teacher["t"] = joint_kl(
+                    lambda x: sliced.forward_with_mask(x, rmask), val_loader, args.joint_kl_images, device,
+                    teacher_logits=jkl_teacher.get("t"), teacher_fn=model)
+            out["kl_images"] = int(min(args.joint_kl_images, jkl_teacher["t"].shape[0]))
         if args.latency:
             out["latency_ms"] = {str(b): measure_latency(sliced, input_shape, b, device) for b in (1, 64)}
         return out, sliced, rmask

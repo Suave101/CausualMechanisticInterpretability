@@ -167,6 +167,26 @@ seeds 0-2 baselines `--budgets sens --repairs lsq` (± seq, `baselines_flops[_se
 budget rows (± seq, `main_flops[_seq]_fixA`). The aggregator names the rows `<config>[ + seq] [floor+min0.3]`:
 `hpc/submit_all.sh --phase cifarfix --phase r50fixsel`.
 
+**Winter campaign** (`explore_results/CAMPAIGN_WINTER.md`, opt-in): `cifarfloor`, `rules_pbn`,
+`pbn_recal_variants` (+ `_seq`), `orderdep`, `profilefix_clean_{cifar,imagenet}`, `stream_ablation`,
+`minkeep_sweep_{cifar,imagenet}`, `r18_imagenet` (+ `_rules`), `latency_{kept,h200,a100}` and
+`seeds_extra_{r50,r50_dep,teachers,cifar,cifar_dep}`. Each phase has its own
+partition (`PARTITION_<phase>`: ImageNet on `h200`, CIFAR on `gpu1`/`gpu2`), throttle (`MAXPAR_<phase>`) and ImageNet
+staging (`STAGE_<phase>`; `localscratch` on h200, one directory per task, removed at the end). The gres type comes from
+`GRES_TYPE_<partition>` (gpu2: `A100-PCI-40GB`; gpu1/h200: empty = any GPU of the partition, because their type names
+are unconfirmed). Before submitting, `python hpc/check_plans.py <phases>` checks that every line parses, out_dirs are
+unique and new, and where each `--sens_from` comes from; afterwards `python hpc/check_plans.py --status <phases>` lists
+missing outputs. `--profile_recal_data {eval,train}` / `--profile_recal_images N` (suite) change only the BN
+re-estimation set of the unified profiler; `--joint_kl_images N` adds `kl_vs_teacher` (joint pruned-model KL vs the
+teacher on N calibration images) to every row; defaults are unchanged. `experiments/latency_bench.py` times sliced
+models against their teacher from a `--dump_kept` file.
+
+**`profilefix_clean_*` must run from a clean, tagged commit** (review item E4a): push, then on the cluster
+`git pull --ff-only && git status --porcelain` (must print nothing outside `results/`/`logs/`),
+`git tag campaign-w1 && git push origin campaign-w1`, and submit. With `REQUIRE_CLEAN_<phase>=1` (set for both
+phases in `config.sh`) `submit_all.sh` refuses to submit and every array task exits with code 3 before running if a
+tracked file outside `results/` and `logs/` differs from HEAD; the log header records `git describe`.
+
 Synthetic ImageNet smoke on a GPU node (random weights, fake 224x224 data; no access needed):
 
 ```bash
@@ -242,6 +262,7 @@ If requeue is not available, resubmit the failed lines with `--phase <p> --lines
 | `submit_all.sh` | Submission with phases, `afterok` dependencies, `--dry-run`, `--phase`, `--after`, `--lines`. |
 | `prefetch_weights.sh` | Downloads the torchvision weights into `$TORCH_HOME`; run on the login node. `--check` only verifies. |
 | `make_plans.py` | Regenerates `plans/*.txt` and the local queue `experiments/jobs_plan_local.tsv`. |
+| `check_plans.py` | Validates plan files (parse, unique/new out_dirs, `--sens_from` sources); `--status` lists missing outputs. |
 | `plans/<phase>.txt` | One argument line per task. No comments or blank lines: line N = array task N. |
 
 ## Checked on the cluster (2026-12-01)

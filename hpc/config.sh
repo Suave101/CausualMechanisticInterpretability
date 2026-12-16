@@ -151,3 +151,106 @@ DEPENDS_profilefix=""        # teachers and causal-score caches already exist on
 # like cifarfix's main lines (measured 2-11 min). 2 h covers a re-profile if a source file is missing.
 TIME_cifarfloor=${TIME_cifarfloor:-02:00:00}; MEM_cifarfloor=${MEM_cifarfloor:-60G}; CPUS_cifarfloor=${CPUS_cifarfloor:-12}
 DEPENDS_cifarfloor=""
+
+# --- per-phase partition / GPU type / throttle / staging (winter campaign, explore_results/CAMPAIGN_WINTER.md) -------
+# submit_all.sh reads, per phase, PARTITION_<phase> (default $PARTITION), MAXPAR_<phase> (default $MAX_PARALLEL) and
+# STAGE_<phase> (IMAGENET_STAGE for that phase: "" | tmpdir | localscratch; default $IMAGENET_STAGE). The gres type
+# comes from GRES_TYPE_<partition> when the phase uses exactly one partition (several partitions: no type).
+# gpu2's type is the one every array so far ran with (GPU_TYPE). The gpu1 / h200 type names are only INFERRED from
+# the sinfo GPU column above (A100-SXM4-40GB, H200), so they are left empty = "any GPU of that partition", which is
+# the same request on a single-type partition and cannot fail on a wrong name. To pin them, check
+#   sinfo -p gpu1,h200 -o "%P %G"      # e.g. gpu:A100-SXM4-40GB:4 / gpu:H200:8 (UNCONFIRMED)
+# and set GRES_TYPE_gpu1=... / GRES_TYPE_h200=... here or in the environment.
+GRES_TYPE_gpu2=${GRES_TYPE_gpu2-$GPU_TYPE}
+GRES_TYPE_gpu1=${GRES_TYPE_gpu1-}
+GRES_TYPE_h200=${GRES_TYPE_h200-}
+# Node shapes (CONFIRMED sinfo): h200 128 CPUs / 3095000 MB / 8 GPUs -> 16 CPUs + 120G per 1-GPU task lets 8 share a node;
+# gpu1 96 CPUs / 515000 MB / 4 GPUs (24 CPUs + 120G fit; CIFAR does not need more than gpu2's 12 CPUs + 60G).
+# /localscratch exists only on h200 nodes: ImageNet phases there stage the shards they read (calibration shards + the
+# 50k val shards, ~7 GB per task, UNMEASURED free space) into a per-task directory that is deleted at the end.
+# Timings: [measured] = wall-clock of comparable arrays in logs/ (gpu2 A100-PCIe); H200 / A100-SXM4 should not be slower.
+
+# cifarfloor (30, defined above): gpu2. [measured] cifarfix main lines 2-8 min.
+PARTITION_cifarfloor=${PARTITION_cifarfloor:-gpu2}; MAXPAR_cifarfloor=${MAXPAR_cifarfloor:-8}
+# rules_pbn: 6 tasks, ResNet-50 baselines --budgets sens with the unified profiler (+- seq). [measured] r50fixsel's
+# identical lines 0.44 h / 1.30 h (seq) with cached scores; a cache miss adds ~70 min scoring + ~20 min profile.
+TIME_rules_pbn=${TIME_rules_pbn:-08:00:00}; MEM_rules_pbn=${MEM_rules_pbn:-120G}; CPUS_rules_pbn=${CPUS_rules_pbn:-16}
+PARTITION_rules_pbn=${PARTITION_rules_pbn:-h200}; MAXPAR_rules_pbn=${MAXPAR_rules_pbn:-6}; STAGE_rules_pbn=${STAGE_rules_pbn-localscratch}
+DEPENDS_rules_pbn=""          # profilefix's main_flops_pbn (--sens_from) and the score caches exist on the cluster
+# pbn_recal_variants (60) / _seq (60) (review E1): CIFAR ours, targets 30 50 70, re-estimation set in {augmented 320,
+# clean 2048, augmented 2048, clean 5120}. [measured] profilefix CIFAR pbn tasks 1-3 min incl. one profile (ResNet-56
+# ~210 s); a profile point costs ~(recal + 16 KL) batches, so 2048 images ~3.5x and 5120 ~7x [estimated]; a
+# 5120-image ResNet-56 profile is ~6 min. The _seq phase waits and reuses the profiles.
+TIME_pbn_recal_variants=${TIME_pbn_recal_variants:-02:00:00}; MEM_pbn_recal_variants=${MEM_pbn_recal_variants:-60G}; CPUS_pbn_recal_variants=${CPUS_pbn_recal_variants:-12}
+PARTITION_pbn_recal_variants=${PARTITION_pbn_recal_variants:-gpu1}; MAXPAR_pbn_recal_variants=${MAXPAR_pbn_recal_variants:-8}
+DEPENDS_pbn_recal_variants=""
+TIME_pbn_recal_variants_seq=${TIME_pbn_recal_variants_seq:-02:00:00}; MEM_pbn_recal_variants_seq=${MEM_pbn_recal_variants_seq:-60G}; CPUS_pbn_recal_variants_seq=${CPUS_pbn_recal_variants_seq:-12}
+PARTITION_pbn_recal_variants_seq=${PARTITION_pbn_recal_variants_seq:-gpu1}; MAXPAR_pbn_recal_variants_seq=${MAXPAR_pbn_recal_variants_seq:-8}
+DEPENDS_pbn_recal_variants_seq="pbn_recal_variants"
+# orderdep: 30 tasks, ResNet-56 / VGG-16 CIFAR-10, legacy profiler in different config orders vs --fixed_data, no
+# --sens_from. [measured] main ResNet-56 0.21 h (all configs); ablations 1.3 h (ResNet-56, 9 factors) / 0.55 h (VGG-16);
+# causal_weight + reserve_share = 9 profiles -> ~0.6 h ResNet-56 [estimated].
+TIME_orderdep=${TIME_orderdep:-04:00:00}; MEM_orderdep=${MEM_orderdep:-60G}; CPUS_orderdep=${CPUS_orderdep:-12}
+PARTITION_orderdep=${PARTITION_orderdep:-gpu2}; MAXPAR_orderdep=${MAXPAR_orderdep:-8}
+DEPENDS_orderdep=""
+# seeds_extra_*: seeds 3 and 4 of the headline rows. ResNet-50 [measured]: imagenet main 1.4 h, pbn 0.2 h (incl.
+# profile), seq pbn 0.2 h, seqimagenet main 0.8 h, fixA 0.12 h / seq 0.3 h (+ ~1 h if a profile must be recomputed).
+TIME_seeds_extra_r50=${TIME_seeds_extra_r50:-12:00:00}; MEM_seeds_extra_r50=${MEM_seeds_extra_r50:-120G}; CPUS_seeds_extra_r50=${CPUS_seeds_extra_r50:-16}
+PARTITION_seeds_extra_r50=${PARTITION_seeds_extra_r50:-h200}; MAXPAR_seeds_extra_r50=${MAXPAR_seeds_extra_r50:-6}; STAGE_seeds_extra_r50=${STAGE_seeds_extra_r50-localscratch}
+DEPENDS_seeds_extra_r50=""
+TIME_seeds_extra_r50_dep=${TIME_seeds_extra_r50_dep:-08:00:00}; MEM_seeds_extra_r50_dep=${MEM_seeds_extra_r50_dep:-120G}; CPUS_seeds_extra_r50_dep=${CPUS_seeds_extra_r50_dep:-16}
+PARTITION_seeds_extra_r50_dep=${PARTITION_seeds_extra_r50_dep:-h200}; MAXPAR_seeds_extra_r50_dep=${MAXPAR_seeds_extra_r50_dep:-6}; STAGE_seeds_extra_r50_dep=${STAGE_seeds_extra_r50_dep-localscratch}
+DEPENDS_seeds_extra_r50_dep="seeds_extra_r50"
+# CIFAR [measured]: teachers 0.2-0.64 h; main 0.07-0.21 h; pbn 1-3 min; seqmain / fixA / fixB lines 1-8 min.
+TIME_seeds_extra_teachers=${TIME_seeds_extra_teachers:-04:00:00}; MEM_seeds_extra_teachers=${MEM_seeds_extra_teachers:-60G}; CPUS_seeds_extra_teachers=${CPUS_seeds_extra_teachers:-12}
+PARTITION_seeds_extra_teachers=${PARTITION_seeds_extra_teachers:-gpu1}; MAXPAR_seeds_extra_teachers=${MAXPAR_seeds_extra_teachers:-10}
+DEPENDS_seeds_extra_teachers=""
+TIME_seeds_extra_cifar=${TIME_seeds_extra_cifar:-03:00:00}; MEM_seeds_extra_cifar=${MEM_seeds_extra_cifar:-60G}; CPUS_seeds_extra_cifar=${CPUS_seeds_extra_cifar:-12}
+PARTITION_seeds_extra_cifar=${PARTITION_seeds_extra_cifar:-gpu1}; MAXPAR_seeds_extra_cifar=${MAXPAR_seeds_extra_cifar:-8}
+DEPENDS_seeds_extra_cifar="seeds_extra_teachers"
+TIME_seeds_extra_cifar_dep=${TIME_seeds_extra_cifar_dep:-02:00:00}; MEM_seeds_extra_cifar_dep=${MEM_seeds_extra_cifar_dep:-60G}; CPUS_seeds_extra_cifar_dep=${CPUS_seeds_extra_cifar_dep:-12}
+PARTITION_seeds_extra_cifar_dep=${PARTITION_seeds_extra_cifar_dep:-gpu1}; MAXPAR_seeds_extra_cifar_dep=${MAXPAR_seeds_extra_cifar_dep:-8}
+DEPENDS_seeds_extra_cifar_dep="seeds_extra_cifar"
+
+# --- winter campaign: review additions (explore_results/CAMPAIGN_WINTER.md) ----------------------------------------
+# REQUIRE_CLEAN_<phase>=1: run_array.sbatch refuses to start a task when tracked files outside results/ differ from
+# HEAD (git status --porcelain), and submit_all.sh refuses to submit (E4a: reruns from a clean tagged commit).
+# profilefix_clean_* (E4a): the 60 profilefix lines into *_clean out_dirs, profiles recomputed. [measured] profilefix
+# CIFAR 0.01-0.05 h/task, ResNet-50 0.19-0.21 h, DeiT-S 0.10-0.12 h, DeiT-B 0.24-0.30 h.
+TIME_profilefix_clean_cifar=${TIME_profilefix_clean_cifar:-02:00:00}; MEM_profilefix_clean_cifar=${MEM_profilefix_clean_cifar:-60G}; CPUS_profilefix_clean_cifar=${CPUS_profilefix_clean_cifar:-12}
+PARTITION_profilefix_clean_cifar=${PARTITION_profilefix_clean_cifar:-gpu1}; MAXPAR_profilefix_clean_cifar=${MAXPAR_profilefix_clean_cifar:-8}
+DEPENDS_profilefix_clean_cifar=""; REQUIRE_CLEAN_profilefix_clean_cifar=1
+TIME_profilefix_clean_imagenet=${TIME_profilefix_clean_imagenet:-04:00:00}; MEM_profilefix_clean_imagenet=${MEM_profilefix_clean_imagenet:-120G}; CPUS_profilefix_clean_imagenet=${CPUS_profilefix_clean_imagenet:-16}
+PARTITION_profilefix_clean_imagenet=${PARTITION_profilefix_clean_imagenet:-h200}; MAXPAR_profilefix_clean_imagenet=${MAXPAR_profilefix_clean_imagenet:-8}; STAGE_profilefix_clean_imagenet=${STAGE_profilefix_clean_imagenet-localscratch}
+DEPENDS_profilefix_clean_imagenet=""; REQUIRE_CLEAN_profilefix_clean_imagenet=1
+# stream_ablation (E14): 18 CIFAR seq lines (stream vs local refit target). [measured] profilefix seq 0.01-0.05 h.
+TIME_stream_ablation=${TIME_stream_ablation:-02:00:00}; MEM_stream_ablation=${MEM_stream_ablation:-60G}; CPUS_stream_ablation=${CPUS_stream_ablation:-12}
+PARTITION_stream_ablation=${PARTITION_stream_ablation:-gpu1}; MAXPAR_stream_ablation=${MAXPAR_stream_ablation:-8}
+DEPENDS_stream_ablation=""
+# minkeep_sweep_* (E6): min keep 0-0.4 on the pbn budget + --joint_kl_images 512. [measured] profilefix pbn: CIFAR
+# 0.01-0.05 h, ResNet-50 0.19 h; DeiT-T/S ~0.1 h, DeiT-B / ViT-B ~0.24 h (incl. a profile).
+TIME_minkeep_sweep_cifar=${TIME_minkeep_sweep_cifar:-02:00:00}; MEM_minkeep_sweep_cifar=${MEM_minkeep_sweep_cifar:-60G}; CPUS_minkeep_sweep_cifar=${CPUS_minkeep_sweep_cifar:-12}
+PARTITION_minkeep_sweep_cifar=${PARTITION_minkeep_sweep_cifar:-gpu1}; MAXPAR_minkeep_sweep_cifar=${MAXPAR_minkeep_sweep_cifar:-8}
+DEPENDS_minkeep_sweep_cifar=""
+TIME_minkeep_sweep_imagenet=${TIME_minkeep_sweep_imagenet:-04:00:00}; MEM_minkeep_sweep_imagenet=${MEM_minkeep_sweep_imagenet:-120G}; CPUS_minkeep_sweep_imagenet=${CPUS_minkeep_sweep_imagenet:-16}
+PARTITION_minkeep_sweep_imagenet=${PARTITION_minkeep_sweep_imagenet:-h200}; MAXPAR_minkeep_sweep_imagenet=${MAXPAR_minkeep_sweep_imagenet:-12}; STAGE_minkeep_sweep_imagenet=${STAGE_minkeep_sweep_imagenet-localscratch}
+DEPENDS_minkeep_sweep_imagenet=""
+# r18_imagenet (E7): tv_resnet18 ours pbn +- seq, then the selection-rule suite. [measured] R18 main 0.58 h (all
+# configs), seq main 0.35 h; R50 baselines 2.06 h / seq 2.65 h (R18 ~0.4x [estimated]); seeds 1-2 score caches missing.
+TIME_r18_imagenet=${TIME_r18_imagenet:-04:00:00}; MEM_r18_imagenet=${MEM_r18_imagenet:-120G}; CPUS_r18_imagenet=${CPUS_r18_imagenet:-16}
+PARTITION_r18_imagenet=${PARTITION_r18_imagenet:-h200}; MAXPAR_r18_imagenet=${MAXPAR_r18_imagenet:-6}; STAGE_r18_imagenet=${STAGE_r18_imagenet-localscratch}
+DEPENDS_r18_imagenet=""
+TIME_r18_imagenet_rules=${TIME_r18_imagenet_rules:-08:00:00}; MEM_r18_imagenet_rules=${MEM_r18_imagenet_rules:-120G}; CPUS_r18_imagenet_rules=${CPUS_r18_imagenet_rules:-16}
+PARTITION_r18_imagenet_rules=${PARTITION_r18_imagenet_rules:-h200}; MAXPAR_r18_imagenet_rules=${MAXPAR_r18_imagenet_rules:-6}; STAGE_r18_imagenet_rules=${STAGE_r18_imagenet_rules-localscratch}
+DEPENDS_r18_imagenet_rules="r18_imagenet"
+# latency (E8): --dump_kept reruns of seed-0 pbn rows (h200), then experiments/latency_bench.py on an H200 and an
+# A100-SXM4 (random weights, no data; torch.compile dominates: a few min per model [estimated]).
+TIME_latency_kept=${TIME_latency_kept:-02:00:00}; MEM_latency_kept=${MEM_latency_kept:-120G}; CPUS_latency_kept=${CPUS_latency_kept:-16}
+PARTITION_latency_kept=${PARTITION_latency_kept:-h200}; MAXPAR_latency_kept=${MAXPAR_latency_kept:-6}; STAGE_latency_kept=${STAGE_latency_kept-localscratch}
+DEPENDS_latency_kept=""
+TIME_latency_h200=${TIME_latency_h200:-01:00:00}; MEM_latency_h200=${MEM_latency_h200:-60G}; CPUS_latency_h200=${CPUS_latency_h200:-8}
+PARTITION_latency_h200=${PARTITION_latency_h200:-h200}; MAXPAR_latency_h200=${MAXPAR_latency_h200:-1}
+DEPENDS_latency_h200="latency_kept"
+TIME_latency_a100=${TIME_latency_a100:-01:00:00}; MEM_latency_a100=${MEM_latency_a100:-60G}; CPUS_latency_a100=${CPUS_latency_a100:-8}
+PARTITION_latency_a100=${PARTITION_latency_a100:-gpu1}; MAXPAR_latency_a100=${MAXPAR_latency_a100:-1}
+DEPENDS_latency_a100="latency_kept"

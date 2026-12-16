@@ -39,14 +39,27 @@ export PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TORCH_HOME" "$CMI_CACHE_DIR" 2>/dev/null || true
 case "$IMAGENET_STAGE" in
   tmpdir) export IMAGENET_STAGE_DIR="${TMPDIR:-/tmp}/cmi_imagenet_${SLURM_JOB_ID:-$$}" ;;
-  localscratch) export IMAGENET_STAGE_DIR="/localscratch/$USER/cmi_imagenet" ;;
+  # one directory per task: concurrent tasks on a node never write the same staged file, and it is removed at the end
+  localscratch) export IMAGENET_STAGE_DIR="/localscratch/$USER/cmi_imagenet_${SLURM_JOB_ID:-$$}" ;;
 esac
 
 echo "=== $(date -Is) job ${SLURM_ARRAY_JOB_ID:-?}_${SLURM_ARRAY_TASK_ID} (${SLURM_JOB_ID:-?}) on $(hostname) restart=${SLURM_RESTART_COUNT:-0}"
 echo "=== git $(git rev-parse HEAD 2>/dev/null) $(git status --porcelain 2>/dev/null | wc -l | tr -d ' ') dirty files"
+if [ "${REQUIRE_CLEAN:-0}" = 1 ]; then
+  # E4a: reruns must come from a clean (tagged) commit; results/ and logs/ may change, tracked code may not
+  DIRTY=$(git status --porcelain --untracked-files=no -- . ':(exclude)results' ':(exclude)logs' 2>&1)
+  if [ -n "$DIRTY" ]; then
+    echo "=== ERROR: REQUIRE_CLEAN=1 but tracked files differ from HEAD $(git rev-parse --short HEAD):"
+    echo "$DIRTY"
+    echo "=== refusing to run (commit / stash, tag, resubmit)"
+    exit 3
+  fi
+  echo "=== clean tree at $(git describe --tags --always --dirty 2>/dev/null)"
+fi
 echo "=== plan $PLAN line ${SLURM_ARRAY_TASK_ID}"
 echo "=== command: $PY $LINE"
 echo "=== CIFAR10_ROOT=${CIFAR10_ROOT:-unset} CIFAR100_ROOT=${CIFAR100_ROOT:-unset} IMAGENET_ROOT=$IMAGENET_ROOT TORCH_HOME=$TORCH_HOME CMI_CACHE_DIR=$CMI_CACHE_DIR"
+echo "=== partition ${SLURM_JOB_PARTITION:-?} IMAGENET_STAGE=${IMAGENET_STAGE:-none} ${IMAGENET_STAGE_DIR:-}"
 nvidia-smi 2>&1 || echo "(nvidia-smi unavailable)"
 
 PREEMPTED=0
@@ -78,7 +91,7 @@ while true; do
 done
 
 echo "=== $(date -Is) exit code $RC"
-if [ -n "${IMAGENET_STAGE_DIR:-}" ] && [ "$IMAGENET_STAGE" = tmpdir ]; then
+if [ -n "${IMAGENET_STAGE_DIR:-}" ] && { [ "$IMAGENET_STAGE" = tmpdir ] || [ "$IMAGENET_STAGE" = localscratch ]; }; then
   rm -rf "$IMAGENET_STAGE_DIR"
 fi
 if [ "$PREEMPTED" = 1 ]; then

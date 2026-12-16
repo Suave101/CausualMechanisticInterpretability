@@ -98,8 +98,12 @@ def budget_fix_tag(fix):
 def profile_ref_tag(st):
     """' [profile:bnrecal]' for runs with the unified profiler (suite config profile_ref), else ''.
     explore_results/REVIEW_FIX_PROFILER.md"""
-    ref = st.get("config", {}).get("profile_ref")
-    return f" [profile:{ref}]" if ref and ref != "teacher" else ""
+    cfg = st.get("config", {})
+    ref = cfg.get("profile_ref")
+    if not ref or ref == "teacher":
+        return ""
+    recal = cfg.get("profile_recal")  # [eval|train, n images] (--profile_recal_data/_images), absent = default
+    return f" [profile:{ref}" + (f" recal:{recal[0]}{recal[1]}" if recal else "") + "]"
 
 
 def is_fix_variant(cfg):
