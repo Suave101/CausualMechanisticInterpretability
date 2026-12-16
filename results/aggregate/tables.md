@@ -114,6 +114,8 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor] | 81.7 ± 0.1 [87] | 81.4 ± 0.1 [81] | 80.0 ± 0.0 [75] | 76.2 ± 0.3 [68] | 63.6 ± 1.7 [62] | 3 |  |
 | Act-variance + LSQ (budget) [floor] | 81.7 ± 0.0 [87] | 81.5 ± 0.0 [81] | 80.2 ± 0.0 [75] | 76.5 ± 0.3 [68] | 64.6 ± 0.8 [62] | 3 |  |
 | DVBP score + LSQ (budget) [floor] | 81.8 ± 0.0 [87] | 81.5 ± 0.0 [81] | 80.1 ± 0.0 [75] | 76.5 ± 0.2 [68] | 64.7 ± 0.8 [62] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 81.8 ± 0.0 [87] | 81.4 ± 0.0 [81] | 80.1 ± 0.1 [75] | 75.9 ± 0.3 [68] | 60.9 ± 2.7 [62] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] [min0.3] | 81.8 ± 0.0 [87] | 81.4 ± 0.1 [81] | 79.9 ± 0.1 [75] | 76.2 ± 0.1 [68] | 72.2 ± 0.2 [62] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 81.8 ± 0.0 [87] | 81.6 ± 0.0 [81] | 80.4 ± 0.1 [75] | 76.5 ± 0.3 [68] | 62.5 ± 1.7 [62] | 3 | 1 |
 | Causal + LSQ (global) + seq | 78.0 ± 0.1 [87] | 76.4 ± 0.1 [81] | 74.2 ± 0.2 [75] | 71.7 ± 0.2 [68] | 67.7 ± 0.2 [62] | 3 | 0.181 |
 | Top-score + LSQ (uniform) + seq | 78.3 ± 0.2 [87] | 76.1 ± 0.2 [81] | 73.2 ± 0.1 [75] | 69.6 ± 0.0 [68] | 65.0 ± 0.2 [62] | 3 | 0.00977 |
@@ -126,6 +128,8 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Taylor-FO + LSQ (global) + seq | 78.3 ± 0.1 [87] | 76.7 ± 0.1 [81] | 74.5 ± 0.2 [75] | 71.7 ± 0.2 [68] | 68.0 ± 0.2 [62] | 3 | 0.388 |
 | Random + LSQ (uniform) + seq | 79.1 ± 0.0 [87] | 76.6 ± 0.4 [81] | 72.7 ± 0.4 [75] | 67.7 ± 0.5 [68] | 60.2 ± 0.2 [62] | 3 | 0.00165 |
 | ID (QR) + LSQ (uniform) + seq | 79.2 ± 0.2 [87] | 77.3 ± 0.1 [81] | 74.9 ± 0.2 [75] | 71.7 ± 0.2 [68] | 66.9 ± 0.2 [62] | 3 | 0.181 |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 81.8 ± 0.0 [87] | 81.6 ± 0.1 [81] | 80.4 ± 0.0 [75] | 76.1 ± 0.5 [68] | 60.3 ± 2.7 [62] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] [min0.3] | 81.8 ± 0.0 [87] | 81.6 ± 0.1 [81] | 80.3 ± 0.0 [75] | 76.2 ± 0.1 [68] | 71.1 ± 0.2 [62] | 3 |  |
 
 ### Ablations (deit_b / ImageNet — units kept (%))
 
@@ -286,6 +290,8 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor] | 78.6 ± 0.1 [88] | 76.0 ± 0.2 [82] | 70.0 ± 0.4 [76] | 59.3 ± 2.5 [70] | 52.6 ± 3.6 [64] | 3 |  |
 | Act-variance + LSQ (budget) [floor] | 78.5 ± 0.0 [88] | 75.9 ± 0.0 [82] | 69.7 ± 0.6 [76] | 59.1 ± 1.8 [70] | 52.9 ± 3.2 [64] | 3 |  |
 | DVBP score + LSQ (budget) [floor] | 78.5 ± 0.0 [88] | 75.9 ± 0.1 [82] | 69.6 ± 0.6 [76] | 59.1 ± 2.0 [70] | 52.8 ± 3.3 [64] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 78.5 ± 0.1 [88] | 75.9 ± 0.2 [82] | 70.3 ± 0.4 [76] | 59.2 ± 1.2 [70] | 50.6 ± 2.9 [64] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] [min0.3] | 78.5 ± 0.1 [88] | 76.0 ± 0.2 [82] | 70.6 ± 0.4 [76] | 65.6 ± 1.5 [70] | 59.6 ± 0.8 [64] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 78.4 ± 0.1 [88] | 73.8 ± 0.4 [82] | 57.8 ± 2.5 [76] | 34.1 ± 5.9 [70] | 23.1 ± 7.5 [64] | 3 | 0.00165 |
 | Causal + LSQ (global) + seq | 74.5 ± 0.2 [88] | 71.8 ± 0.1 [82] | 68.0 ± 0.1 [76] | 61.8 ± 0.1 [70] | 52.3 ± 0.1 [64] | 3 | 1 |
 | Top-score + LSQ (uniform) + seq | 76.3 ± 0.1 [88] | 73.4 ± 0.2 [82] | 69.2 ± 0.4 [76] | 62.7 ± 0.2 [70] | 52.9 ± 0.1 [64] | 3 | 1 |
@@ -298,6 +304,8 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Taylor-FO + LSQ (global) + seq | 74.6 ± 0.1 [88] | 71.9 ± 0.0 [82] | 68.3 ± 0.1 [76] | 63.6 ± 0.4 [70] | 56.9 ± 0.6 [64] | 3 | 1 |
 | Random + LSQ (uniform) + seq | 75.4 ± 0.1 [88] | 70.4 ± 0.0 [82] | 62.8 ± 0.3 [76] | 52.5 ± 1.4 [70] | 37.8 ± 0.5 [64] | 3 | 0.00165 |
 | ID (QR) + LSQ (uniform) + seq | 77.2 ± 0.1 [88] | 75.1 ± 0.1 [82] | 71.6 ± 0.1 [76] | 66.8 ± 0.3 [70] | 58.6 ± 0.2 [64] | 3 | 0.479 |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 78.4 ± 0.1 [88] | 73.6 ± 0.2 [82] | 59.9 ± 0.9 [76] | 33.7 ± 5.3 [70] | 21.4 ± 4.9 [64] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] [min0.3] | 78.4 ± 0.1 [88] | 73.7 ± 0.3 [82] | 61.6 ± 0.8 [76] | 51.9 ± 2.1 [70] | 46.3 ± 2.2 [64] | 3 |  |
 
 ### Ablations (deit_s / ImageNet — units kept (%))
 
@@ -957,6 +965,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3] | 93.2 ± 0.3 [70] | 91.4 ± 0.6 [50] | 85.6 ± 0.6 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3] | 92.2 ± 0.3 [70] | 89.6 ± 0.1 [50] | 77.5 ± 1.2 [30] | 3 |  |
 | Causal + budget [floor+min0.3] | 90.0 ± 0.0 [70] | 82.4 ± 1.3 [50] | 51.3 ± 5.6 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 92.7 ± 0.2 [70] | 90.2 ± 1.4 [50] | 87.7 ± 0.2 [30] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 94.6 ± 0.0 [70] | 93.5 ± 0.5 [50] | 91.6 ± 0.2 [30] | 3 | 0.363 |
 | Causal + LSQ + budget (s=0.3) + seq | 94.4 ± 0.0 [70] | 93.6 ± 0.1 [50] | 90.4 ± 1.0 [30] | 3 | 0.363 |
 | Causal + LSQ + seq | 94.2 ± 0.1 [70] | 93.2 ± 0.1 [50] | 88.8 ± 0.5 [30] | 3 | 0.363 |
@@ -968,6 +977,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 94.4 ± 0.1 [70] | 93.5 ± 0.2 [50] | 90.1 ± 0.3 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 94.4 ± 0.1 [70] | 93.5 ± 0.2 [50] | 88.9 ± 0.7 [30] | 3 |  |
 | Causal + budget + seq [floor+min0.3] | 94.4 ± 0.1 [70] | 93.5 ± 0.1 [50] | 88.7 ± 0.6 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 94.6 ± 0.2 [70] | 93.2 ± 0.3 [50] | 91.6 ± 0.1 [30] | 3 |  |
 | L1-norm + LSQ (uniform) | 92.7 ± 0.3 [70] | 91.1 ± 0.1 [50] | 83.8 ± 1.1 [30] | 3 | 0.438 |
 | L1-norm + mask (uniform) | 91.8 ± 0.3 [70] | 88.3 ± 0.7 [50] | 74.3 ± 0.8 [30] | 3 | 0.363 |
 | L1-norm + LSQ (budget) | 92.7 ± 0.6 [70] | 90.5 ± 1.4 [50] | 86.5 ± 0.9 [30] | 3 | 0.363 |
@@ -1231,6 +1241,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3] | 60.4 ± 1.6 [70] | 44.8 ± 3.6 [50] | 11.4 ± 1.1 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3] | 53.4 ± 2.1 [70] | 31.4 ± 2.8 [50] | 6.6 ± 0.8 [30] | 3 |  |
 | Causal + budget [floor+min0.3] | 48.7 ± 1.4 [70] | 17.9 ± 2.7 [50] | 2.9 ± 0.1 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 58.0 ± 1.5 [70] | 39.7 ± 3.7 [50] | 12.4 ± 3.1 [30] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 68.4 ± 0.2 [70] | 62.9 ± 0.5 [50] | 44.1 ± 1.4 [30] | 3 | 0.363 |
 | Causal + LSQ + budget (s=0.3) + seq | 67.6 ± 1.2 [70] | 62.3 ± 1.3 [50] | 42.0 ± 1.4 [30] | 3 | 0.363 |
 | Causal + LSQ + seq | 63.4 ± 0.4 [70] | 51.4 ± 0.4 [50] | 34.7 ± 0.7 [30] | 3 | 0.363 |
@@ -1242,6 +1253,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 68.3 ± 0.3 [70] | 61.7 ± 0.8 [50] | 38.5 ± 0.3 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 67.8 ± 0.8 [70] | 60.0 ± 0.6 [50] | 34.6 ± 0.2 [30] | 3 |  |
 | Causal + budget + seq [floor+min0.3] | 68.1 ± 0.5 [70] | 58.8 ± 1.0 [50] | 33.9 ± 0.6 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 68.5 ± 0.6 [70] | 62.9 ± 0.3 [50] | 41.7 ± 2.4 [30] | 3 |  |
 | L1-norm + LSQ (uniform) | 48.7 ± 2.1 [70] | 26.0 ± 3.1 [50] | 8.5 ± 1.3 [30] | 3 | 0.363 |
 | L1-norm + mask (uniform) | 44.1 ± 2.4 [70] | 20.1 ± 0.9 [50] | 5.7 ± 0.7 [30] | 3 | 0.363 |
 | L1-norm + LSQ (budget) | 57.5 ± 2.6 [70] | 40.9 ± 2.1 [50] | 12.5 ± 0.7 [30] | 3 | 1 |
@@ -1476,6 +1488,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3] | 89.6 ± 0.8 [70] | 84.0 ± 1.7 [50] | 60.1 ± 3.6 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3] | 85.5 ± 1.2 [70] | 75.5 ± 0.3 [50] | 45.9 ± 0.9 [30] | 3 |  |
 | Causal + budget [floor+min0.3] | 84.0 ± 2.6 [70] | 63.6 ± 2.2 [50] | 29.8 ± 5.0 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 90.1 ± 1.0 [70] | 83.8 ± 2.0 [50] | 60.3 ± 8.5 [30] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 92.3 ± 0.2 [70] | 90.1 ± 0.2 [50] | 84.7 ± 0.2 [30] | 3 | 0.383 |
 | Causal + LSQ + budget (s=0.3) + seq | 92.0 ± 0.1 [70] | 89.6 ± 0.3 [50] | 83.2 ± 1.1 [30] | 3 | 0.383 |
 | Causal + LSQ + seq | 91.7 ± 0.2 [70] | 88.3 ± 0.4 [50] | 79.2 ± 0.8 [30] | 3 | 0.383 |
@@ -1487,6 +1500,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 92.4 ± 0.2 [70] | 90.1 ± 0.6 [50] | 80.8 ± 0.5 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 91.9 ± 0.4 [70] | 89.3 ± 0.4 [50] | 79.0 ± 1.0 [30] | 3 |  |
 | Causal + budget + seq [floor+min0.3] | 92.1 ± 0.1 [70] | 88.8 ± 0.4 [50] | 78.3 ± 0.6 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 93.0 ± 0.1 [70] | 90.5 ± 0.6 [50] | 83.4 ± 3.2 [30] | 3 |  |
 | L1-norm + LSQ (uniform) | 89.1 ± 1.1 [70] | 80.3 ± 1.8 [50] | 47.7 ± 2.3 [30] | 3 | 0.383 |
 | L1-norm + mask (uniform) | 88.1 ± 0.9 [70] | 73.4 ± 3.7 [50] | 37.4 ± 1.6 [30] | 3 | 0.383 |
 | L1-norm + LSQ (budget) | 88.1 ± 1.5 [70] | 80.3 ± 2.2 [50] | 56.8 ± 2.4 [30] | 3 | 0.383 |
@@ -1850,6 +1864,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3, DP] | 64.8 ± 0.2 [56] | 52.1 ± 0.8 [46] | 30.5 ± 0.4 [37] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3, DP] | 61.4 ± 0.3 [56] | 45.2 ± 0.2 [46] | 20.6 ± 0.6 [37] | 3 |  |
 | Causal + budget [floor+min0.3, DP] | 23.0 ± 1.3 [56] | 5.7 ± 0.9 [46] | 1.4 ± 0.1 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 66.2 ± 0.3 [56] | 53.2 ± 0.4 [46] | 32.2 ± 0.3 [37] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 50.7 ± 2.9 [56] | 30.5 ± 1.3 [46] | 14.0 ± 0.9 [37] | 3 | 0.262 |
 | Causal + LSQ + budget (s=0.3) + seq | 37.6 ± 2.9 [56] | 21.2 ± 1.3 [46] | 10.7 ± 0.2 [37] | 3 | 1 |
 | Causal + LSQ + seq | 52.6 ± 0.2 [56] | 35.7 ± 0.3 [46] | 21.5 ± 0.0 [37] | 3 | 0.262 |
@@ -1867,6 +1882,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3, DP] | 64.3 ± 0.3 [56] | 50.9 ± 0.1 [46] | 32.0 ± 0.0 [37] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3, DP] | 59.8 ± 0.9 [56] | 41.3 ± 0.6 [46] | 23.6 ± 0.3 [37] | 3 |  |
 | Causal + budget + seq [floor+min0.3, DP] | 59.2 ± 0.5 [56] | 39.3 ± 0.4 [46] | 22.4 ± 0.6 [37] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 66.5 ± 0.2 [56] | 52.2 ± 0.2 [46] | 31.6 ± 0.7 [37] | 3 |  |
 | L1-norm + LSQ (uniform) | 57.9 ± 0.2 [56] | 42.1 ± 0.1 [46] | 19.3 ± 0.1 [37] | 3 | 0.262 |
 | L1-norm + LSQ (budget) | 40.0 ± 3.5 [56] | 15.2 ± 3.2 [46] | 2.4 ± 0.4 [37] | 3 | 0.262 |
 | BN-|gamma| + LSQ (uniform) | 49.3 ± 0.1 [56] | 27.0 ± 0.2 [46] | 5.8 ± 0.1 [37] | 3 | 1 |
@@ -2036,6 +2052,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3] | 66.6 ± 0.2 [70] | 62.3 ± 0.7 [50] | 50.6 ± 1.0 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3] | 65.1 ± 0.4 [70] | 59.2 ± 0.4 [50] | 46.2 ± 1.3 [30] | 3 |  |
 | Causal + budget [floor+min0.3] | 57.9 ± 1.3 [70] | 38.1 ± 2.3 [50] | 12.1 ± 0.4 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 66.5 ± 0.6 [70] | 61.3 ± 0.9 [50] | 48.8 ± 2.9 [30] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 70.5 ± 0.4 [70] | 66.8 ± 0.4 [50] | 53.0 ± 0.7 [30] | 3 | 0.363 |
 | Causal + LSQ + budget (s=0.3) + seq | 69.8 ± 0.2 [70] | 66.0 ± 0.7 [50] | 49.6 ± 2.2 [30] | 3 | 0.977 |
 | Causal + LSQ + seq | 70.0 ± 0.2 [70] | 66.3 ± 0.4 [50] | 48.9 ± 2.7 [30] | 3 | 0.977 |
@@ -2047,6 +2064,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 70.8 ± 0.3 [70] | 67.2 ± 0.3 [50] | 53.0 ± 0.7 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 70.2 ± 0.4 [70] | 66.2 ± 0.5 [50] | 49.9 ± 2.4 [30] | 3 |  |
 | Causal + budget + seq [floor+min0.3] | 70.1 ± 0.2 [70] | 65.5 ± 0.5 [50] | 46.7 ± 2.7 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 70.8 ± 0.3 [70] | 66.7 ± 0.3 [50] | 53.0 ± 2.7 [30] | 3 |  |
 | L1-norm + LSQ (uniform) | 65.5 ± 0.6 [70] | 60.3 ± 0.9 [50] | 47.9 ± 1.8 [30] | 3 | 0.363 |
 | L1-norm + mask (uniform) | 63.5 ± 0.8 [70] | 51.0 ± 0.4 [50] | 24.1 ± 1.0 [30] | 3 | 0.363 |
 | L1-norm + LSQ (budget) | 66.0 ± 0.9 [70] | 61.7 ± 1.2 [50] | 50.3 ± 2.0 [30] | 3 | 1 |
@@ -2281,6 +2299,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) [floor+min0.3] | 91.8 ± 0.3 [70] | 90.8 ± 0.6 [50] | 87.0 ± 0.6 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) [floor+min0.3] | 91.2 ± 0.6 [70] | 89.2 ± 0.6 [50] | 84.7 ± 0.3 [30] | 3 |  |
 | Causal + budget [floor+min0.3] | 89.8 ± 0.5 [70] | 84.8 ± 0.8 [50] | 67.5 ± 2.6 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) [profile:bnrecal] | 92.1 ± 0.1 [70] | 91.2 ± 0.3 [50] | 87.3 ± 0.6 [30] | 3 |  |
 | Causal + LSQ + budget (s=1) + seq | 92.9 ± 0.0 [70] | 92.5 ± 0.2 [50] | 90.5 ± 0.2 [30] | 3 | 0.383 |
 | Causal + LSQ + budget (s=0.3) + seq | 92.9 ± 0.3 [70] | 91.9 ± 0.5 [50] | 89.7 ± 0.2 [30] | 3 | 0.383 |
 | Causal + LSQ + seq | 92.5 ± 0.1 [70] | 91.0 ± 0.2 [50] | 86.3 ± 0.1 [30] | 3 | 1 |
@@ -2292,6 +2311,7 @@ Zero-shot accuracy mean ± std (n seeds); FLOPs kept % in brackets. p: paired Wi
 | Causal + LSQ + budget (s=1) + seq [floor+min0.3] | 93.0 ± 0.1 [70] | 92.5 ± 0.1 [50] | 90.1 ± 0.2 [30] | 3 |  |
 | Causal + LSQ + budget (s=0.3) + seq [floor+min0.3] | 92.8 ± 0.5 [70] | 91.9 ± 0.5 [50] | 89.5 ± 0.0 [30] | 3 |  |
 | Causal + budget + seq [floor+min0.3] | 92.9 ± 0.3 [70] | 92.2 ± 0.3 [50] | 89.5 ± 0.2 [30] | 3 |  |
+| Causal + LSQ + budget (s=1) + seq [profile:bnrecal] | 93.3 ± 0.1 [70] | 92.7 ± 0.1 [50] | 90.8 ± 0.6 [30] | 3 |  |
 | L1-norm + LSQ (uniform) | 91.2 ± 0.3 [70] | 88.8 ± 0.4 [50] | 83.4 ± 0.4 [30] | 3 | 0.383 |
 | L1-norm + mask (uniform) | 89.5 ± 0.2 [70] | 81.5 ± 2.2 [50] | 61.9 ± 3.6 [30] | 3 | 0.383 |
 | L1-norm + LSQ (budget) | 91.8 ± 0.5 [70] | 91.2 ± 0.2 [50] | 87.4 ± 0.6 [30] | 3 | 0.527 |
@@ -2761,7 +2781,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c8192 | 48.60 ± 0.53 | 36 |
+| act_stats_c8192 | 48.68 ± 0.63 | 48 |
 | actvar+seq:budget | 0.00 ± 0.00 | 72 |
 | actvar+seq:eval | 94.38 ± 10.44 | 168 |
 | actvar+seq:recal | 0.00 ± 0.00 | 168 |
@@ -2772,16 +2792,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | actvar:recal | 0.00 ± 0.00 | 120 |
 | actvar:repair | 0.14 ± 0.08 | 120 |
 | actvar:select | 0.06 ± 0.06 | 120 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 94.67 ± 10.82 | 120 |
-| causal+seq:recal | 0.00 ± 0.00 | 120 |
-| causal+seq:repair | 114.81 ± 90.14 | 120 |
-| causal+seq:select | 0.14 ± 0.21 | 120 |
-| causal:budget | 122.99 ± 538.37 | 120 |
-| causal:eval | 94.77 ± 10.81 | 168 |
-| causal:recal | 0.00 ± 0.00 | 168 |
-| causal:repair | 3.62 ± 12.64 | 168 |
-| causal:select | 0.10 ± 0.16 | 168 |
+| causal+seq:budget | 13.07 ± 52.55 | 102 |
+| causal+seq:eval | 95.14 ± 10.90 | 150 |
+| causal+seq:recal | 0.00 ± 0.00 | 150 |
+| causal+seq:repair | 91.88 ± 92.77 | 150 |
+| causal+seq:select | 0.12 ± 0.20 | 150 |
+| causal+seq:seq | 38.94 ± 0.51 | 30 |
+| causal:budget | 107.35 ± 483.83 | 150 |
+| causal:eval | 95.21 ± 10.92 | 198 |
+| causal:recal | 0.00 ± 0.00 | 198 |
+| causal:repair | 3.09 ± 11.71 | 198 |
+| causal:select | 0.09 ± 0.15 | 198 |
 | dvbp+seq:budget | 0.00 ± 0.00 | 72 |
 | dvbp+seq:eval | 94.38 ± 10.39 | 96 |
 | dvbp+seq:recal | 0.00 ± 0.00 | 96 |
@@ -2792,7 +2813,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | dvbp:recal | 0.00 ± 0.00 | 96 |
 | dvbp:repair | 0.16 ± 0.07 | 96 |
 | dvbp:select | 0.24 ± 0.48 | 96 |
-| fingerprints | 5.08 ± 0.25 | 36 |
+| fingerprints | 5.03 ± 0.29 | 48 |
 | id+seq:eval | 94.77 ± 10.99 | 24 |
 | id+seq:recal | 0.00 ± 0.00 | 24 |
 | id+seq:repair | 39.16 ± 0.39 | 24 |
@@ -2822,8 +2843,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_id | 35.18 ± 7.17 | 3 |
 | score_l1 | 0.00 ± 0.00 | 3 |
 | score_taylor | 7.98 ± 0.15 | 3 |
-| scores_causal | 2247.20 ± 22.77 | 36 |
-| sensitivity_profile | 171.83 ± 2.07 | 6 |
+| scores_causal | 2247.59 ± 22.45 | 48 |
+| sensitivity_profile | 173.04 ± 2.03 | 18 |
 | taylor+seq:eval | 95.01 ± 10.70 | 24 |
 | taylor+seq:recal | 0.00 ± 0.00 | 24 |
 | taylor+seq:repair | 39.14 ± 0.39 | 24 |
@@ -2837,7 +2858,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c8192 | 16.65 ± 1.05 | 36 |
+| act_stats_c8192 | 16.54 ± 0.96 | 48 |
 | actvar+seq:budget | 0.00 ± 0.00 | 72 |
 | actvar+seq:eval | 42.91 ± 1.25 | 168 |
 | actvar+seq:recal | 0.00 ± 0.00 | 168 |
@@ -2848,16 +2869,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | actvar:recal | 0.00 ± 0.00 | 120 |
 | actvar:repair | 0.07 ± 0.04 | 120 |
 | actvar:select | 0.03 ± 0.05 | 120 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 43.84 ± 1.51 | 120 |
-| causal+seq:recal | 0.00 ± 0.00 | 120 |
-| causal+seq:repair | 39.28 ± 32.99 | 120 |
-| causal+seq:select | 0.09 ± 0.13 | 120 |
-| causal:budget | 22.25 ± 104.30 | 120 |
-| causal:eval | 42.72 ± 0.98 | 168 |
-| causal:recal | 0.00 ± 0.00 | 168 |
-| causal:repair | 1.56 ± 5.73 | 168 |
-| causal:select | 0.06 ± 0.11 | 168 |
+| causal+seq:budget | 3.67 ± 16.23 | 102 |
+| causal+seq:eval | 43.73 ± 1.45 | 150 |
+| causal+seq:recal | 0.00 ± 0.00 | 150 |
+| causal+seq:repair | 31.55 ± 33.35 | 150 |
+| causal+seq:select | 0.08 ± 0.12 | 150 |
+| causal+seq:seq | 11.85 ± 0.14 | 30 |
+| causal:budget | 20.31 ± 94.13 | 150 |
+| causal:eval | 42.83 ± 1.02 | 198 |
+| causal:recal | 0.00 ± 0.00 | 198 |
+| causal:repair | 1.42 ± 5.40 | 198 |
+| causal:select | 0.06 ± 0.10 | 198 |
 | dvbp+seq:budget | 0.00 ± 0.00 | 72 |
 | dvbp+seq:eval | 42.90 ± 1.08 | 96 |
 | dvbp+seq:recal | 0.00 ± 0.00 | 96 |
@@ -2868,7 +2890,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | dvbp:recal | 0.00 ± 0.00 | 96 |
 | dvbp:repair | 0.08 ± 0.04 | 96 |
 | dvbp:select | 0.12 ± 0.34 | 96 |
-| fingerprints | 4.81 ± 0.50 | 36 |
+| fingerprints | 4.76 ± 0.48 | 48 |
 | id+seq:eval | 43.13 ± 0.76 | 24 |
 | id+seq:recal | 0.00 ± 0.00 | 24 |
 | id+seq:repair | 12.02 ± 0.15 | 24 |
@@ -2898,8 +2920,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_id | 8.30 ± 5.17 | 3 |
 | score_l1 | 0.00 ± 0.00 | 3 |
 | score_taylor | 4.06 ± 0.10 | 3 |
-| scores_causal | 446.56 ± 1.08 | 36 |
-| sensitivity_profile | 57.36 ± 0.34 | 6 |
+| scores_causal | 446.59 ± 1.05 | 48 |
+| sensitivity_profile | 57.99 ± 0.70 | 16 |
 | taylor+seq:eval | 43.35 ± 1.14 | 24 |
 | taylor+seq:recal | 0.00 ± 0.00 | 24 |
 | taylor+seq:repair | 12.02 ± 0.15 | 24 |
@@ -3125,7 +3147,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 1.04 ± 0.06 | 27 |
+| act_stats_c2048 | 1.03 ± 0.06 | 33 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
 | actenergy+seq:eval | 1.01 ± 0.05 | 27 |
 | actenergy+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3156,16 +3178,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 0.83 ± 0.03 | 54 |
 | bn:repair | 0.02 ± 0.01 | 54 |
 | bn:select | 0.00 ± 0.00 | 54 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 1.05 ± 0.06 | 108 |
-| causal+seq:recal | 0.00 ± 0.00 | 108 |
-| causal+seq:repair | 4.16 ± 0.47 | 108 |
-| causal+seq:select | 0.05 ± 0.04 | 108 |
-| causal:budget | 6.09 ± 18.38 | 90 |
-| causal:eval | 1.08 ± 0.07 | 225 |
-| causal:recal | 0.87 ± 0.04 | 225 |
-| causal:repair | 0.10 ± 0.20 | 150 |
-| causal:select | 0.03 ± 0.04 | 150 |
+| causal+seq:budget | 0.22 ± 1.40 | 81 |
+| causal+seq:eval | 1.05 ± 0.05 | 117 |
+| causal+seq:recal | 0.00 ± 0.00 | 117 |
+| causal+seq:repair | 3.85 ± 1.17 | 117 |
+| causal+seq:select | 0.04 ± 0.04 | 117 |
+| causal+seq:seq | 3.88 ± 0.11 | 9 |
+| causal:budget | 5.81 ± 17.59 | 99 |
+| causal:eval | 1.08 ± 0.07 | 234 |
+| causal:recal | 0.87 ± 0.04 | 234 |
+| causal:repair | 0.09 ± 0.19 | 159 |
+| causal:select | 0.03 ± 0.03 | 159 |
 | causal:select_repair | 0.21 ± 0.12 | 75 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 1.02 ± 0.05 | 27 |
@@ -3183,7 +3206,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:repair | 4.04 ± 0.07 | 27 |
 | deepabstract+seq:select | 25.99 ± 41.78 | 27 |
 | deepabstract:total | 65.83 ± 37.31 | 15 |
-| fingerprints | 0.47 ± 0.04 | 15 |
+| fingerprints | 0.46 ± 0.03 | 21 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 1.02 ± 0.05 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3255,8 +3278,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.00 | 3 |
 | score_taylor | 1.14 ± 0.15 | 3 |
 | score_thinet | 0.19 ± 0.11 | 3 |
-| scores_causal | 18.20 ± 5.18 | 27 |
-| sensitivity_profile | 88.12 ± 33.44 | 21 |
+| scores_causal | 17.87 ± 4.72 | 33 |
+| sensitivity_profile | 72.69 ± 43.99 | 26 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 1.02 ± 0.06 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3282,7 +3305,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 1.87 ± 0.12 | 33 |
+| act_stats_c2048 | 2.04 ± 0.42 | 39 |
 | act_stats_c256 | 0.84 ± 0.01 | 3 |
 | act_stats_c8192 | 5.98 ± 0.08 | 3 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
@@ -3315,17 +3338,18 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 1.20 ± 0.07 | 54 |
 | bn:repair | 0.05 ± 0.02 | 54 |
 | bn:select | 0.00 ± 0.00 | 54 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 1.13 ± 0.09 | 108 |
-| causal+seq:recal | 0.00 ± 0.00 | 108 |
-| causal+seq:repair | 9.91 ± 0.92 | 108 |
-| causal+seq:select | 0.02 ± 0.03 | 108 |
-| causal:budget | 42.47 ± 88.52 | 369 |
-| causal:eval | 1.18 ± 0.06 | 504 |
+| causal+seq:budget | 2.07 ± 10.63 | 81 |
+| causal+seq:eval | 1.14 ± 0.10 | 117 |
+| causal+seq:recal | 0.00 ± 0.00 | 117 |
+| causal+seq:repair | 9.15 ± 2.77 | 117 |
+| causal+seq:select | 0.02 ± 0.03 | 117 |
+| causal+seq:seq | 9.76 ± 0.29 | 9 |
+| causal:budget | 41.90 ± 87.62 | 378 |
+| causal:eval | 1.18 ± 0.08 | 513 |
 | causal:finetune | 1647.87 ± 30.28 | 9 |
-| causal:recal | 1.23 ± 0.17 | 504 |
-| causal:repair | 0.09 ± 0.18 | 429 |
-| causal:select | 0.01 ± 0.02 | 429 |
+| causal:recal | 1.23 ± 0.17 | 513 |
+| causal:repair | 0.09 ± 0.18 | 438 |
+| causal:select | 0.01 ± 0.02 | 438 |
 | causal:select_repair | 0.15 ± 0.05 | 75 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 1.08 ± 0.04 | 27 |
@@ -3344,7 +3368,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:repair | 9.63 ± 0.10 | 27 |
 | deepabstract+seq:select | 3.66 ± 0.81 | 27 |
 | deepabstract:total | 14.72 ± 3.29 | 15 |
-| fingerprints | 0.51 ± 0.04 | 15 |
+| fingerprints | 0.51 ± 0.03 | 21 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 1.08 ± 0.03 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3418,8 +3442,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.03 ± 0.01 | 3 |
 | score_taylor | 1.62 ± 0.07 | 3 |
 | score_thinet | 0.09 ± 0.07 | 3 |
-| scores_causal | 4.68 ± 7.07 | 42 |
-| sensitivity_profile | 242.81 ± 89.42 | 84 |
+| scores_causal | 4.38 ± 6.65 | 48 |
+| sensitivity_profile | 230.14 ± 98.64 | 90 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 1.08 ± 0.02 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3446,7 +3470,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 1.84 ± 0.13 | 24 |
+| act_stats_c2048 | 1.92 ± 0.31 | 30 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
 | actenergy+seq:eval | 1.13 ± 0.05 | 27 |
 | actenergy+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3477,16 +3501,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 1.17 ± 0.03 | 54 |
 | bn:repair | 0.05 ± 0.03 | 54 |
 | bn:select | 0.00 ± 0.02 | 54 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 1.14 ± 0.10 | 108 |
-| causal+seq:recal | 0.00 ± 0.00 | 108 |
-| causal+seq:repair | 9.90 ± 0.85 | 108 |
-| causal+seq:select | 0.02 ± 0.02 | 108 |
-| causal:budget | 21.50 ± 64.88 | 90 |
-| causal:eval | 1.14 ± 0.07 | 135 |
-| causal:recal | 1.21 ± 0.03 | 135 |
-| causal:repair | 0.12 ± 0.31 | 135 |
-| causal:select | 0.01 ± 0.02 | 135 |
+| causal+seq:budget | 1.92 ± 9.87 | 81 |
+| causal+seq:eval | 1.14 ± 0.11 | 117 |
+| causal+seq:recal | 0.00 ± 0.00 | 117 |
+| causal+seq:repair | 9.14 ± 2.75 | 117 |
+| causal+seq:select | 0.02 ± 0.02 | 117 |
+| causal+seq:seq | 9.78 ± 0.29 | 9 |
+| causal:budget | 21.11 ± 62.28 | 99 |
+| causal:eval | 1.14 ± 0.10 | 144 |
+| causal:recal | 1.21 ± 0.03 | 144 |
+| causal:repair | 0.12 ± 0.30 | 144 |
+| causal:select | 0.01 ± 0.02 | 144 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 1.13 ± 0.05 | 27 |
 | chip+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3502,7 +3527,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:recal | 0.00 ± 0.00 | 27 |
 | deepabstract+seq:repair | 9.77 ± 0.13 | 27 |
 | deepabstract+seq:select | 4.37 ± 2.83 | 27 |
-| fingerprints | 0.49 ± 0.02 | 12 |
+| fingerprints | 0.49 ± 0.02 | 18 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 1.13 ± 0.06 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3574,8 +3599,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.00 | 3 |
 | score_taylor | 1.51 ± 0.05 | 3 |
 | score_thinet | 0.03 ± 0.02 | 3 |
-| scores_causal | 2.27 ± 0.03 | 24 |
-| sensitivity_profile | 210.81 ± 7.87 | 12 |
+| scores_causal | 2.27 ± 0.03 | 30 |
+| sensitivity_profile | 157.07 ± 78.47 | 18 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 1.13 ± 0.05 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3636,7 +3661,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 6.16 ± 0.43 | 36 |
+| act_stats_c2048 | 6.19 ± 0.41 | 42 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
 | actenergy+seq:eval | 35.15 ± 0.95 | 27 |
 | actenergy+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3667,16 +3692,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 3.78 ± 0.19 | 27 |
 | bn:repair | 0.11 ± 0.07 | 27 |
 | bn:select | 0.01 ± 0.03 | 27 |
-| causal+seq:budget | 0.00 ± 0.00 | 126 |
-| causal+seq:eval | 35.86 ± 1.24 | 162 |
-| causal+seq:recal | 0.00 ± 0.00 | 162 |
-| causal+seq:repair | 73.86 ± 2.74 | 162 |
-| causal+seq:select | 0.22 ± 0.17 | 162 |
-| causal:budget | 92.16 ± 333.87 | 126 |
-| causal:eval | 36.00 ± 1.01 | 162 |
-| causal:recal | 3.71 ± 0.28 | 162 |
-| causal:repair | 0.67 ± 1.52 | 162 |
-| causal:select | 0.21 ± 0.17 | 162 |
+| causal+seq:budget | 7.70 ± 51.29 | 135 |
+| causal+seq:eval | 35.86 ± 1.24 | 171 |
+| causal+seq:recal | 0.00 ± 0.00 | 171 |
+| causal+seq:repair | 69.98 ± 16.73 | 171 |
+| causal+seq:select | 0.20 ± 0.18 | 171 |
+| causal+seq:seq | 73.09 ± 0.42 | 9 |
+| causal:budget | 93.68 ± 325.26 | 135 |
+| causal:eval | 35.98 ± 1.01 | 171 |
+| causal:recal | 3.71 ± 0.28 | 171 |
+| causal:repair | 0.64 ± 1.48 | 171 |
+| causal:select | 0.19 ± 0.17 | 171 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 34.97 ± 0.56 | 27 |
 | chip+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3692,7 +3718,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:recal | 0.00 ± 0.00 | 27 |
 | deepabstract+seq:repair | 72.46 ± 0.54 | 27 |
 | deepabstract+seq:select | 46.34 ± 49.68 | 27 |
-| fingerprints | 4.07 ± 0.33 | 24 |
+| fingerprints | 4.09 ± 0.30 | 30 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 35.08 ± 0.92 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3764,8 +3790,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.01 | 3 |
 | score_taylor | 4.43 ± 0.17 | 3 |
 | score_thinet | 0.64 ± 0.30 | 3 |
-| scores_causal | 105.50 ± 0.39 | 36 |
-| sensitivity_profile | 1281.09 ± 56.23 | 12 |
+| scores_causal | 105.50 ± 0.39 | 42 |
+| sensitivity_profile | 967.15 ± 459.09 | 18 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 35.71 ± 0.94 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3791,7 +3817,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 0.94 ± 0.06 | 33 |
+| act_stats_c2048 | 0.95 ± 0.06 | 39 |
 | act_stats_c256 | 0.67 ± 0.02 | 3 |
 | act_stats_c8192 | 2.37 ± 0.04 | 3 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
@@ -3824,17 +3850,18 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 0.78 ± 0.06 | 54 |
 | bn:repair | 0.03 ± 0.03 | 54 |
 | bn:select | 0.00 ± 0.02 | 54 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 0.91 ± 0.06 | 108 |
-| causal+seq:recal | 0.00 ± 0.00 | 108 |
-| causal+seq:repair | 2.28 ± 0.49 | 108 |
-| causal+seq:select | 0.08 ± 0.07 | 108 |
-| causal:budget | 17.60 ± 37.11 | 369 |
-| causal:eval | 0.95 ± 0.07 | 504 |
+| causal+seq:budget | 0.39 ± 1.98 | 81 |
+| causal+seq:eval | 0.91 ± 0.06 | 117 |
+| causal+seq:recal | 0.00 ± 0.00 | 117 |
+| causal+seq:repair | 2.11 ± 0.76 | 117 |
+| causal+seq:select | 0.07 ± 0.07 | 117 |
+| causal+seq:seq | 2.04 ± 0.09 | 9 |
+| causal:budget | 17.26 ± 36.73 | 378 |
+| causal:eval | 0.95 ± 0.07 | 513 |
 | causal:finetune | 535.87 ± 4.49 | 9 |
-| causal:recal | 0.79 ± 0.12 | 504 |
-| causal:repair | 0.07 ± 0.14 | 429 |
-| causal:select | 0.04 ± 0.06 | 429 |
+| causal:recal | 0.79 ± 0.12 | 513 |
+| causal:repair | 0.07 ± 0.14 | 438 |
+| causal:select | 0.04 ± 0.06 | 438 |
 | causal:select_repair | 0.31 ± 0.23 | 75 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 0.86 ± 0.03 | 27 |
@@ -3853,7 +3880,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:repair | 2.13 ± 0.02 | 27 |
 | deepabstract+seq:select | 25.13 ± 8.18 | 27 |
 | deepabstract:total | 81.31 ± 47.29 | 15 |
-| fingerprints | 0.44 ± 0.03 | 15 |
+| fingerprints | 0.44 ± 0.02 | 21 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 0.85 ± 0.03 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3927,8 +3954,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.01 | 3 |
 | score_taylor | 1.04 ± 0.05 | 3 |
 | score_thinet | 0.21 ± 0.04 | 3 |
-| scores_causal | 9.20 ± 14.95 | 42 |
-| sensitivity_profile | 87.72 ± 16.71 | 84 |
+| scores_causal | 8.62 ± 14.05 | 48 |
+| sensitivity_profile | 82.49 ± 25.44 | 90 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 0.87 ± 0.06 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3955,7 +3982,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 
 | Stage | seconds | n |
 |---|---|---|
-| act_stats_c2048 | 0.91 ± 0.04 | 24 |
+| act_stats_c2048 | 0.91 ± 0.03 | 30 |
 | actenergy+seq:budget | 0.00 ± 0.00 | 18 |
 | actenergy+seq:eval | 0.88 ± 0.08 | 27 |
 | actenergy+seq:recal | 0.00 ± 0.00 | 27 |
@@ -3986,16 +4013,17 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | bn:recal | 0.77 ± 0.02 | 54 |
 | bn:repair | 0.03 ± 0.03 | 54 |
 | bn:select | 0.00 ± 0.02 | 54 |
-| causal+seq:budget | 0.00 ± 0.00 | 72 |
-| causal+seq:eval | 0.90 ± 0.08 | 108 |
-| causal+seq:recal | 0.00 ± 0.00 | 108 |
-| causal+seq:repair | 2.32 ± 0.49 | 108 |
-| causal+seq:select | 0.08 ± 0.08 | 108 |
-| causal:budget | 9.26 ± 27.99 | 90 |
-| causal:eval | 0.96 ± 0.10 | 135 |
-| causal:recal | 0.79 ± 0.06 | 135 |
-| causal:repair | 0.18 ± 0.29 | 135 |
-| causal:select | 0.06 ± 0.07 | 135 |
+| causal+seq:budget | 0.37 ± 1.91 | 81 |
+| causal+seq:eval | 0.90 ± 0.08 | 117 |
+| causal+seq:recal | 0.00 ± 0.00 | 117 |
+| causal+seq:repair | 2.14 ± 0.77 | 117 |
+| causal+seq:select | 0.07 ± 0.08 | 117 |
+| causal+seq:seq | 2.02 ± 0.02 | 9 |
+| causal:budget | 8.72 ± 26.76 | 99 |
+| causal:eval | 0.95 ± 0.10 | 144 |
+| causal:recal | 0.79 ± 0.06 | 144 |
+| causal:repair | 0.17 ± 0.28 | 144 |
+| causal:select | 0.06 ± 0.07 | 144 |
 | chip+seq:budget | 0.00 ± 0.00 | 18 |
 | chip+seq:eval | 0.87 ± 0.04 | 27 |
 | chip+seq:recal | 0.00 ± 0.00 | 27 |
@@ -4011,7 +4039,7 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | deepabstract+seq:recal | 0.00 ± 0.00 | 27 |
 | deepabstract+seq:repair | 2.13 ± 0.04 | 27 |
 | deepabstract+seq:select | 27.22 ± 7.61 | 27 |
-| fingerprints | 0.42 ± 0.03 | 12 |
+| fingerprints | 0.42 ± 0.02 | 18 |
 | fpgm+seq:budget | 0.00 ± 0.00 | 18 |
 | fpgm+seq:eval | 0.86 ± 0.03 | 27 |
 | fpgm+seq:recal | 0.00 ± 0.00 | 27 |
@@ -4083,8 +4111,8 @@ Paired tests vs **Causal + LSQ + budget (s=1)** (pairs = seeds × targets):
 | score_l1 | 0.02 ± 0.01 | 3 |
 | score_taylor | 0.89 ± 0.02 | 3 |
 | score_thinet | 0.21 ± 0.02 | 3 |
-| scores_causal | 4.62 ± 0.00 | 24 |
-| sensitivity_profile | 90.74 ± 5.88 | 12 |
+| scores_causal | 4.62 ± 0.00 | 30 |
+| sensitivity_profile | 63.53 ± 39.88 | 18 |
 | taylor+seq:budget | 0.00 ± 0.00 | 18 |
 | taylor+seq:eval | 0.87 ± 0.03 | 27 |
 | taylor+seq:recal | 0.00 ± 0.00 | 27 |
