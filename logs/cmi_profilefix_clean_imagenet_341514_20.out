@@ -1,0 +1,39 @@
+=== 2026-12-16T03:00:11-05:00 job 341514_20 (341648) on gpu09 restart=0
+=== git 5d4753a22c31860aa6c0420d893d5e994aeeb9aa 261 dirty files
+=== clean tree at campaign-w1
+=== plan hpc/plans/profilefix_clean_imagenet.txt line 20
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_b --dataset imagenet --seed 0 --suite vit --budget_metric mlp --targets 20 30 40 50 60 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours --profile_ref bnrecal --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --out_dir results/deit_b_imagenet_seed0/vit_mlp_seq_pbn_clean --sens_from results/deit_b_imagenet_seed0/vit_mlp_pbn_clean/suite.json --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_341648
+Wed Dec 16 03:00:12 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:BB:00.0 Off |                    0 |
+| N/A   40C    P0             78W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[     52s] deit_b_imagenet_seed0: teacher test acc 81.80% (deit_fb); 17563.8M MACs, 86.568M params, 12/24 prunable layers
+[     52s] --sens_from results/deit_b_imagenet_seed0/vit_mlp_pbn_clean/suite.json: not found, profiling as usual
+[     55s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c8192_refbnrecal (12 layers)...
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/deit_b_imagenet_seed0_deit_fb_p256_int_causal_cache_fp32.pt
+[    202s] Causal + LSQ + budget (s=1)                   20.0 -> acc 81.83 agr 97.95 | kept  84.0% FLOPs  87.3% params  86.9%
+[    253s] Causal + LSQ + budget (s=1)                   30.0 -> acc 81.51 agr 95.40 | kept  76.0% FLOPs  80.9% params  80.4%
+[    302s] Causal + LSQ + budget (s=1)                   40.0 -> acc 80.46 agr 91.84 | kept  68.0% FLOPs  74.6% params  73.8%
+[    349s] Causal + LSQ + budget (s=1)                   50.0 -> acc 76.54 agr 85.12 | kept  60.0% FLOPs  68.2% params  67.3%
+[    394s] Causal + LSQ + budget (s=1)                   60.0 -> acc 60.62 agr 65.08 | kept  52.0% FLOPs  61.9% params  60.7%
+[    395s] done; results in results/deit_b_imagenet_seed0/vit_mlp_seq_pbn_clean
+=== 2026-12-16T03:06:55-05:00 exit code 0
