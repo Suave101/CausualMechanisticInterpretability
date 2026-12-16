@@ -1,0 +1,70 @@
+=== 2026-12-16T03:24:11-05:00 job 341511_28 (341767) on gpu06 restart=0
+=== git 5d4753a22c31860aa6c0420d893d5e994aeeb9aa 510 dirty files
+=== plan hpc/plans/orderdep.txt line 28
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model vgg16 --dataset cifar10 --seed 2 --suite ablations --budget_metric flops --num_workers 11 --eval_batch_size 256 --ablations causal_weight reserve_share --out_dir results/vgg16_cifar10_seed2/ablations_flops_od_cwrs
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition gpu2 IMAGENET_STAGE=none 
+Wed Dec 16 03:24:11 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   34C    P0             46W /  250W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] vgg16_cifar10_seed2: teacher test acc 93.15% (d8a3011ebd47); 313.2M MACs, 14.724M params, 13/13 prunable layers
+[      3s] profiling layer sensitivity lsq_s0.3_w0.0_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/vgg16_cifar10_seed2_d8a3011ebd47_p256_int_causal_cache_fp32.pt
+[    103s] abl:causal_weight=0.0                         30.0 -> acc 91.29 agr 95.14 | kept  81.6% FLOPs  70.0% params  62.3%
+[    105s] abl:causal_weight=0.0                         50.0 -> acc 89.48 agr 92.56 | kept  62.7% FLOPs  50.0% params  22.8%
+[    107s] abl:causal_weight=0.0                         70.0 -> acc 83.94 agr 85.96 | kept  37.0% FLOPs  30.0% params  11.2%
+[    107s] profiling layer sensitivity lsq_s0.3_w0.25_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    209s] abl:causal_weight=0.25                        30.0 -> acc 91.27 agr 94.65 | kept  78.6% FLOPs  69.9% params  53.4%
+[    211s] abl:causal_weight=0.25                        50.0 -> acc 88.82 agr 91.83 | kept  69.8% FLOPs  50.0% params  42.2%
+[    214s] abl:causal_weight=0.25                        70.0 -> acc 84.65 agr 86.86 | kept  50.3% FLOPs  30.0% params  13.6%
+[    214s] profiling layer sensitivity lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    315s] abl:causal_weight=0.5                         30.0 -> acc 91.12 agr 94.52 | kept  89.8% FLOPs  70.0% params  78.5%
+[    317s] abl:causal_weight=0.5                         50.0 -> acc 87.37 agr 90.17 | kept  82.7% FLOPs  50.0% params  64.6%
+[    319s] abl:causal_weight=0.5                         70.0 -> acc 82.07 agr 84.00 | kept  57.4% FLOPs  30.0% params  15.2%
+[    319s] profiling layer sensitivity lsq_s0.3_w0.75_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    421s] abl:causal_weight=0.75                        30.0 -> acc 90.24 agr 93.52 | kept  88.3% FLOPs  70.0% params  78.5%
+[    424s] abl:causal_weight=0.75                        50.0 -> acc 90.09 agr 93.18 | kept  69.3% FLOPs  50.0% params  36.5%
+[    426s] abl:causal_weight=0.75                        70.0 -> acc 85.61 agr 87.85 | kept  41.8% FLOPs  29.9% params  12.1%
+[    426s] profiling layer sensitivity lsq_s0.3_w1.0_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    528s] abl:causal_weight=1.0                         30.0 -> acc 90.73 agr 94.27 | kept  89.5% FLOPs  70.0% params  76.8%
+[    530s] abl:causal_weight=1.0                         50.0 -> acc 89.53 agr 92.51 | kept  71.0% FLOPs  50.0% params  39.7%
+[    532s] abl:causal_weight=1.0                         70.0 -> acc 84.72 agr 86.78 | kept  52.6% FLOPs  30.0% params  13.7%
+[    532s] profiling layer sensitivity lsq_s0.0_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    636s] abl:reserve_share=0.0                         30.0 -> acc 91.41 agr 94.82 | kept  82.8% FLOPs  69.9% params  67.8%
+[    638s] abl:reserve_share=0.0                         50.0 -> acc 90.27 agr 93.07 | kept  60.3% FLOPs  49.9% params  22.3%
+[    640s] abl:reserve_share=0.0                         70.0 -> acc 81.77 agr 83.77 | kept  31.3% FLOPs  30.0% params   9.1%
+[    642s] abl:reserve_share=0.3                         30.0 -> acc 91.12 agr 94.52 | kept  89.8% FLOPs  70.0% params  78.5%
+[    644s] abl:reserve_share=0.3                         50.0 -> acc 87.37 agr 90.17 | kept  82.7% FLOPs  50.0% params  64.6%
+[    646s] abl:reserve_share=0.3                         70.0 -> acc 82.07 agr 84.00 | kept  57.4% FLOPs  30.0% params  15.2%
+[    646s] profiling layer sensitivity lsq_s0.5_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    748s] abl:reserve_share=0.5                         30.0 -> acc 91.69 agr 95.50 | kept  77.7% FLOPs  70.0% params  48.2%
+[    750s] abl:reserve_share=0.5                         50.0 -> acc 89.99 agr 93.25 | kept  70.4% FLOPs  49.9% params  35.4%
+[    752s] abl:reserve_share=0.5                         70.0 -> acc 84.92 agr 87.33 | kept  49.7% FLOPs  30.0% params  12.7%
+[    752s] profiling layer sensitivity lsq_s0.7_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    855s] abl:reserve_share=0.7                         30.0 -> acc 92.08 agr 95.75 | kept  81.8% FLOPs  70.0% params  59.7%
+[    858s] abl:reserve_share=0.7                         50.0 -> acc 91.12 agr 94.55 | kept  63.6% FLOPs  50.0% params  23.1%
+[    860s] abl:reserve_share=0.7                         70.0 -> acc 86.24 agr 88.65 | kept  52.7% FLOPs  29.9% params  13.6%
+[    860s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (13 layers)...
+[    954s] abl:reserve_share=1.0                         30.0 -> acc 91.79 agr 95.76 | kept  90.0% FLOPs  69.9% params  78.7%
+[    956s] abl:reserve_share=1.0                         50.0 -> acc 90.88 agr 94.20 | kept  67.8% FLOPs  50.0% params  34.3%
+[    958s] abl:reserve_share=1.0                         70.0 -> acc 86.70 agr 89.21 | kept  55.4% FLOPs  30.0% params  15.9%
+[    958s] done; results in results/vgg16_cifar10_seed2/ablations_flops_od_cwrs
+=== 2026-12-16T03:40:16-05:00 exit code 0
