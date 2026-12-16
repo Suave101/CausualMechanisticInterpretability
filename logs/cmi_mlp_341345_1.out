@@ -1,0 +1,110 @@
+=== 2026-12-15T22:06:12-05:00 job 341345_1 (341399) on gpu02 restart=0
+=== git 85d0e27a0e519c0af6da68352ca933aaf26a2535 127 dirty files
+=== plan hpc/plans/mlp.txt line 1
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+Tue Dec 15 22:06:13 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   27C    P0             58W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+[      1s] mlp3_uci_seed0: teacher test acc 96.39% (155d0ed157d0); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      1s] resuming: 54 results already in results/mlp3_uci_seed0/suite.json
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/mlp3_uci_seed0_155d0ed157d0_p256_causal_cache_fp32.pt
+[      1s] 320 units in 3 layers
+[      1s] done; results in results/mlp3_uci_seed0
+[      0s] mlp3_uci_seed0: teacher test acc 96.39% (155d0ed157d0); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 24 results already in results/mlp3_uci_seed0/main_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed0/main_flops
+[      0s] mlp3_uci_seed0: teacher test acc 96.39% (155d0ed157d0); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 246 results already in results/mlp3_uci_seed0/baselines_units/suite.json
+[      0s] done; results in results/mlp3_uci_seed0/baselines_units
+[      0s] mlp3_uci_seed0: teacher test acc 96.39% (155d0ed157d0); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 120 results already in results/mlp3_uci_seed0/baselines_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed0/baselines_flops
+[      0s] mlp3_uci_seed1: teacher test acc 96.94% (d23353d8dee8); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 54 results already in results/mlp3_uci_seed1/suite.json
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/mlp3_uci_seed1_d23353d8dee8_p256_causal_cache_fp32.pt
+[      0s] 320 units in 3 layers
+[      0s] done; results in results/mlp3_uci_seed1
+[      0s] mlp3_uci_seed1: teacher test acc 96.94% (d23353d8dee8); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 24 results already in results/mlp3_uci_seed1/main_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed1/main_flops
+[      0s] mlp3_uci_seed1: teacher test acc 96.94% (d23353d8dee8); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 246 results already in results/mlp3_uci_seed1/baselines_units/suite.json
+[      0s] done; results in results/mlp3_uci_seed1/baselines_units
+[      0s] mlp3_uci_seed1: teacher test acc 96.94% (d23353d8dee8); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 120 results already in results/mlp3_uci_seed1/baselines_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed1/baselines_flops
+[      0s] mlp3_uci_seed2: teacher test acc 96.94% (4f671e2feb57); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 54 results already in results/mlp3_uci_seed2/suite.json
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/mlp3_uci_seed2_4f671e2feb57_p256_causal_cache_fp32.pt
+[      0s] 320 units in 3 layers
+[      0s] done; results in results/mlp3_uci_seed2
+[      0s] mlp3_uci_seed2: teacher test acc 96.94% (4f671e2feb57); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 24 results already in results/mlp3_uci_seed2/main_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed2/main_flops
+[      0s] mlp3_uci_seed2: teacher test acc 96.94% (4f671e2feb57); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 246 results already in results/mlp3_uci_seed2/baselines_units/suite.json
+[      0s] done; results in results/mlp3_uci_seed2/baselines_units
+[      0s] mlp3_uci_seed2: teacher test acc 96.94% (4f671e2feb57); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 120 results already in results/mlp3_uci_seed2/baselines_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed2/baselines_flops
+[      0s] mlp3_uci_seed3: teacher test acc 95.83% (79cf03ea5279); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 54 results already in results/mlp3_uci_seed3/suite.json
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/mlp3_uci_seed3_79cf03ea5279_p256_causal_cache_fp32.pt
+[      0s] 320 units in 3 layers
+[      0s] done; results in results/mlp3_uci_seed3
+[      0s] mlp3_uci_seed3: teacher test acc 95.83% (79cf03ea5279); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 24 results already in results/mlp3_uci_seed3/main_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed3/main_flops
+[      0s] mlp3_uci_seed3: teacher test acc 95.83% (79cf03ea5279); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 246 results already in results/mlp3_uci_seed3/baselines_units/suite.json
+[      0s] done; results in results/mlp3_uci_seed3/baselines_units
+[      0s] mlp3_uci_seed3: teacher test acc 95.83% (79cf03ea5279); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 120 results already in results/mlp3_uci_seed3/baselines_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed3/baselines_flops
+[      0s] mlp3_uci_seed4: teacher test acc 97.50% (cd3311aad4cb); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 54 results already in results/mlp3_uci_seed4/suite.json
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/mlp3_uci_seed4_cd3311aad4cb_p256_causal_cache_fp32.pt
+[      0s] 320 units in 3 layers
+[      0s] done; results in results/mlp3_uci_seed4
+[      0s] mlp3_uci_seed4: teacher test acc 97.50% (cd3311aad4cb); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 24 results already in results/mlp3_uci_seed4/main_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed4/main_flops
+[      0s] mlp3_uci_seed4: teacher test acc 97.50% (cd3311aad4cb); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 246 results already in results/mlp3_uci_seed4/baselines_units/suite.json
+[      0s] done; results in results/mlp3_uci_seed4/baselines_units
+[      0s] mlp3_uci_seed4: teacher test acc 97.50% (cd3311aad4cb); 0.0M MACs, 0.034M params, 3/3 prunable layers
+[      0s] resuming: 120 results already in results/mlp3_uci_seed4/baselines_flops/suite.json
+[      0s] done; results in results/mlp3_uci_seed4/baselines_flops
+# UCI digits MLPs: zero-shot test accuracy (%), mean +- std over teacher seeds
+
+## mlp3 (n=5 seeds, teacher 96.7 +- 0.6%)
+
+| Method | 5% | 10% | 20% | 30% | 50% | 80% |
+|---|---|---|---|---|---|---|
+| DeepAbstract | 24.9 +- 1.5 | 38.2 +- 8.3 | 66.7 +- 4.4 | 81.0 +- 4.8 | 91.7 +- 1.8 | 96.4 +- 0.9 |
+| Causal (fold) | 10.7 +- 1.4 | 22.2 +- 10.2 | 60.9 +- 6.7 | 77.2 +- 6.2 | 91.8 +- 1.9 | 96.3 +- 0.8 |
+| Causal + budget | 10.7 +- 1.4 | 26.8 +- 9.2 | 59.4 +- 11.7 | 83.5 +- 2.7 | 92.2 +- 2.0 | 96.6 +- 0.7 |
+| Causal + LSQ | 32.2 +- 2.7 | 79.7 +- 5.7 | 94.3 +- 0.9 | 95.8 +- 0.3 | 96.4 +- 0.6 | 96.6 +- 0.7 |
+| Causal + LSQ + budget (s=0.3) | 32.2 +- 2.7 | 78.9 +- 6.4 | 95.1 +- 1.3 | 95.7 +- 0.8 | 96.6 +- 0.7 | 96.6 +- 0.7 |
+| Causal + LSQ + budget (s=1) | 42.4 +- 5.8 | 84.9 +- 0.9 | 94.4 +- 1.0 | 95.6 +- 0.6 | 96.3 +- 0.5 | 96.7 +- 0.6 |
+| Top-score + LSQ (uniform) | 42.4 +- 5.8 | 82.8 +- 4.3 | 94.6 +- 0.8 | 95.3 +- 0.5 | 96.4 +- 0.5 | 96.5 +- 0.8 |
+
+=== 2026-12-15T22:06:26-05:00 exit code 0
