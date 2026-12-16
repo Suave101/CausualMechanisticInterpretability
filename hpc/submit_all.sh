@@ -3,6 +3,7 @@
 #
 #   hpc/submit_all.sh --dry-run                 # print every sbatch command, submit nothing
 #   hpc/submit_all.sh                           # all phases; suites wait for the teachers (afterok)
+#   (a phase is required; --all submits every default phase in PHASES)
 #   hpc/submit_all.sh --phase teachers          # a single phase (repeatable: --phase main --phase baselines)
 #   hpc/submit_all.sh --phase main --after 12345   # make a phase wait for an existing job (afterok)
 #   hpc/submit_all.sh --phase main --lines 1-3  # only these plan lines (array range syntax)
@@ -19,6 +20,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=hpc/config.sh
 source "$HERE/config.sh"
 DRY=0
+ALL=0
 SELECTED=()
 AFTER=""
 LINE_RANGE=""   # not LINES: bash overwrites $LINES with the terminal height
@@ -28,12 +30,22 @@ while [ $# -gt 0 ]; do
     --phase) SELECTED+=("$2"); shift ;;
     --after) AFTER="$2"; shift ;;
     --lines) LINE_RANGE="$2"; shift ;;
+    --all) ALL=1 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
   shift
 done
-[ ${#SELECTED[@]} -eq 0 ] && read -r -a SELECTED <<< "$PHASES"
+if [ ${#SELECTED[@]} -eq 0 ]; then
+  # Guard: with no --phase this used to resubmit every default phase (teachers, main, baselines, ...).
+  # That silently reran finished work on 2026-12-15 (logs/cmi_*_3413xx). Require an explicit choice.
+  if [ "${ALL:-0}" != 1 ]; then
+    echo "No --phase given. Pass one or more --phase NAME (see explore_results/CAMPAIGN_WINTER.md)," >&2
+    echo "or --all to submit every default phase in PHASES: $PHASES" >&2
+    exit 2
+  fi
+  read -r -a SELECTED <<< "$PHASES"
+fi
 
 cd "$PROJECT_DIR" 2>/dev/null || { [ "$DRY" = 1 ] && cd "$HERE/.."; } || { echo "PROJECT_DIR $PROJECT_DIR not found" >&2; exit 1; }
 mkdir -p logs
