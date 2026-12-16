@@ -1911,12 +1911,12 @@
   "sens_lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048": 202.45383858680725,
   "sens_lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 217.7503366470337,
   "sens_sqrt_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 216.55112528800964,
-  "total_eval_teacher": 0.9525818824768066,
+  "total_eval_teacher": 0.9545047283172607,
   "total_scores_causal": 2.2957537174224854
  },
  "residual_policy": "coupled residual-stream layers never sliced; not pruned (block-internal only)",
  "teacher_latency_ms": {
-  "1": 6.2127066776156425,
-  "64": 6.433381699025631
+  "1": 6.16311002522707,
+  "64": 6.37414213269949
  }
 }

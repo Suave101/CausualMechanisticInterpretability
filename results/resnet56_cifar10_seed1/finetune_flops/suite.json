@@ -915,7 +915,7 @@
   "scores_causal_p256": 2.2724852561950684,
   "act_stats_c2048": 1.8495538234710693,
   "sens_lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048": 202.6649887561798,
-  "total_eval_teacher": 0.9245679378509521,
+  "total_eval_teacher": 0.9956340789794922,
   "total_scores_causal": 0.025868892669677734
  },
  "residual_policy": "coupled residual-stream layers never sliced; not pruned (block-internal only)"

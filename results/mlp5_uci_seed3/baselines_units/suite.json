@@ -7319,7 +7319,7 @@
   "score_actenergy": 0.0004684925079345703,
   "score_id": 0.3080461025238037,
   "score_thinet": 0.011397600173950195,
-  "total_eval_teacher": 0.015592575073242188,
+  "total_eval_teacher": 0.015992403030395508,
   "total_scores_causal": 0.004885673522949219
  },
  "residual_policy": "coupled residual-stream layers never sliced; masked, FLOPs counted in flops_pct"

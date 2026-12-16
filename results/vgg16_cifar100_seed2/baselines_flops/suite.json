@@ -4831,7 +4831,7 @@
   "score_actenergy": 0.001306295394897461,
   "score_id": 2.0099191665649414,
   "score_thinet": 0.2064659595489502,
-  "total_eval_teacher": 0.8353674411773682,
+  "total_eval_teacher": 0.8595097064971924,
   "total_scores_causal": 4.621692895889282
  },
  "residual_policy": "coupled residual-stream layers never sliced; not pruned (block-internal only)"

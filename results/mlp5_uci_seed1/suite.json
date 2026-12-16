@@ -1749,8 +1749,8 @@
   "act_stats_c2048": 0.07202863693237305,
   "sens_lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 0.4351167678833008,
   "sens_lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048": 0.2697455883026123,
-  "total_eval_teacher": 0.015607118606567383,
-  "total_scores_causal": 0.9385087490081787
+  "total_eval_teacher": 0.016998291015625,
+  "total_scores_causal": 0.008524417877197266
  },
  "residual_policy": "coupled residual-stream layers never sliced; masked, FLOPs counted in flops_pct"
 }

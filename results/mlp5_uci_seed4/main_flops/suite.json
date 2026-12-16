@@ -957,7 +957,7 @@
   "sens_lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048": 0.3873000144958496,
   "sens_lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 0.4369983673095703,
   "sens_sqrt_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 1.0128893852233887,
-  "total_eval_teacher": 0.01546335220336914,
+  "total_eval_teacher": 0.01623058319091797,
   "total_scores_causal": 0.9271702766418457
  },
  "residual_policy": "coupled residual-stream layers never sliced; not pruned (block-internal only)"

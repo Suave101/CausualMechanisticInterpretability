@@ -2106,12 +2106,12 @@
   "sens_lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048": 1206.0036244392395,
   "sens_lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 1228.3065855503082,
   "sens_sqrt_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048": 1232.5204741954803,
-  "total_eval_teacher": 37.82879066467285,
+  "total_eval_teacher": 36.96437740325928,
   "total_scores_causal": 106.04854702949524
  },
  "residual_policy": "coupled residual-stream layers never sliced; not pruned (block-internal only)",
  "teacher_latency_ms": {
-  "1": 5.775642581284046,
-  "64": 25.241700932383537
+  "1": 5.804006010293961,
+  "64": 24.101249873638153
  }
 }
