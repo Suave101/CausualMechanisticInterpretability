@@ -1,0 +1,60 @@
+{
+ "model": "resnet56",
+ "dataset": "cifar10",
+ "kept": "results/resnet56_cifar10_seed0/main_flops_pbn_lat/kept.json",
+ "device": "NVIDIA RTX A1000",
+ "torch": "2.14.0+cu130",
+ "rows": {
+  "teacher": {
+   "fp16|compile_off|b1": {
+    "ms": 2.907859001425095,
+    "img_s": 343.89562888362747,
+    "speedup": 1.0
+   },
+   "fp16|compile_on|b1": {
+    "ms": 1.5151114930631593,
+    "img_s": 660.0174340822017,
+    "speedup": 1.0
+   }
+  },
+  "Causal + LSQ + budget (s=1)|30": {
+   "params": 701652,
+   "fp16|compile_off|b1": {
+    "ms": 4.418754993821494,
+    "img_s": 226.30808935961505,
+    "speedup": 0.6580720147396714
+   },
+   "fp16|compile_on|b1": {
+    "ms": 1.98663049377501,
+    "img_s": 503.3648698806553,
+    "speedup": 0.7626538995604226
+   }
+  },
+  "Causal + LSQ + budget (s=1)|50": {
+   "params": 534204,
+   "fp16|compile_off|b1": {
+    "ms": 4.583413989166729,
+    "img_s": 218.17797876508234,
+    "speedup": 0.6344307994647779
+   },
+   "fp16|compile_on|b1": {
+    "ms": 1.9574140023905784,
+    "img_s": 510.87812735512557,
+    "speedup": 0.7740373223103352
+   }
+  },
+  "Causal + LSQ + budget (s=1)|70": {
+   "params": 322496,
+   "fp16|compile_off|b1": {
+    "ms": 4.181142503512092,
+    "img_s": 239.16907858558187,
+    "speedup": 0.6954699580276301
+   },
+   "fp16|compile_on|b1": {
+    "ms": 1.9117524934699759,
+    "img_s": 523.0802645299152,
+    "speedup": 0.7925249205837922
+   }
+  }
+ }
+}

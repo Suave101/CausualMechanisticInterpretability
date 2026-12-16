@@ -11,7 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHASE1 = ["cifarfloor", "rules_pbn", "pbn_recal_variants", "pbn_recal_variants_seq", "orderdep", "seeds_extra_r50",
           "seeds_extra_r50_dep", "seeds_extra_teachers", "seeds_extra_cifar", "seeds_extra_cifar_dep",
           "profilefix_clean_cifar", "profilefix_clean_imagenet", "stream_ablation", "minkeep_sweep_cifar",
-          "minkeep_sweep_imagenet", "r18_imagenet", "r18_imagenet_rules", "latency_kept", "latency_h200", "latency_a100", "rules_pbn_cifar"]
+          "minkeep_sweep_imagenet", "r18_imagenet", "r18_imagenet_rules", "latency_kept", "latency_h200", "latency_a100", "rules_pbn_cifar",
+          "latency_v2_h200", "latency_v2_a100"]
 RT2048 = " --profile_recal_data train --profile_recal_images 2048"
 # day-1 phases, finished and pushed (explore_results/RESULTS_CAMPAIGN_DAY1.md): later phases may read their outputs
 DAY1 = ["cifarfloor", "pbn_recal_variants", "pbn_recal_variants_seq", "orderdep", "stream_ablation",

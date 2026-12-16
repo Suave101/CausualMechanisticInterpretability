@@ -265,3 +265,11 @@ DEPENDS_latency_h200="latency_kept"
 TIME_latency_a100=${TIME_latency_a100:-01:00:00}; MEM_latency_a100=${MEM_latency_a100:-60G}; CPUS_latency_a100=${CPUS_latency_a100:-8}
 PARTITION_latency_a100=${PARTITION_latency_a100:-gpu1}; MAXPAR_latency_a100=${MAXPAR_latency_a100:-1}
 DEPENDS_latency_a100="latency_kept"
+# latency_v2 (explore_results/LATENCY_V2.md): fair re-timing of the latency_kept kept.json files, same partitions and
+# limits as latency_h200 / latency_a100; writes results/latency/v2_<gpu>_*.json (v1 outputs untouched)
+TIME_latency_v2_h200=${TIME_latency_v2_h200:-01:00:00}; MEM_latency_v2_h200=${MEM_latency_v2_h200:-60G}; CPUS_latency_v2_h200=${CPUS_latency_v2_h200:-8}
+PARTITION_latency_v2_h200=${PARTITION_latency_v2_h200:-h200}; MAXPAR_latency_v2_h200=${MAXPAR_latency_v2_h200:-1}
+DEPENDS_latency_v2_h200="latency_kept"
+TIME_latency_v2_a100=${TIME_latency_v2_a100:-01:00:00}; MEM_latency_v2_a100=${MEM_latency_v2_a100:-60G}; CPUS_latency_v2_a100=${CPUS_latency_v2_a100:-8}
+PARTITION_latency_v2_a100=${PARTITION_latency_v2_a100:-gpu1}; MAXPAR_latency_v2_a100=${MAXPAR_latency_v2_a100:-1}
+DEPENDS_latency_v2_a100="latency_kept"

@@ -67,7 +67,11 @@ def check(phases, results="results", allow_existing=False):
                 if results and os.path.exists(os.path.join(ROOT, results, os.path.relpath(out, "results"), "suite.json")):
                     (warnings if allow_existing else errors).append(f"{where}: {out}/suite.json already exists")
             elif script.endswith("latency_bench.py"):  # output = --out JSON; input = a suite out_dir's kept.json
-                kv = dict(zip(rest[::2], rest[1::2]))
+                # flag -> following token (multi-value flags such as --batch_sizes 1 256 / --pad 1 8 break pairing)
+                kv = {t: rest[i + 1] for i, t in enumerate(rest[:-1]) if t.startswith("--")}
+                if "--out" not in kv or "--kept" not in kv:
+                    errors.append(f"{where}: latency_bench line without --out / --kept: {line}")
+                    continue
                 out = os.path.normpath(kv["--out"])
                 srcs.append((where, os.path.normpath(kv["--kept"])))
                 if results and os.path.exists(os.path.join(ROOT, results, os.path.relpath(out, "results"))):

@@ -420,6 +420,17 @@ def plans():
             P[f"latency_{gpu}"].append(f"experiments/latency_bench.py --model {m} --dataset {ds} "
                                        f"--kept {tag}/{src}_lat/kept.json --batch_sizes 1 256 --dtypes fp16 "
                                        f"--compile off on --out results/latency/{gpu}_{m}_{ds}_seed0.json")
+    # latency_v2 (explore_results/LATENCY_V2.md): the same kept.json files re-timed with the fair bench (sliced models'
+    # plain forward vs the plain teacher, exact and multiple-of-8 widths, warmup 50 / 200 iters x 5 rounds, no dynamo
+    # recompile-limit fallback); new output files, so the v1 results above stay untouched.
+    P["latency_v2_h200"], P["latency_v2_a100"] = [], []
+    for m, ds, sname, metric, t, src in LAT:
+        tag = f"results/{m}_{ds}_seed0"
+        for gpu in ("h200", "a100"):
+            P[f"latency_v2_{gpu}"].append(f"experiments/latency_bench.py --model {m} --dataset {ds} "
+                                          f"--kept {tag}/{src}_lat/kept.json --batch_sizes 1 256 --dtypes fp16 "
+                                          f"--compile off on --pad 1 8 --warmup 50 --iters 200 --repeats 5 "
+                                          f"--timing_path auto --out results/latency/v2_{gpu}_{m}_{ds}_seed0.json")
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P

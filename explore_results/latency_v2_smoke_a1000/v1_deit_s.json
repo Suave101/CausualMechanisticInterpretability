@@ -1,0 +1,86 @@
+{
+ "model": "deit_s",
+ "dataset": "imagenet",
+ "kept": "results/deit_s_imagenet_seed0/vit_mlp_pbn_lat/kept.json",
+ "device": "NVIDIA RTX A1000",
+ "torch": "2.14.0+cu130",
+ "rows": {
+  "teacher": {
+   "fp16|compile_off|b1": {
+    "ms": 2.5589105061953887,
+    "img_s": 390.79131434213735,
+    "speedup": 1.0
+   },
+   "fp16|compile_on|b1": {
+    "ms": 2.8666209982475266,
+    "img_s": 348.84276666198207,
+    "speedup": 1.0
+   }
+  },
+  "Causal + LSQ + budget (s=1)|20": {
+   "params": 19215361,
+   "fp16|compile_off|b1": {
+    "ms": 3.198483493179083,
+    "img_s": 312.64816658661744,
+    "speedup": 0.8000386782212214
+   },
+   "fp16|compile_on|b1": {
+    "ms": 3.217571502318606,
+    "img_s": 310.79340405625567,
+    "speedup": 0.8909268981844904
+   }
+  },
+  "Causal + LSQ + budget (s=1)|30": {
+   "params": 17798094,
+   "fp16|compile_off|b1": {
+    "ms": 3.2535215141251683,
+    "img_s": 307.3592707650767,
+    "speedup": 0.786504867137308
+   },
+   "fp16|compile_on|b1": {
+    "ms": 3.0712580046383664,
+    "img_s": 325.59947698622204,
+    "speedup": 0.9333702977471163
+   }
+  },
+  "Causal + LSQ + budget (s=1)|40": {
+   "params": 16380827,
+   "fp16|compile_off|b1": {
+    "ms": 7.709902492933907,
+    "img_s": 129.703326457954,
+    "speedup": 0.3318992047617489
+   },
+   "fp16|compile_on|b1": {
+    "ms": 2.589021998574026,
+    "img_s": 386.24623527755926,
+    "speedup": 1.107221568540706
+   }
+  },
+  "Causal + LSQ + budget (s=1)|50": {
+   "params": 14963560,
+   "fp16|compile_off|b1": {
+    "ms": 3.22271601180546,
+    "img_s": 310.2972760667704,
+    "speedup": 0.7940229597710696
+   },
+   "fp16|compile_on|b1": {
+    "ms": 2.5657174992375076,
+    "img_s": 389.75452297347033,
+    "speedup": 1.117278499717698
+   }
+  },
+  "Causal + LSQ + budget (s=1)|60": {
+   "params": 13545524,
+   "fp16|compile_off|b1": {
+    "ms": 3.201942003215663,
+    "img_s": 312.31046627194206,
+    "speedup": 0.7991745333380532
+   },
+   "fp16|compile_on|b1": {
+    "ms": 6.7529630032368,
+    "img_s": 148.08314506101758,
+    "speedup": 0.42449825311844747
+   }
+  }
+ }
+}
