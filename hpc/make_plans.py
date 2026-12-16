@@ -7,6 +7,7 @@ A1000 queue experiments/jobs_plan_local.tsv (name<TAB>args, Windows paths). Edit
 and commit the regenerated files. Plan lines never contain quotes or spaces inside arguments.
 """
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEEDS = [0, 1, 2]
@@ -224,6 +225,180 @@ def plans():
             P["cifarfloor"].append(seq_line(m, ds, s, "main", f"main_flops{sq}_fixB",
                                             f" --latency{FIX_MAIN}{R50_FIX_VARIANTS['fixB']}{SEQ if seq_on else ''}",
                                             "main_flops"))
+    # --- winter campaign, Phase 1 (explore_results/CAMPAIGN_WINTER.md) ---------------------------------------------
+    # rules_pbn: the ResNet-50 selection-rule comparison of the paper (Table tab:r50sel: 13 rules without the refit, 14
+    # with it, DeepAbstract only with it) with the unified profiler instead of fixA: r50fixsel's baselines lines with
+    # --profile_ref bnrecal and no floor / min keep. The bnrecal profile (key ..._refbnrecal; same for the main and
+    # baselines suites) is reused from profilefix's main_flops_pbn (--sens_from); else re-profiled (deterministic).
+    P["rules_pbn"] = []
+    for s in SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        for seq_on in (False, True):
+            P["rules_pbn"].append(
+                f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+                f"--suite baselines --budget_metric flops --targets {IMAGENET_TARGETS} --budgets sens --repairs lsq"
+                f"{PBN}{SEQ if seq_on else ''}{im} --out_dir {tag}/baselines_flops{'_seq' if seq_on else ''}_pbn "
+                f"--sens_from {tag}/main_flops_pbn/suite.json")
+    # pbn_recal_variants (review E1): is the weak CIFAR bnrecal reference (teacher_vs_ref_kl 0.08-0.59,
+    # RESULTS_PROFILEFIX_CIFARFLOOR.md section 2) fixed by re-estimating on augmented training images and/or more images?
+    # Re-estimation set in {augmented 320, clean 2048, augmented 2048, clean 5120}; the KL images stay main_flops_pbn's.
+    # Causal + LSQ + budget (ours), no floor / min keep, targets 30 50 70, 5 CIFAR settings x seeds 0-2, without
+    # (pbn_recal_variants) and with the refit (pbn_recal_variants_seq: waits, reuses the profile via --sens_from, and
+    # copies its teacher_vs_ref_kl into its own suite.json). Success: teacher_vs_ref_kl <= 0.01 and no loss against the
+    # original budget (main_flops "ours") at 70%.
+    PBN_RECAL_VARIANTS = {"rtrain320": " --profile_recal_data train --profile_recal_images 320",
+                          "reval2048": " --profile_recal_images 2048",
+                          "rtrain2048": " --profile_recal_data train --profile_recal_images 2048",
+                          "reval5120": " --profile_recal_images 5120"}
+    P["pbn_recal_variants"], P["pbn_recal_variants_seq"] = [], []
+    for m, ds, s in cifar_runs():
+        tag = f"results/{m}_{ds}_seed{s}"
+        for v, vflags in PBN_RECAL_VARIANTS.items():
+            for seq_on, ph in ((False, "pbn_recal_variants"), (True, "pbn_recal_variants_seq")):
+                P[ph].append(suite(m, ds, s, "main", "flops",
+                                   f" --targets 30 50 70 --main_configs ours{PBN}{vflags}{SEQ if seq_on else ''}"
+                                   f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn_{v}"
+                                   f" --sens_from {tag}/main_flops_pbn_{v}/suite.json"))
+    # orderdep: the paper's "identical configurations run in different suites differ by up to 0.7 points" (§Run-to-run
+    # nondeterminism: ablation base config vs main no-refit pipeline, ResNet-56 / VGG-16 on CIFAR-10). Legacy profiler,
+    # fresh processes, no --sens_from: main ours alone (profile drawn first, = main_flops); ablations with only the
+    # allocator factor (base drawn first); ablations causal_weight + reserve_share (the paper ablation's history up to
+    # the base row, = ablations_flops). Then main and causal_weight + reserve_share again with --fixed_data, which
+    # should give identical base rows.
+    OD = {"od_main": ("main", " --latency --main_configs ours"),
+          "od_alloc": ("ablations", " --ablations allocator"),
+          "od_cwrs": ("ablations", " --ablations causal_weight reserve_share"),
+          "od_main_fd": ("main", " --latency --main_configs ours --fixed_data"),
+          "od_cwrs_fd": ("ablations", " --ablations causal_weight reserve_share --fixed_data")}
+    P["orderdep"] = [suite(m, "cifar10", s, sname, "flops", f"{flags} --out_dir results/{m}_cifar10_seed{s}/{sname}_flops_{v}")
+                     for m in CIFAR_MODELS for s in SEEDS for v, (sname, flags) in OD.items()]
+    # seeds_extra: seeds 3 and 4 for the headline rows. ResNet-50 (calibration seeds; teacher = torchvision): the full main
+    # suite (original budget + uniform rows; source of the legacy profile), pbn +- seq, then (after main) the seq
+    # main suite and fixA +- seq, exactly as imagenet / seqimagenet / profilefix / seqimagenet_fix. CIFAR (teacher seeds):
+    # new teachers, then main_flops and pbn +- seq, then seqmain, fixA +- seq (cifarfix main lines) and fixB +- seq
+    # (cifarfloor lines). Three phases per family so --sens_from always finds its source.
+    X_SEEDS = [3, 4]
+    P["seeds_extra_r50"], P["seeds_extra_r50_dep"] = [], []
+    for s in X_SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        r50 = (f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+               f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS}")
+        P["seeds_extra_r50"].append(f"{r50} --latency{im}")
+        for seq_on in (False, True):
+            P["seeds_extra_r50"].append(f"{r50} --latency --main_configs ours{PBN}{SEQ if seq_on else ''}{im} "
+                                        f"--out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn "
+                                        f"--sens_from {tag}/main_flops_pbn/suite.json")
+        P["seeds_extra_r50_dep"].append(seq_in("tv_resnet50", s, "main", IMAGENET_TARGETS, " --latency"))
+        for seq_on in (False, True):
+            P["seeds_extra_r50_dep"].append(
+                f"{r50} --main_configs ours s03 budget{fixA}{SEQ if seq_on else ''}{im} "
+                f"--out_dir {tag}/main_flops{'_seq' if seq_on else ''}_fixA --sens_from {tag}/main_flops/suite.json")
+    x_runs = [(m, ds, s) for m in CIFAR_MODELS for ds in DATASETS for s in X_SEEDS]
+    x_runs += [(m, "cifar10", s) for m in ALSO_CIFAR10 for s in X_SEEDS]
+    P["seeds_extra_teachers"] = [f"experiments/train_teacher_cifar.py --model {m} --dataset {ds} --seed {s} --epochs 200 "
+                                 f"--num_workers 5 --skip_existing" for m, ds, s in x_runs]
+    P["seeds_extra_cifar"], P["seeds_extra_cifar_dep"] = [], []
+    for m, ds, s in x_runs:
+        tag = f"results/{m}_{ds}_seed{s}"
+        P["seeds_extra_cifar"].append(suite(m, ds, s, "main", "flops", " --latency"))
+        for seq_on in (False, True):
+            P["seeds_extra_cifar"].append(suite(m, ds, s, "main", "flops",
+                                                f" --latency --main_configs ours{PBN}{SEQ if seq_on else ''}"
+                                                f" --out_dir {tag}/main_flops{'_seq' if seq_on else ''}_pbn"
+                                                f" --sens_from {tag}/main_flops_pbn/suite.json"))
+        P["seeds_extra_cifar_dep"].append(seq_line(m, ds, s, "main", "main_flops_seq", " --latency" + SEQ, "main_flops"))
+        for vname, vflags in (("fixA", fixA), ("fixB", R50_FIX_VARIANTS["fixB"])):
+            for seq_on in (False, True):
+                sq = "_seq" if seq_on else ""
+                P["seeds_extra_cifar_dep"].append(seq_line(m, ds, s, "main", f"main_flops{sq}_{vname}",
+                                                           f" --latency{FIX_MAIN}{vflags}{SEQ if seq_on else ''}",
+                                                           "main_flops"))
+    # profilefix_clean (review E4a): the 60 profilefix lines again, from a clean tagged commit, into *_clean out_dirs;
+    # profiles are recomputed in this phase (--sens_from points at the clean siblings only). run_array.sbatch refuses
+    # to start when tracked code is modified (REQUIRE_CLEAN_<phase>=1 in hpc/config.sh).
+    def clean(line):
+        return re.sub(r"(--(?:out_dir|sens_from) results/\S+?)(/suite\.json)?(?=\s|$)",
+                      lambda mm: mm.group(1) + "_clean" + (mm.group(2) or ""), line)
+    P["profilefix_clean_cifar"] = [clean(l) for l in P["profilefix"] if "--dataset imagenet" not in l]
+    P["profilefix_clean_imagenet"] = [clean(l) for l in P["profilefix"] if "--dataset imagenet" in l]
+    # stream_ablation (E14): refit target stream vs local with the unified profiler, ResNet-56 C10/C100, ResNet-18 C10
+    P["stream_ablation"] = []
+    for m, ds in (("resnet56", "cifar10"), ("resnet56", "cifar100"), ("resnet18", "cifar10")):
+        for s in SEEDS:
+            tag = f"results/{m}_{ds}_seed{s}"
+            for tgt in ("stream", "local"):
+                P["stream_ablation"].append(suite(m, ds, s, "main", "flops",
+                                                  f" --latency --main_configs ours{PBN}{seq_flags(seq_target=tgt)}"
+                                                  f" --out_dir {tag}/main_flops_seq_pbn_tgt{tgt}"
+                                                  f" --sens_from {tag}/main_flops_pbn/suite.json"))
+    # minkeep_sweep (E6): per-layer min keep x in {0 .. 0.4} on the pbn budget, no refit, joint pruned-model KL vs the
+    # teacher on 512 calibration images per row (--joint_kl_images). Profiles reused from the pbn runs (min keep does
+    # not enter the profile key) or from the x = 0 sibling.
+    MK = [0.0, 0.1, 0.2, 0.3, 0.4]
+    JKL = " --joint_kl_images 512"
+    mk = lambda x: f"mk{int(round(100 * x)):02d}"
+    P["minkeep_sweep_cifar"] = [suite(m, ds, s, "main", "flops",
+                                      f" --main_configs ours{PBN} --budget_min_keep {x:g}{JKL}"
+                                      f" --out_dir results/{m}_{ds}_seed{s}/main_flops_pbn_{mk(x)}"
+                                      f" --sens_from results/{m}_{ds}_seed{s}/main_flops_pbn/suite.json"
+                                      f" results/{m}_{ds}_seed{s}/main_flops_pbn_mk00/suite.json")
+                                for m in ("resnet56",) for ds in DATASETS for s in SEEDS for x in MK]
+    P["minkeep_sweep_imagenet"] = []
+    for s in SEEDS:
+        tag = f"results/tv_resnet50_imagenet_seed{s}"
+        for x in MK:
+            P["minkeep_sweep_imagenet"].append(
+                f"experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed {s} "
+                f"--suite main --budget_metric flops --targets {IMAGENET_TARGETS} --main_configs ours{PBN} "
+                f"--budget_min_keep {x:g}{JKL}{im} --out_dir {tag}/main_flops_pbn_{mk(x)} "
+                f"--sens_from {tag}/main_flops_pbn/suite.json {tag}/main_flops_pbn_mk00/suite.json")
+    for m, s, metric, t in vit_runs:
+        tag = f"results/{m}_imagenet_seed{s}"
+        for x in MK:
+            P["minkeep_sweep_imagenet"].append(vit_line(
+                m, s, metric, t, f" --vit_configs ours{PBN} --budget_min_keep {x:g}{JKL}"
+                f" --out_dir {tag}/vit_{metric}_pbn_{mk(x)}"
+                f" --sens_from {tag}/vit_{metric}_pbn/suite.json {tag}/vit_{metric}_pbn_{mk(0)}/suite.json"))
+    # r18_imagenet (E7): torchvision ResNet-18, calibration seeds 0-2, targets 30 50 70, unified profiler; ours
+    # (+- refit), then the selection-rule suite (as rules_pbn; DeepAbstract only with the refit) reusing that profile.
+    R18 = "experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed {s} " \
+          "--budget_metric flops --targets 30 50 70"
+    P["r18_imagenet"], P["r18_imagenet_rules"] = [], []
+    for s in SEEDS:
+        tag = f"results/tv_resnet18_imagenet_seed{s}"
+        for seq_on in (False, True):
+            sq = "_seq" if seq_on else ""
+            P["r18_imagenet"].append(f"{R18.format(s=s)} --suite main --latency --main_configs ours{PBN}"
+                                     f"{SEQ if seq_on else ''}{im} --out_dir {tag}/main_flops{sq}_pbn "
+                                     f"--sens_from {tag}/main_flops_pbn/suite.json")
+            P["r18_imagenet_rules"].append(f"{R18.format(s=s)} --suite baselines --budgets sens --repairs lsq{PBN}"
+                                           f"{SEQ if seq_on else ''}{im} --out_dir {tag}/baselines_flops{sq}_pbn "
+                                           f"--sens_from {tag}/main_flops_pbn/suite.json")
+    # latency (E8): the pbn "ours" rows of seed 0 re-run with --dump_kept (latency_kept), then
+    # experiments/latency_bench.py times teacher vs sliced models (batch 1 / 256, fp16, torch.compile off / on) on an
+    # H200 (latency_h200) and an A100-SXM4 (latency_a100).
+    LAT = [("resnet56", "cifar10", "main", "flops", "30 50 70", "main_flops_pbn"),
+           ("vgg16", "cifar10", "main", "flops", "30 50 70", "main_flops_pbn"),
+           ("resnet18", "cifar10", "main", "flops", "30 50 70", "main_flops_pbn"),
+           ("tv_resnet50", "imagenet", "main", "flops", IMAGENET_TARGETS, "main_flops_pbn"),
+           ("deit_s", "imagenet", "vit", "mlp", VIT_MLP_TARGETS, "vit_mlp_pbn"),
+           ("deit_b", "imagenet", "vit", "mlp", VIT_MLP_TARGETS, "vit_mlp_pbn")]
+    P["latency_kept"], P["latency_h200"], P["latency_a100"] = [], [], []
+    for m, ds, sname, metric, t, src in LAT:
+        tag = f"results/{m}_{ds}_seed0"
+        cfg = "--vit_configs ours" if sname == "vit" else "--main_configs ours"
+        flags = (f" --targets {t} {cfg}{PBN} --out_dir {tag}/{src}_lat --sens_from {tag}/{src}/suite.json"
+                 f" --dump_kept {tag}/{src}_lat/kept.json")
+        if ds == "imagenet":
+            P["latency_kept"].append(f"experiments/experiment_restructuring_suite.py --model {m} --dataset imagenet "
+                                     f"--seed 0 --suite {sname} --budget_metric {metric}"
+                                     f"{VIT_CALIB if sname == 'vit' else ''}{flags}{im}")
+        else:
+            P["latency_kept"].append(suite(m, ds, 0, sname, metric, flags))
+        for gpu in ("h200", "a100"):
+            P[f"latency_{gpu}"].append(f"experiments/latency_bench.py --model {m} --dataset {ds} "
+                                       f"--kept {tag}/{src}_lat/kept.json --batch_sizes 1 256 --dtypes fp16 "
+                                       f"--compile off on --out results/latency/{gpu}_{m}_{ds}_seed0.json")
     P["mlp"] = ["experiments/experiment_mlp_suite.py --models mlp3 --suites main baselines --budget_metric units flops",
                 "experiments/experiment_mlp_suite.py --models mlp5 --suites main baselines --budget_metric units flops"]
     return P
