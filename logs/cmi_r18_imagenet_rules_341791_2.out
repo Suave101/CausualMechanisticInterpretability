@@ -1,0 +1,74 @@
+=== 2026-12-16T06:54:36-05:00 job 341791_2 (342041) on gpu09 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 485 dirty files
+=== plan hpc/plans/r18_imagenet_rules.txt line 2
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 --budget_metric flops --targets 30 50 70 --suite baselines --budgets sens --repairs lsq --profile_ref bnrecal --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp --out_dir results/tv_resnet18_imagenet_seed0/baselines_flops_seq_pbn --sens_from results/tv_resnet18_imagenet_seed0/main_flops_pbn/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_342041
+Wed Dec 16 06:54:37 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:19:00.0 Off |                    0 |
+| N/A   34C    P0             76W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 2, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 4096}
+[     29s] tv_resnet18_imagenet_seed0: teacher test acc 69.76% (tv_IMAGENET1K_V1); 1814.1M MACs, 11.690M params, 8/17 prunable layers
+[     29s] --sens_from results/tv_resnet18_imagenet_seed0/main_flops_pbn/suite.json: reused 8 layer profiles
+[     62s] L1-norm + LSQ (budget)                        30.0 -> acc 63.30 agr 77.04 | kept  92.0% FLOPs  69.8% params  92.5%
+[     90s] L1-norm + LSQ (budget)                        50.0 -> acc 44.95 agr 51.29 | kept  78.9% FLOPs  49.9% params  66.3%
+[    117s] L1-norm + LSQ (budget)                        70.0 -> acc 10.53 agr 11.52 | kept  66.4% FLOPs  30.0% params  39.6%
+[    145s] BN-|gamma| + LSQ (budget)                     30.0 -> acc 57.75 agr 68.46 | kept  92.0% FLOPs  69.8% params  92.5%
+[    173s] BN-|gamma| + LSQ (budget)                     50.0 -> acc 28.63 agr 31.98 | kept  78.9% FLOPs  49.9% params  66.3%
+[    200s] BN-|gamma| + LSQ (budget)                     70.0 -> acc  4.00 agr  4.36 | kept  66.4% FLOPs  30.0% params  39.6%
+[    228s] Taylor-FO + LSQ (budget)                      30.0 -> acc 64.44 agr 79.01 | kept  92.0% FLOPs  69.8% params  92.5%
+[    256s] Taylor-FO + LSQ (budget)                      50.0 -> acc 47.50 agr 54.76 | kept  78.9% FLOPs  49.9% params  66.3%
+[    284s] Taylor-FO + LSQ (budget)                      70.0 -> acc 15.07 agr 16.89 | kept  66.4% FLOPs  30.0% params  39.6%
+[    311s] HRank + LSQ (budget)                          30.0 -> acc 61.08 agr 73.36 | kept  92.0% FLOPs  69.8% params  92.5%
+[    338s] HRank + LSQ (budget)                          50.0 -> acc 40.91 agr 46.69 | kept  78.9% FLOPs  49.9% params  66.3%
+[    365s] HRank + LSQ (budget)                          70.0 -> acc 14.42 agr 16.04 | kept  66.4% FLOPs  30.0% params  39.6%
+[    743s] CHIP + LSQ (budget)                           30.0 -> acc 62.84 agr 76.03 | kept  92.0% FLOPs  69.8% params  92.5%
+[    770s] CHIP + LSQ (budget)                           50.0 -> acc 43.45 agr 49.55 | kept  78.9% FLOPs  49.9% params  66.3%
+[    797s] CHIP + LSQ (budget)                           70.0 -> acc 10.94 agr 11.98 | kept  66.4% FLOPs  30.0% params  39.6%
+[    824s] FPGM + LSQ (budget)                           30.0 -> acc 63.51 agr 77.37 | kept  92.0% FLOPs  69.8% params  92.5%
+[    852s] FPGM + LSQ (budget)                           50.0 -> acc 45.97 agr 52.50 | kept  78.9% FLOPs  49.9% params  66.3%
+[    879s] FPGM + LSQ (budget)                           70.0 -> acc 12.22 agr 13.66 | kept  66.4% FLOPs  30.0% params  39.6%
+[    906s] Act-variance + LSQ (budget)                   30.0 -> acc 63.24 agr 76.99 | kept  92.0% FLOPs  69.8% params  92.5%
+[    933s] Act-variance + LSQ (budget)                   50.0 -> acc 44.32 agr 50.46 | kept  78.9% FLOPs  49.9% params  66.3%
+[    960s] Act-variance + LSQ (budget)                   70.0 -> acc 11.58 agr 12.87 | kept  66.4% FLOPs  30.0% params  39.6%
+[    987s] Act-energy + LSQ (budget)                     30.0 -> acc 63.19 agr 76.81 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1015s] Act-energy + LSQ (budget)                     50.0 -> acc 45.99 agr 52.86 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1043s] Act-energy + LSQ (budget)                     70.0 -> acc 15.10 agr 16.88 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1070s] Random + LSQ (budget)                         30.0 -> acc 62.80 agr 76.31 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1098s] Random + LSQ (budget)                         50.0 -> acc 44.77 agr 51.07 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1125s] Random + LSQ (budget)                         70.0 -> acc 10.62 agr 11.75 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1152s] ID (QR) + LSQ (budget)                        30.0 -> acc 63.11 agr 76.69 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1179s] ID (QR) + LSQ (budget)                        50.0 -> acc 44.32 agr 50.62 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1206s] ID (QR) + LSQ (budget)                        70.0 -> acc 11.63 agr 12.91 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1234s] ThiNet + LSQ (budget)                         30.0 -> acc 64.50 agr 78.88 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1261s] ThiNet + LSQ (budget)                         50.0 -> acc 48.44 agr 56.07 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1288s] ThiNet + LSQ (budget)                         70.0 -> acc 14.76 agr 16.60 | kept  66.4% FLOPs  30.0% params  39.6%
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/tv_resnet18_imagenet_seed0_tv_IMAGENET1K_V1_p256_int_causal_cache_fp32.pt
+[   1315s] Top-score + LSQ (budget)                      30.0 -> acc 64.52 agr 79.35 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1342s] Top-score + LSQ (budget)                      50.0 -> acc 48.23 agr 55.53 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1369s] Top-score + LSQ (budget)                      70.0 -> acc 16.39 agr 18.36 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1396s] k-means + LSQ (budget)                        30.0 -> acc 63.11 agr 76.99 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1425s] k-means + LSQ (budget)                        50.0 -> acc 43.05 agr 49.25 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1453s] k-means + LSQ (budget)                        70.0 -> acc 14.28 agr 15.95 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1487s] DeepAbstract + LSQ (budget)                   30.0 -> acc 62.81 agr 76.44 | kept  92.0% FLOPs  69.8% params  92.5%
+[   1529s] DeepAbstract + LSQ (budget)                   50.0 -> acc 43.57 agr 50.09 | kept  78.9% FLOPs  49.9% params  66.3%
+[   1573s] DeepAbstract + LSQ (budget)                   70.0 -> acc 13.17 agr 14.81 | kept  66.4% FLOPs  30.0% params  39.6%
+[   1574s] done; results in results/tv_resnet18_imagenet_seed0/baselines_flops_seq_pbn
+=== 2026-12-16T07:24:42-05:00 exit code 0

@@ -1,0 +1,71 @@
+=== 2026-12-16T06:10:11-05:00 job 341774_27 (341894) on gpu01 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 207 dirty files
+=== plan hpc/plans/rules_pbn_cifar.txt line 27
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 1 --suite baselines --budget_metric flops --num_workers 11 --eval_batch_size 256 --targets 30 50 70 --budgets sens --repairs lsq --profile_ref bnrecal --profile_recal_data train --profile_recal_images 2048 --out_dir results/resnet18_cifar10_seed1/baselines_flops_pbn_rtrain2048 --sens_from results/resnet18_cifar10_seed1/main_flops_pbn_rtrain2048/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition gpu1 IMAGENET_STAGE=none 
+Wed Dec 16 06:10:11 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:C1:00.0 Off |                    0 |
+| N/A   30C    P0             56W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      4s] resnet18_cifar10_seed1: teacher test acc 94.93% (f039c51ffdb1); 555.4M MACs, 11.174M params, 8/17 prunable layers
+[      4s] --sens_from results/resnet18_cifar10_seed1/main_flops_pbn_rtrain2048/suite.json: reused 8 layer profiles
+[      7s] L1-norm + LSQ (budget)                        30.0 -> acc 93.43 agr 96.27 | kept  79.0% FLOPs  70.0% params  45.5%
+[      9s] L1-norm + LSQ (budget)                        50.0 -> acc 92.19 agr 94.65 | kept  72.8% FLOPs  49.9% params  37.4%
+[     12s] L1-norm + LSQ (budget)                        70.0 -> acc 86.73 agr 88.24 | kept  63.3% FLOPs  29.9% params  21.6%
+[     14s] BN-|gamma| + LSQ (budget)                     30.0 -> acc 92.87 agr 95.59 | kept  79.0% FLOPs  70.0% params  45.5%
+[     16s] BN-|gamma| + LSQ (budget)                     50.0 -> acc 91.51 agr 93.81 | kept  72.8% FLOPs  49.9% params  37.4%
+[     18s] BN-|gamma| + LSQ (budget)                     70.0 -> acc 83.91 agr 85.09 | kept  63.3% FLOPs  29.9% params  21.6%
+[     20s] Taylor-FO + LSQ (budget)                      30.0 -> acc 93.49 agr 96.11 | kept  79.0% FLOPs  70.0% params  45.5%
+[     23s] Taylor-FO + LSQ (budget)                      50.0 -> acc 92.77 agr 95.22 | kept  72.8% FLOPs  49.9% params  37.4%
+[     25s] Taylor-FO + LSQ (budget)                      70.0 -> acc 86.88 agr 88.24 | kept  63.3% FLOPs  29.9% params  21.6%
+[     27s] HRank + LSQ (budget)                          30.0 -> acc 92.40 agr 94.71 | kept  79.0% FLOPs  70.0% params  45.5%
+[     29s] HRank + LSQ (budget)                          50.0 -> acc 90.80 agr 92.72 | kept  72.8% FLOPs  49.9% params  37.4%
+[     31s] HRank + LSQ (budget)                          70.0 -> acc 80.66 agr 81.77 | kept  63.3% FLOPs  29.9% params  21.6%
+[     34s] CHIP + LSQ (budget)                           30.0 -> acc 93.66 agr 96.14 | kept  79.0% FLOPs  70.0% params  45.5%
+[     36s] CHIP + LSQ (budget)                           50.0 -> acc 92.38 agr 94.71 | kept  72.8% FLOPs  49.9% params  37.4%
+[     38s] CHIP + LSQ (budget)                           70.0 -> acc 86.11 agr 87.50 | kept  63.3% FLOPs  29.9% params  21.6%
+[     40s] FPGM + LSQ (budget)                           30.0 -> acc 93.59 agr 96.42 | kept  79.0% FLOPs  70.0% params  45.5%
+[     43s] FPGM + LSQ (budget)                           50.0 -> acc 92.38 agr 94.62 | kept  72.8% FLOPs  49.9% params  37.4%
+[     45s] FPGM + LSQ (budget)                           70.0 -> acc 87.00 agr 88.43 | kept  63.3% FLOPs  29.9% params  21.6%
+[     47s] Act-variance + LSQ (budget)                   30.0 -> acc 93.06 agr 95.47 | kept  79.0% FLOPs  70.0% params  45.5%
+[     49s] Act-variance + LSQ (budget)                   50.0 -> acc 91.25 agr 93.42 | kept  72.8% FLOPs  49.9% params  37.4%
+[     51s] Act-variance + LSQ (budget)                   70.0 -> acc 84.60 agr 85.99 | kept  63.3% FLOPs  29.9% params  21.6%
+[     53s] Act-energy + LSQ (budget)                     30.0 -> acc 92.88 agr 95.39 | kept  79.0% FLOPs  70.0% params  45.5%
+[     56s] Act-energy + LSQ (budget)                     50.0 -> acc 91.33 agr 93.33 | kept  72.8% FLOPs  49.9% params  37.4%
+[     58s] Act-energy + LSQ (budget)                     70.0 -> acc 84.78 agr 86.37 | kept  63.3% FLOPs  29.9% params  21.6%
+[     60s] Random + LSQ (budget)                         30.0 -> acc 92.23 agr 94.74 | kept  79.0% FLOPs  70.0% params  45.5%
+[     62s] Random + LSQ (budget)                         50.0 -> acc 90.13 agr 91.64 | kept  72.8% FLOPs  49.9% params  37.4%
+[     65s] Random + LSQ (budget)                         70.0 -> acc 82.22 agr 83.41 | kept  63.3% FLOPs  29.9% params  21.6%
+[     67s] ID (QR) + LSQ (budget)                        30.0 -> acc 92.80 agr 95.52 | kept  79.0% FLOPs  70.0% params  45.5%
+[     69s] ID (QR) + LSQ (budget)                        50.0 -> acc 91.43 agr 93.68 | kept  72.8% FLOPs  49.9% params  37.4%
+[     71s] ID (QR) + LSQ (budget)                        70.0 -> acc 86.07 agr 87.61 | kept  63.3% FLOPs  29.9% params  21.6%
+[     73s] ThiNet + LSQ (budget)                         30.0 -> acc 92.91 agr 95.47 | kept  79.0% FLOPs  70.0% params  45.5%
+[     76s] ThiNet + LSQ (budget)                         50.0 -> acc 91.67 agr 93.95 | kept  72.8% FLOPs  49.9% params  37.4%
+[     78s] ThiNet + LSQ (budget)                         70.0 -> acc 87.42 agr 89.16 | kept  63.3% FLOPs  29.9% params  21.6%
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/resnet18_cifar10_seed1_f039c51ffdb1_p256_int_causal_cache_fp32.pt
+[     80s] Top-score + LSQ (budget)                      30.0 -> acc 93.46 agr 96.35 | kept  79.0% FLOPs  70.0% params  45.5%
+[     83s] Top-score + LSQ (budget)                      50.0 -> acc 92.91 agr 95.53 | kept  72.8% FLOPs  49.9% params  37.4%
+[     85s] Top-score + LSQ (budget)                      70.0 -> acc 87.03 agr 88.88 | kept  63.3% FLOPs  29.9% params  21.6%
+[     89s] k-means + LSQ (budget)                        30.0 -> acc 92.97 agr 95.63 | kept  79.0% FLOPs  70.0% params  45.5%
+[     93s] k-means + LSQ (budget)                        50.0 -> acc 91.42 agr 93.52 | kept  72.8% FLOPs  49.9% params  37.4%
+[     97s] k-means + LSQ (budget)                        70.0 -> acc 83.41 agr 84.82 | kept  63.3% FLOPs  29.9% params  21.6%
+[     98s] done; results in results/resnet18_cifar10_seed1/baselines_flops_pbn_rtrain2048
+=== 2026-12-16T06:11:57-05:00 exit code 0

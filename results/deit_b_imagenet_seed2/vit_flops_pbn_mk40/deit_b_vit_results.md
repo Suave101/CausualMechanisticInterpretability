@@ -1,0 +1,7 @@
+# DeiT-B / ImageNet-1k, seed 2 (teacher acc 81.80%)
+
+Zero-shot accuracy / agreement (%) [FLOPs kept %]; columns: % FLOPs reduction.
+
+| Config | 20 | 30 | 40 |
+|---|---|---|---|
+| Causal + LSQ + budget (s=1) | 81.3 / 95.1 [80] | 78.0 / 87.8 [70] | 66.5 / 72.7 [60] |

@@ -1,0 +1,60 @@
+=== 2026-12-16T06:53:37-05:00 job 341813_28 (342036) on gpu01 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 475 dirty files
+=== plan hpc/plans/seeds_extra_cifar.txt line 28
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet18 --dataset cifar10 --seed 4 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --latency
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition gpu1 IMAGENET_STAGE=none 
+Wed Dec 16 06:53:37 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:01:00.0 Off |                    0 |
+| N/A   34C    P0             62W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      4s] resnet18_cifar10_seed4: teacher test acc 95.02% (9d66854f3957); 555.4M MACs, 11.174M params, 8/17 prunable layers
+[      5s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c2048 (8 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (3904 units)...
+Computing Causal Ablation Scores:   0%|          | 0/3904 [00:00<?, ?unit/s]Computing Causal Ablation Scores:   2%|▏         | 70/3904 [00:00<00:05, 698.44unit/s]Computing Causal Ablation Scores:   4%|▎         | 140/3904 [00:00<00:16, 227.10unit/s]Computing Causal Ablation Scores:   5%|▌         | 205/3904 [00:00<00:11, 316.49unit/s]Computing Causal Ablation Scores:   7%|▋         | 255/3904 [00:01<00:17, 214.09unit/s]Computing Causal Ablation Scores:   9%|▊         | 332/3904 [00:01<00:11, 305.90unit/s]Computing Causal Ablation Scores:  10%|▉         | 383/3904 [00:01<00:15, 220.51unit/s]Computing Causal Ablation Scores:  11%|█         | 421/3904 [00:01<00:18, 189.46unit/s]Computing Causal Ablation Scores:  12%|█▏        | 451/3904 [00:02<00:19, 177.70unit/s]Computing Causal Ablation Scores:  15%|█▌        | 589/3904 [00:02<00:09, 356.56unit/s]Computing Causal Ablation Scores:  17%|█▋        | 649/3904 [00:02<00:13, 243.54unit/s]Computing Causal Ablation Scores:  18%|█▊        | 695/3904 [00:02<00:15, 203.20unit/s]Computing Causal Ablation Scores:  21%|██▏       | 836/3904 [00:03<00:08, 352.40unit/s]Computing Causal Ablation Scores:  23%|██▎       | 904/3904 [00:03<00:12, 245.57unit/s]Computing Causal Ablation Scores:  24%|██▍       | 955/3904 [00:03<00:14, 205.11unit/s]Computing Causal Ablation Scores:  25%|██▌       | 995/3904 [00:04<00:15, 184.49unit/s]Computing Causal Ablation Scores:  26%|██▋       | 1027/3904 [00:04<00:16, 171.50unit/s]Computing Causal Ablation Scores:  27%|██▋       | 1053/3904 [00:04<00:17, 162.50unit/s]Computing Causal Ablation Scores:  28%|██▊       | 1075/3904 [00:04<00:18, 155.73unit/s]Computing Causal Ablation Scores:  28%|██▊       | 1095/3904 [00:05<00:17, 162.30unit/s]Computing Causal Ablation Scores:  35%|███▍      | 1357/3904 [00:05<00:04, 594.06unit/s]Computing Causal Ablation Scores:  37%|███▋      | 1450/3904 [00:05<00:08, 296.15unit/s]Computing Causal Ablation Scores:  39%|███▉      | 1519/3904 [00:06<00:10, 227.42unit/s]Computing Causal Ablation Scores:  40%|████      | 1571/3904 [00:06<00:11, 197.83unit/s]Computing Causal Ablation Scores:  41%|████▏     | 1612/3904 [00:06<00:11, 195.06unit/s]Computing Causal Ablation Scores:  48%|████▊     | 1869/3904 [00:07<00:04, 457.43unit/s]Computing Causal Ablation Scores:  50%|█████     | 1970/3904 [00:07<00:06, 277.41unit/s]Computing Causal Ablation Scores:  52%|█████▏    | 2045/3904 [00:08<00:08, 223.16unit/s]Computing Causal Ablation Scores:  54%|█████▍    | 2101/3904 [00:08<00:09, 196.97unit/s]Computing Causal Ablation Scores:  55%|█████▍    | 2145/3904 [00:09<00:09, 180.91unit/s]Computing Causal Ablation Scores:  56%|█████▌    | 2180/3904 [00:09<00:10, 170.04unit/s]Computing Causal Ablation Scores:  57%|█████▋    | 2208/3904 [00:09<00:10, 162.24unit/s]Computing Causal Ablation Scores:  57%|█████▋    | 2232/3904 [00:09<00:10, 156.03unit/s]Computing Causal Ablation Scores:  58%|█████▊    | 2253/3904 [00:10<00:10, 150.91unit/s]Computing Causal Ablation Scores:  58%|█████▊    | 2272/3904 [00:10<00:11, 146.75unit/s]Computing Causal Ablation Scores:  59%|█████▊    | 2289/3904 [00:10<00:11, 143.35unit/s]Computing Causal Ablation Scores:  59%|█████▉    | 2305/3904 [00:10<00:11, 140.52unit/s]Computing Causal Ablation Scores:  59%|█████▉    | 2320/3904 [00:10<00:11, 138.25unit/s]Computing Causal Ablation Scores:  60%|█████▉    | 2335/3904 [00:10<00:11, 136.32unit/s]Computing Causal Ablation Scores:  60%|██████    | 2349/3904 [00:10<00:11, 134.84unit/s]Computing Causal Ablation Scores:  61%|██████    | 2363/3904 [00:10<00:11, 133.70unit/s]Computing Causal Ablation Scores:  74%|███████▍  | 2889/3904 [00:10<00:00, 1419.06unit/s]Computing Causal Ablation Scores:  78%|███████▊  | 3046/3904 [00:12<00:02, 372.24unit/s] Computing Causal Ablation Scores:  81%|████████  | 3160/3904 [00:13<00:02, 261.61unit/s]Computing Causal Ablation Scores:  83%|████████▎ | 3244/3904 [00:13<00:03, 218.94unit/s]Computing Causal Ablation Scores:  85%|████████▍ | 3307/3904 [00:14<00:03, 196.05unit/s]Computing Causal Ablation Scores:  86%|████████▌ | 3355/3904 [00:14<00:03, 181.59unit/s]Computing Causal Ablation Scores:  87%|████████▋ | 3393/3904 [00:14<00:02, 172.28unit/s]Computing Causal Ablation Scores: 100%|██████████| 3904/3904 [00:14<00:00, 262.86unit/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet18_cifar10_seed4_9d66854f3957_p256_int_causal_cache_fp32.pt
+[    101s] Causal + LSQ + budget (s=1)                   30.0 -> acc 92.93 agr 95.65 | kept  82.9% FLOPs  70.0% params  56.7%
+[    104s] Causal + LSQ + budget (s=1)                   50.0 -> acc 91.23 agr 93.53 | kept  70.0% FLOPs  50.0% params  32.0%
+[    107s] Causal + LSQ + budget (s=1)                   70.0 -> acc 87.36 agr 89.09 | kept  64.1% FLOPs  30.0% params  23.6%
+[    107s] profiling layer sensitivity lsq_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (8 layers)...
+[    191s] Causal + LSQ + budget (s=0.3)                 30.0 -> acc 91.41 agr 94.00 | kept  88.9% FLOPs  70.0% params  77.9%
+[    194s] Causal + LSQ + budget (s=0.3)                 50.0 -> acc 89.21 agr 91.69 | kept  70.2% FLOPs  49.9% params  32.4%
+[    197s] Causal + LSQ + budget (s=0.3)                 70.0 -> acc 81.13 agr 82.58 | kept  62.9% FLOPs  30.0% params  21.4%
+[    200s] Causal + LSQ                                  30.0 -> acc 91.49 agr 94.02 | kept  85.0% FLOPs  70.2% params  70.0%
+[    203s] Causal + LSQ                                  50.0 -> acc 88.33 agr 90.42 | kept  75.1% FLOPs  50.2% params  50.1%
+[    206s] Causal + LSQ                                  70.0 -> acc 75.42 agr 76.66 | kept  65.1% FLOPs  30.2% params  30.1%
+[    206s] profiling layer sensitivity sqrt_s0.3_w0.5_kl_r0.001_bnfull_p256_c2048 (8 layers)...
+[    296s] Causal + budget                               30.0 -> acc 89.45 agr 91.61 | kept  78.9% FLOPs  70.0% params  47.1%
+[    299s] Causal + budget                               50.0 -> acc 81.25 agr 82.78 | kept  70.4% FLOPs  50.0% params  32.8%
+[    302s] Causal + budget                               70.0 -> acc 61.86 agr 62.79 | kept  62.1% FLOPs  30.0% params  18.7%
+[    306s] Causal (fold)                                 30.0 -> acc 87.67 agr 89.47 | kept  85.0% FLOPs  70.2% params  70.0%
+[    309s] Causal (fold)                                 50.0 -> acc 76.04 agr 77.46 | kept  75.1% FLOPs  50.2% params  50.1%
+[    312s] Causal (fold)                                 70.0 -> acc 51.21 agr 51.91 | kept  65.1% FLOPs  30.2% params  30.1%
+[    315s] Top-score + LSQ (uniform)                     30.0 -> acc 92.88 agr 95.59 | kept  85.0% FLOPs  70.2% params  70.0%
+[    318s] Top-score + LSQ (uniform)                     50.0 -> acc 91.39 agr 93.57 | kept  75.1% FLOPs  50.2% params  50.1%
+[    321s] Top-score + LSQ (uniform)                     70.0 -> acc 84.51 agr 85.91 | kept  65.1% FLOPs  30.2% params  30.1%
+[    327s] k-means + LSQ                                 30.0 -> acc 91.89 agr 94.43 | kept  85.0% FLOPs  70.2% params  70.0%
+[    333s] k-means + LSQ                                 50.0 -> acc 88.82 agr 90.66 | kept  75.1% FLOPs  50.2% params  50.1%
+[    338s] k-means + LSQ                                 70.0 -> acc 78.82 agr 79.83 | kept  65.1% FLOPs  30.2% params  30.1%
+[    341s] Random + LSQ                                  30.0 -> acc 91.57 agr 93.72 | kept  85.0% FLOPs  70.2% params  70.0%
+[    344s] Random + LSQ                                  50.0 -> acc 88.26 agr 89.99 | kept  75.1% FLOPs  50.2% params  50.1%
+[    346s] Random + LSQ                                  70.0 -> acc 80.82 agr 81.88 | kept  65.1% FLOPs  30.2% params  30.1%
+[    347s] done; results in results/resnet18_cifar10_seed4/main_flops
+=== 2026-12-16T06:59:33-05:00 exit code 0

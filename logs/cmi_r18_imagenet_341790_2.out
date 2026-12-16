@@ -1,0 +1,35 @@
+=== 2026-12-16T06:40:10-05:00 job 341790_2 (341981) on gpu10 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 369 dirty files
+=== plan hpc/plans/r18_imagenet.txt line 2
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet18 --dataset imagenet --seed 0 --budget_metric flops --targets 30 50 70 --suite main --latency --main_configs ours --profile_ref bnrecal --seq_refit all --seq_target stream --seq_bn none --seq_ridge 1e-3 --seq_samples 2048 --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp --out_dir results/tv_resnet18_imagenet_seed0/main_flops_seq_pbn --sens_from results/tv_resnet18_imagenet_seed0/main_flops_pbn/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_341981
+Wed Dec 16 06:40:11 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:CB:00.0 Off |                    0 |
+| N/A   45C    P0             81W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 2, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 4096}
+[     27s] tv_resnet18_imagenet_seed0: teacher test acc 69.76% (tv_IMAGENET1K_V1); 1814.1M MACs, 11.690M params, 8/17 prunable layers
+[     27s] --sens_from results/tv_resnet18_imagenet_seed0/main_flops_pbn/suite.json: reused 8 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/tv_resnet18_imagenet_seed0_tv_IMAGENET1K_V1_p256_int_causal_cache_fp32.pt
+[     65s] Causal + LSQ + budget (s=1)                   30.0 -> acc 64.52 agr 79.35 | kept  92.0% FLOPs  69.8% params  92.5%
+[     92s] Causal + LSQ + budget (s=1)                   50.0 -> acc 48.23 agr 55.53 | kept  78.9% FLOPs  49.9% params  66.3%
+[    120s] Causal + LSQ + budget (s=1)                   70.0 -> acc 16.39 agr 18.36 | kept  66.4% FLOPs  30.0% params  39.6%
+[    120s] done; results in results/tv_resnet18_imagenet_seed0/main_flops_seq_pbn
+=== 2026-12-16T06:42:19-05:00 exit code 0

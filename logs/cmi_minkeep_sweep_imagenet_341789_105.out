@@ -1,0 +1,37 @@
+=== 2026-12-16T06:38:36-05:00 job 341789_105 (341973) on gpu09 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 357 dirty files
+=== plan hpc/plans/minkeep_sweep_imagenet.txt line 105
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_b --dataset imagenet --seed 2 --suite vit --budget_metric flops --targets 20 30 40 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours --profile_ref bnrecal --budget_min_keep 0.4 --joint_kl_images 512 --out_dir results/deit_b_imagenet_seed2/vit_flops_pbn_mk40 --sens_from results/deit_b_imagenet_seed2/vit_flops_pbn/suite.json results/deit_b_imagenet_seed2/vit_flops_pbn_mk00/suite.json --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_341973
+Wed Dec 16 06:38:37 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:9B:00.0 Off |                    0 |
+| N/A   53C    P0             83W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[     51s] deit_b_imagenet_seed2: teacher test acc 81.80% (deit_fb); 17563.8M MACs, 86.568M params, 12/24 prunable layers
+[     51s] --sens_from results/deit_b_imagenet_seed2/vit_flops_pbn/suite.json: not found, profiling as usual
+[     51s] --sens_from results/deit_b_imagenet_seed2/vit_flops_pbn_mk00/suite.json: not found, profiling as usual
+[     55s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c8192_refbnrecal (12 layers)...
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/deit_b_imagenet_seed2_deit_fb_p256_int_causal_cache_fp32.pt
+[    187s] Causal + LSQ + budget (s=1)                   20.0 -> acc 81.30 agr 95.11 | kept  74.8% FLOPs  80.0% params  79.4%
+[    222s] Causal + LSQ + budget (s=1)                   30.0 -> acc 77.97 agr 87.84 | kept  62.2% FLOPs  70.0% params  69.1%
+[    255s] Causal + LSQ + budget (s=1)                   40.0 -> acc 66.46 agr 72.68 | kept  50.2% FLOPs  60.5% params  59.3%
+[    256s] done; results in results/deit_b_imagenet_seed2/vit_flops_pbn_mk40
+=== 2026-12-16T06:43:02-05:00 exit code 0

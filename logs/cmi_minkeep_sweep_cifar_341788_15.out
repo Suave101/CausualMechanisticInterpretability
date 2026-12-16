@@ -1,0 +1,36 @@
+=== 2026-12-16T05:58:12-05:00 job 341788_15 (341822) on gpu03 restart=0
+=== git d87732b988345b371c107b5a7c2923dd9b95a35a 77 dirty files
+=== plan hpc/plans/minkeep_sweep_cifar.txt line 15
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 2 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --main_configs ours --profile_ref bnrecal --profile_recal_data train --profile_recal_images 2048 --budget_min_keep 0.4 --joint_kl_images 512 --out_dir results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048_mk40 --sens_from results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048/suite.json results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048_mk00/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition gpu1 IMAGENET_STAGE=none 
+Wed Dec 16 05:58:12 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:01:00.0 Off |                    0 |
+| N/A   30C    P0             55W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] resnet56_cifar10_seed2: teacher test acc 93.58% (295fcfdb8047); 125.5M MACs, 0.853M params, 27/55 prunable layers
+[      3s] --sens_from results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048/suite.json: reused 27 layer profiles
+[      3s] --sens_from results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048_mk00/suite.json: reused 0 layer profiles
+--> [Cache Hit] Loading cached ablation scores & fingerprints from /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed2_295fcfdb8047_p256_int_causal_cache_fp32.pt
+[     10s] Causal + LSQ + budget (s=1)                   30.0 -> acc 90.63 agr 93.63 | kept  88.5% FLOPs  70.0% params  81.7%
+[     13s] Causal + LSQ + budget (s=1)                   50.0 -> acc 85.43 agr 87.51 | kept  77.6% FLOPs  50.0% params  58.3%
+[     17s] Causal + LSQ + budget (s=1)                   70.0 -> acc 61.08 agr 61.73 | kept  65.6% FLOPs  30.3% params  31.3%
+[     17s] done; results in results/resnet56_cifar10_seed2/main_flops_pbn_rtrain2048_mk40
+=== 2026-12-16T05:58:38-05:00 exit code 0
