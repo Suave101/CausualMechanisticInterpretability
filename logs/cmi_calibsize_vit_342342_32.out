@@ -1,0 +1,40 @@
+=== 2026-12-16T22:18:22-05:00 job 342342_32 (342418) on gpu10 restart=0
+=== git b44e120d358820e711e2d348c2e262e14f5de28b 83 dirty files
+=== plan hpc/plans/calibsize_vit.txt line 32
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model deit_s --dataset imagenet --seed 2 --suite vit --budget_metric mlp --targets 30 40 60 --imagenet_calib 8192 --calib_samples 8192 --vit_configs ours dvbp --profile_ref bnrecal --budget_min_keep 0.3 --calib_total 512 --out_dir results/deit_s_imagenet_seed2/calibsize/vit_mlp_pbn_min03_n512 --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_342418
+Wed Dec 16 22:18:23 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:5D:00.0 Off |                    0 |
+| N/A   33C    P0             78W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 4, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 8192}
+[     36s] deit_s_imagenet_seed2: teacher test acc 79.83% (deit_fb); 4598.9M MACs, 22.051M params, 12/24 prunable layers
+[     38s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c512_refbnrecal_ct512cs2ic8192 (12 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (23040 units)...
+ablation scores (fast):   0%|          | 0/13 [00:00<?, ?block/s]ablation scores (fast):  15%|█▌        | 2/13 [00:26<02:27, 13.39s/block]ablation scores (fast):  23%|██▎       | 3/13 [00:51<03:01, 18.11s/block]ablation scores (fast):  31%|███       | 4/13 [01:14<02:58, 19.80s/block]ablation scores (fast):  38%|███▊      | 5/13 [01:34<02:40, 20.05s/block]ablation scores (fast):  46%|████▌     | 6/13 [01:53<02:16, 19.49s/block]ablation scores (fast):  54%|█████▍    | 7/13 [02:09<01:50, 18.44s/block]ablation scores (fast):  62%|██████▏   | 8/13 [02:23<01:25, 17.06s/block]ablation scores (fast):  69%|██████▉   | 9/13 [02:35<01:01, 15.47s/block]ablation scores (fast):  77%|███████▋  | 10/13 [02:45<00:41, 13.73s/block]ablation scores (fast):  85%|████████▍ | 11/13 [02:52<00:23, 11.89s/block]ablation scores (fast):  92%|█████████▏| 12/13 [02:58<00:09,  9.98s/block]ablation scores (fast): 100%|██████████| 13/13 [03:01<00:00,  8.01s/block]ablation scores (fast): 100%|██████████| 13/13 [03:01<00:00, 13.98s/block]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/deit_s_imagenet_seed2_deit_fb_ct512cs2ic8192_p256_int_causal_cache_fp32.pt
+[    276s] Causal + LSQ + budget (s=1)                   30.0 -> acc 74.54 agr 84.99 | kept  76.0% FLOPs  81.8% params  80.7%
+[    302s] Causal + LSQ + budget (s=1)                   40.0 -> acc 69.41 agr 77.45 | kept  68.0% FLOPs  75.7% params  74.3%
+[    330s] Causal + LSQ + budget (s=1)                   60.0 -> acc 58.79 agr 64.28 | kept  52.0% FLOPs  63.6% params  61.4%
+[    358s] DVBP + OB2C (denoised var + LSQ, global)      30.0 -> acc 75.56 agr 86.19 | kept  76.0% FLOPs  81.8% params  80.7%
+[    385s] DVBP + OB2C (denoised var + LSQ, global)      40.0 -> acc 73.35 agr 82.38 | kept  68.0% FLOPs  75.7% params  74.3%
+[    412s] DVBP + OB2C (denoised var + LSQ, global)      60.0 -> acc 64.71 agr 71.15 | kept  52.0% FLOPs  63.6% params  61.4%
+[    412s] done; results in results/deit_s_imagenet_seed2/calibsize/vit_mlp_pbn_min03_n512
+=== 2026-12-16T22:25:23-05:00 exit code 0

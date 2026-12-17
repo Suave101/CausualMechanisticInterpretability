@@ -1,0 +1,37 @@
+=== 2026-12-16T22:02:38-05:00 job 342356_2 (342359) on gpu01 restart=0
+=== git b44e120d358820e711e2d348c2e262e14f5de28b 20 dirty files
+=== plan hpc/plans/calibsize_cifar.txt line 2
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model resnet56 --dataset cifar10 --seed 0 --suite main --budget_metric flops --num_workers 11 --eval_batch_size 256 --targets 30 50 70 --calib_total 512 --main_configs ours --profile_ref bnrecal --profile_recal_data train --profile_recal_images 2048 --out_dir results/resnet56_cifar10_seed0/calibsize/main_flops_pbn_rtrain2048_n512
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition gpu1 IMAGENET_STAGE=none 
+Wed Dec 16 22:02:39 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:01:00.0 Off |                    0 |
+| N/A   30C    P0             60W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> [Cluster Dataset] Using $CIFAR10_ROOT: /shared/datasets/cifar-10
+[      3s] resnet56_cifar10_seed0: teacher test acc 93.48% (4a0399b1345d); 125.5M MACs, 0.853M params, 27/55 prunable layers
+[      4s] profiling layer sensitivity lsq_s1.0_w0.5_kl_r0.001_bnfull_p256_c512_refbnrecal_rctrain512_ct512cs0 (27 layers)...
+--> [Cache Miss] Computing activation fingerprints and causal ablation scores (2032 units)...
+ablation scores (fast):   0%|          | 0/28 [00:00<?, ?block/s]ablation scores (fast):   7%|▋         | 2/28 [00:00<00:02, 11.22block/s]ablation scores (fast):  14%|█▍        | 4/28 [00:00<00:02, 11.03block/s]ablation scores (fast):  21%|██▏       | 6/28 [00:00<00:01, 11.65block/s]ablation scores (fast):  29%|██▊       | 8/28 [00:00<00:01, 12.68block/s]ablation scores (fast):  36%|███▌      | 10/28 [00:00<00:01, 14.14block/s]ablation scores (fast):  43%|████▎     | 12/28 [00:00<00:01, 12.81block/s]ablation scores (fast):  50%|█████     | 14/28 [00:01<00:01, 12.75block/s]ablation scores (fast):  57%|█████▋    | 16/28 [00:01<00:00, 13.38block/s]ablation scores (fast):  64%|██████▍   | 18/28 [00:01<00:00, 14.63block/s]ablation scores (fast):  71%|███████▏  | 20/28 [00:01<00:00, 15.05block/s]ablation scores (fast):  79%|███████▊  | 22/28 [00:01<00:00, 15.15block/s]ablation scores (fast):  89%|████████▉ | 25/28 [00:01<00:00, 17.56block/s]ablation scores (fast): 100%|██████████| 28/28 [00:01<00:00, 15.64block/s]
+--> Saved causal metrics to /shared/scratch/adoyle2025/cmi/cache/resnet56_cifar10_seed0_4a0399b1345d_ct512cs0_p256_int_causal_cache_fp32.pt
+[     77s] Causal + LSQ + budget (s=1)                   30.0 -> acc 91.18 agr 93.68 | kept  89.3% FLOPs  69.9% params  84.1%
+[     79s] Causal + LSQ + budget (s=1)                   50.0 -> acc 86.04 agr 87.85 | kept  78.3% FLOPs  49.9% params  60.4%
+[     82s] Causal + LSQ + budget (s=1)                   70.0 -> acc 64.87 agr 65.82 | kept  67.0% FLOPs  29.9% params  36.2%
+[     82s] done; results in results/resnet56_cifar10_seed0/calibsize/main_flops_pbn_rtrain2048_n512
+=== 2026-12-16T22:04:12-05:00 exit code 0

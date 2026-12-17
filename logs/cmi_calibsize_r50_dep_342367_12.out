@@ -1,0 +1,34 @@
+=== 2026-12-16T23:12:25-05:00 job 342367_12 (342480) on gpu10 restart=0
+=== git b44e120d358820e711e2d348c2e262e14f5de28b 151 dirty files
+=== plan hpc/plans/calibsize_r50_dep.txt line 12
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/experiment_restructuring_suite.py --model tv_resnet50 --dataset imagenet --seed 1 --budget_metric flops --targets 44 54 63 --suite baselines --methods thinet --budgets sens --repairs lsq --profile_ref bnrecal --calib_total 256 --num_workers 15 --batch_size 128 --eval_batch_size 256 --amp --out_dir results/tv_resnet50_imagenet_seed1/calibsize/baselines_flops_pbn_thinet_n256 --sens_from results/tv_resnet50_imagenet_seed1/calibsize/main_flops_pbn_n256/suite.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=localscratch /localscratch/adoyle2025/cmi_imagenet_342480
+Wed Dec 16 23:12:26 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:DB:00.0 Off |                    0 |
+| N/A   29C    P0             76W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+--> ImageNet tar shards under /shared/datasets/imagenet-1k/shards: {'train_shards_indexed': 2, 'train_shards_total': 147, 'val_shards': 7, 'val_images': 50000, 'calib_images': 4096}
+[     28s] tv_resnet50_imagenet_seed1: teacher test acc 76.15% (tv_IMAGENET1K_V1); 4089.2M MACs, 25.557M params, 32/49 prunable layers
+[     28s] --sens_from results/tv_resnet50_imagenet_seed1/calibsize/main_flops_pbn_n256/suite.json: reused 32 layer profiles
+[     52s] ThiNet + LSQ (budget)                         44.0 -> acc 64.84 agr 73.17 | kept  90.5% FLOPs  56.0% params  75.6%
+[     74s] ThiNet + LSQ (budget)                         54.0 -> acc 51.80 agr 57.07 | kept  86.9% FLOPs  46.0% params  65.0%
+[     97s] ThiNet + LSQ (budget)                         63.0 -> acc 31.30 agr 33.87 | kept  82.8% FLOPs  37.0% params  53.0%
+[     97s] done; results in results/tv_resnet50_imagenet_seed1/calibsize/baselines_flops_pbn_thinet_n256
+=== 2026-12-16T23:14:11-05:00 exit code 0
