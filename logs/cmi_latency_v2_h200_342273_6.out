@@ -1,0 +1,71 @@
+=== 2026-12-16T18:49:24-05:00 job 342273_6 (342273) on gpu09 restart=0
+=== git 6ac641d6df799e39991258c3ad30eccb0eae66bc 20 dirty files
+=== plan hpc/plans/latency_v2_h200.txt line 6
+=== command: /home1/adoyle2025/suave101/CausualMechanisticInterpretability/.venv/bin/python experiments/latency_bench.py --model deit_b --dataset imagenet --kept results/deit_b_imagenet_seed0/vit_mlp_pbn_lat/kept.json --batch_sizes 1 256 --dtypes fp16 --compile off on --pad 1 8 --warmup 50 --iters 200 --repeats 5 --timing_path auto --out results/latency/v2_h200_deit_b_imagenet_seed0.json
+=== CIFAR10_ROOT=/shared/datasets/cifar-10 CIFAR100_ROOT=/shared/datasets/cifar-100 IMAGENET_ROOT=/shared/datasets/imagenet-1k/shards TORCH_HOME=/shared/scratch/adoyle2025/cache/torch CMI_CACHE_DIR=/shared/scratch/adoyle2025/cmi/cache
+=== partition h200 IMAGENET_STAGE=none 
+Wed Dec 16 18:49:24 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.173.02             Driver Version: 580.173.02     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H200                    Off |   00000000:19:00.0 Off |                    0 |
+| N/A   48C    P0             80W /  700W |       0MiB / 143771MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+teacher                                          fp16 compile=off b=1:    2.685 ms [p10 2.679 p90 2.698]      372.4 img/s
+Causal + LSQ + budget (s=1)|20                   fp16 compile=off b=1:    2.666 ms [p10 2.666 p90 2.680]      375.1 img/s
+Causal + LSQ + budget (s=1)|30                   fp16 compile=off b=1:    2.664 ms [p10 2.660 p90 2.689]      375.4 img/s
+Causal + LSQ + budget (s=1)|40                   fp16 compile=off b=1:    2.650 ms [p10 2.640 p90 2.661]      377.3 img/s
+Causal + LSQ + budget (s=1)|50                   fp16 compile=off b=1:    2.637 ms [p10 2.623 p90 2.638]      379.3 img/s
+Causal + LSQ + budget (s=1)|60                   fp16 compile=off b=1:    2.652 ms [p10 2.637 p90 2.657]      377.1 img/s
+Causal + LSQ + budget (s=1)|20 [pad8]            fp16 compile=off b=1:    2.675 ms [p10 2.667 p90 2.686]      373.8 img/s
+Causal + LSQ + budget (s=1)|30 [pad8]            fp16 compile=off b=1:    2.667 ms [p10 2.652 p90 2.675]      374.9 img/s
+Causal + LSQ + budget (s=1)|40 [pad8]            fp16 compile=off b=1:    2.651 ms [p10 2.644 p90 2.695]      377.2 img/s
+Causal + LSQ + budget (s=1)|50 [pad8]            fp16 compile=off b=1:    2.645 ms [p10 2.639 p90 2.660]      378.1 img/s
+Causal + LSQ + budget (s=1)|60 [pad8]            fp16 compile=off b=1:    2.653 ms [p10 2.648 p90 2.658]      376.9 img/s
+teacher                                          fp16 compile=off b=256:   40.585 ms [p10 40.562 p90 40.642]     6307.7 img/s
+Causal + LSQ + budget (s=1)|20                   fp16 compile=off b=256:   53.264 ms [p10 53.255 p90 53.271]     4806.3 img/s
+Causal + LSQ + budget (s=1)|30                   fp16 compile=off b=256:   46.771 ms [p10 46.760 p90 46.950]     5473.5 img/s
+Causal + LSQ + budget (s=1)|40                   fp16 compile=off b=256:   50.854 ms [p10 50.849 p90 50.866]     5034.0 img/s
+Causal + LSQ + budget (s=1)|50                   fp16 compile=off b=256:   40.486 ms [p10 40.362 p90 40.514]     6323.2 img/s
+Causal + LSQ + budget (s=1)|60                   fp16 compile=off b=256:   37.748 ms [p10 37.746 p90 37.763]     6781.8 img/s
+Causal + LSQ + budget (s=1)|20 [pad8]            fp16 compile=off b=256:   38.628 ms [p10 38.575 p90 38.672]     6627.4 img/s
+Causal + LSQ + budget (s=1)|30 [pad8]            fp16 compile=off b=256:   37.272 ms [p10 37.233 p90 37.341]     6868.5 img/s
+Causal + LSQ + budget (s=1)|40 [pad8]            fp16 compile=off b=256:   36.118 ms [p10 36.074 p90 36.199]     7087.8 img/s
+Causal + LSQ + budget (s=1)|50 [pad8]            fp16 compile=off b=256:   34.947 ms [p10 34.810 p90 34.992]     7325.3 img/s
+Causal + LSQ + budget (s=1)|60 [pad8]            fp16 compile=off b=256:   33.736 ms [p10 33.691 p90 33.782]     7588.3 img/s
+teacher                                          fp16 compile=on b=1:    1.983 ms [p10 1.981 p90 1.987]      504.2 img/s
+Causal + LSQ + budget (s=1)|20                   fp16 compile=on b=1:    2.040 ms [p10 2.039 p90 2.045]      490.1 img/s
+Causal + LSQ + budget (s=1)|30                   fp16 compile=on b=1:    2.032 ms [p10 2.031 p90 2.037]      492.0 img/s
+Causal + LSQ + budget (s=1)|40                   fp16 compile=on b=1:    2.006 ms [p10 2.000 p90 2.009]      498.5 img/s
+Causal + LSQ + budget (s=1)|50                   fp16 compile=on b=1:    2.009 ms [p10 2.001 p90 2.011]      497.7 img/s
+Causal + LSQ + budget (s=1)|60                   fp16 compile=on b=1:    2.016 ms [p10 2.013 p90 2.021]      496.1 img/s
+Causal + LSQ + budget (s=1)|20 [pad8]            fp16 compile=on b=1:    2.043 ms [p10 2.039 p90 2.051]      489.6 img/s
+Causal + LSQ + budget (s=1)|30 [pad8]            fp16 compile=on b=1:    2.038 ms [p10 2.032 p90 2.044]      490.8 img/s
+Causal + LSQ + budget (s=1)|40 [pad8]            fp16 compile=on b=1:    2.019 ms [p10 2.017 p90 2.023]      495.2 img/s
+Causal + LSQ + budget (s=1)|50 [pad8]            fp16 compile=on b=1:    2.010 ms [p10 2.007 p90 2.017]      497.6 img/s
+Causal + LSQ + budget (s=1)|60 [pad8]            fp16 compile=on b=1:    2.019 ms [p10 2.014 p90 2.023]      495.3 img/s
+teacher                                          fp16 compile=on b=256:   28.842 ms [p10 28.693 p90 28.947]     8876.0 img/s
+Causal + LSQ + budget (s=1)|20                   fp16 compile=on b=256:   26.767 ms [p10 26.668 p90 26.802]     9564.1 img/s
+Causal + LSQ + budget (s=1)|30                   fp16 compile=on b=256:   25.322 ms [p10 25.267 p90 25.352]    10109.7 img/s
+Causal + LSQ + budget (s=1)|40                   fp16 compile=on b=256:   24.225 ms [p10 24.190 p90 24.260]    10567.8 img/s
+Causal + LSQ + budget (s=1)|50                   fp16 compile=on b=256:   22.757 ms [p10 22.711 p90 22.800]    11249.5 img/s
+Causal + LSQ + budget (s=1)|60                   fp16 compile=on b=256:   21.415 ms [p10 21.327 p90 21.426]    11954.1 img/s
+Causal + LSQ + budget (s=1)|20 [pad8]            fp16 compile=on b=256:   26.438 ms [p10 26.399 p90 26.459]     9683.2 img/s
+Causal + LSQ + budget (s=1)|30 [pad8]            fp16 compile=on b=256:   25.094 ms [p10 24.978 p90 25.122]    10201.7 img/s
+Causal + LSQ + budget (s=1)|40 [pad8]            fp16 compile=on b=256:   23.826 ms [p10 23.780 p90 23.903]    10744.8 img/s
+Causal + LSQ + budget (s=1)|50 [pad8]            fp16 compile=on b=256:   22.853 ms [p10 22.839 p90 22.930]    11202.2 img/s
+Causal + LSQ + budget (s=1)|60 [pad8]            fp16 compile=on b=256:   21.427 ms [p10 21.399 p90 21.493]    11947.7 img/s
+=== 2026-12-16T19:06:13-05:00 exit code 0
